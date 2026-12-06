@@ -1,6 +1,10 @@
 """Synthetic regressions for the scouting-story adapter; the cohort demo is fixture data, not live evidence."""
 import copy
 import importlib.util
+import os
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -139,6 +143,23 @@ class StoryAdapter(unittest.TestCase):
         self.assertIn("window.SCOUTING_STORY = ", text)
         self.assertEqual(text, self.adapter.render())
         self.assertIn('"fixture":true', text)
+
+
+
+class BuilderImportRegressions(unittest.TestCase):
+    def test_direct_scripts_use_the_local_showcase_package(self):
+        with TemporaryDirectory() as folder:
+            unrelated = Path(folder) / "showcase"
+            unrelated.mkdir()
+            (unrelated / "__init__.py").touch()
+            for script in ("build_field.py", "build_scouting_story.py"):
+                with self.subTest(script=script):
+                    result = subprocess.run(
+                        [sys.executable, "-B", str(ROOT / "showcase" / script), "--check"],
+                        cwd=folder, env=os.environ | {"PYTHONPATH": folder},
+                        capture_output=True, text=True, timeout=20,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
 
 
 if __name__ == "__main__":
