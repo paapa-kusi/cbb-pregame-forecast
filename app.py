@@ -29,6 +29,16 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+
+    def add_ledger_command(
+        name: str, help_text: str, *, game: bool = False, db_help: str | None = None
+    ) -> argparse.ArgumentParser:
+        command = commands.add_parser(name, help=help_text)
+        command.add_argument("--db", required=True, type=Path, help=db_help)
+        if game:
+            command.add_argument("--game", required=True)
+        return command
+
     commands.add_parser("forecast", help="operate the approved prospective forecast ledger")
     brief = commands.add_parser("brief", help="show the pregame evidence and team summaries")
     brief.add_argument("--before", default=TIPOFF_TEXT, help="exclusive UTC evidence cutoff")
@@ -41,37 +51,30 @@ def main(argv: Sequence[str] | None = None) -> int:
         command.add_argument("--capture", type=Path, default=DATA, help="validated local source capture JSON")
     archive = commands.add_parser("archive", help="reconstruct Clemson–Syracuse from dated official publications")
     archive.add_argument("--before-day-et", required=True, help="exclusive date, YYYY-MM-DD")
-    capture = commands.add_parser("capture", help="append a private, normalized prospective batch")
-    capture.add_argument("--db", required=True, type=Path)
+    capture = add_ledger_command("capture", "append a private, normalized prospective batch")
     capture.add_argument("--jsonl", required=True, type=Path)
     capture.add_argument("--observed-at", help="canonical UTC actual retrieval time; default now")
-    observed = commands.add_parser("observed", help="read a strict as-observed cutoff from the prospective ledger")
-    observed.add_argument("--db", required=True, type=Path)
-    observed.add_argument("--game", required=True)
+    observed = add_ledger_command("observed", "read a strict as-observed cutoff from the prospective ledger", game=True)
     observed.add_argument("--before", required=True)
     historical = commands.add_parser("historical", help="compare baselines on private CBBD game exports")
     historical.add_argument("--csv", required=True, action="append", type=Path)
     historical.add_argument("--test-from", required=True, help="earliest scored UTC date, YYYY-MM-DD")
-    forecast = commands.add_parser("issue", help="freeze candidate and baseline margins from current pre-tip evidence")
-    settlement = commands.add_parser("settle", help="adjudicate a previously issued forecast against observed finals")
-    pairs = commands.add_parser("paired", help="show paired prospective scores and coverage")
-    for command in (forecast, settlement, pairs):
-        command.add_argument("--db", required=True, type=Path)
-    for command in (forecast, settlement):
-        command.add_argument("--game", required=True)
+    forecast = add_ledger_command("issue", "freeze candidate and baseline margins from current pre-tip evidence", game=True)
+    add_ledger_command("settle", "adjudicate a previously issued forecast against observed finals", game=True)
+    add_ledger_command("paired", "show paired prospective scores and coverage")
     forecast.add_argument("--model-id", required=True)
     forecast.add_argument("--candidate", required=True, type=float, help="candidate predicted home-minus-away margin")
     forecast.add_argument("--home-edge", required=True, type=float, help="baseline predicted home-minus-away margin")
     cohort_commands = {}
     for name in ("declare", "capture", "lock", "settle", "report", "demo"):
-        command = commands.add_parser("cohort-" + name, help="predeclared paired cohort: " + name)
-        command.add_argument("--db", required=True, type=Path, help="separate cohort database, never the issued pilot ledger")
-        cohort_commands[name] = command
+        cohort_commands[name] = add_ledger_command(
+            "cohort-" + name, "predeclared paired cohort: " + name, game=name in {"lock", "settle"},
+            db_help="separate cohort database, never the issued pilot ledger")
     cohort_commands["declare"].add_argument("--json", required=True, type=Path)
     cohort_commands["capture"].add_argument("--capture", required=True, type=Path, help="local JSONL evidence")
-    for name in ("lock", "settle"):
-        cohort_commands[name].add_argument("--game", required=True)
     cohort_commands["report"].add_argument("--before", help="read-only exclusive UTC evidence cutoff; never changes write clocks")
+    if list(argv[:2]) == ["--", "forecast"]:
+        parser.error("put forecast before --")
     args = parser.parse_args(argv)
     if args.command.startswith("cohort-"):
         operation = args.command.removeprefix("cohort-")
