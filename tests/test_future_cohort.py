@@ -1,4 +1,5 @@
 """Synthetic operator workflow using the real forecast subprocess and file loaders."""
+from contextlib import closing
 import csv
 import hashlib
 import json
@@ -78,7 +79,7 @@ second = lambda clock: stamp(os.environ["FIXTURE_CLOCK"])
             self.assertEqual(lock["counts"]["locked"], 1)
             db = next(p for p in private.iterdir() if p != historical)
             def rows(table):
-                with sqlite3.connect(db) as conn:
+                with closing(sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)) as conn:
                     return conn.execute(f"SELECT * FROM {table} ORDER BY rowid").fetchall()
 
             frozen = rows("frozen_lock")
