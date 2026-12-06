@@ -155,6 +155,16 @@ class DeterminismTest(unittest.TestCase):
 
 
 class BoundaryTest(unittest.TestCase):
+    def test_direct_quotes_keep_storage_order_and_reject_cutoff_equality(self):
+        game = me.normalize(tiny_doc())["games"][-1]
+        tip = game.tip
+        earlier = lambda minutes: tip - timedelta(minutes=minutes)
+        game.odds = [(earlier(90), 3, "a"), (tip, 99, "a"),
+                     (earlier(30), 4, "b"), (earlier(10), 5, "b")]
+        self.assertEqual(me.close_line(game, 90, "a"), (3, "ok"))
+        game.inc = [(earlier(20), 3), (tip, 99), (earlier(30), 6)]
+        self.assertEqual(me.incumbent_pred(game), 6)
+
     def test_odds_at_tip_ignored_one_second_earlier_used(self):
         doc = make_doc(2, 10, 8)
         g = game(doc, "2025-003")

@@ -277,14 +277,15 @@ def normalize(doc):
 
 # ---------------------------------------------------------------- information at a cutoff
 
-def _latest_before(rows, cutoff, source=None):
-    """Latest eligible row in a timestamp-sorted series."""
-    stop = bisect_left(rows, cutoff, key=itemgetter(0))
-    for i in range(stop - 1, -1, -1):
-        row = rows[i]
-        if source is None or row[2] == source:
-            return row
-    return None
+def _rev_before(game, cutoff):
+    stop = bisect_left(game.revs, cutoff, key=itemgetter(0))
+    return game.revs[stop - 1] if stop else None
+
+
+def _last_eligible_quote(rows, cutoff, source=None):
+    # Direct callers can pass unsorted quotes. Preserve their original storage precedence.
+    return next((row for row in reversed(rows)
+                 if row[0] < cutoff and (source is None or row[2] == source)), None)
 
 
 def _known(games, cutoff):
@@ -294,7 +295,7 @@ def _known(games, cutoff):
     for g in games:
         if g.tip >= cutoff:
             break
-        r = _latest_before(g.revs, cutoff)
+        r = _rev_before(g, cutoff)
         if r:
             out.append((g, r))
     return out
@@ -305,7 +306,7 @@ def close_line(g, window_minutes, source, *, as_of=None):
     within the close window. Snapshots from any other source are never read."""
     if source is None:
         return None, "no_source"
-    row = _latest_before(g.odds, _pregame_cutoff(g, as_of), source)
+    row = _last_eligible_quote(g.odds, _pregame_cutoff(g, as_of), source)
     if row is None:
         return None, "missing"
     t, line, _ = row
@@ -319,7 +320,7 @@ def _pregame_cutoff(g, as_of):
 
 
 def incumbent_pred(g, *, as_of=None):
-    row = _latest_before(g.inc, _pregame_cutoff(g, as_of))
+    row = _last_eligible_quote(g.inc, _pregame_cutoff(g, as_of))
     return row[1] if row else None
 
 
@@ -400,7 +401,7 @@ def eff_predict(known, g, lam):
 
 
 def _outcome(g, cutoff):
-    r = _latest_before(g.revs, cutoff)
+    r = _rev_before(g, cutoff)
     return None if r is None else _margin(r)
 
 
