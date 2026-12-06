@@ -176,7 +176,7 @@ class CohortApproval:
     def __post_init__(self):
         check_policy(self.policy)
         if (not KEY.fullmatch(self.cohort_id) or self.cohort_id == COHORT_ID
-                or not stamp(END) <= stamp(self.start) < stamp(self.end)):
+                or not self.captures or not stamp(END) <= stamp(self.start) < stamp(self.end)):
             raise ValueError("expected a distinct future cohort and window")
 
 
@@ -189,6 +189,11 @@ def check_cohort(protocol, cohort):
     if (tuple(protocol[key] for key in ("cohort_id", "start_inclusive", "end_exclusive")) != expected
             or (cohort and protocol.get("official_policy") != cohort.policy)):
         raise ValueError("declaration differs from selected cohort")
+    if cohort:
+        _, observed, checksum = cohort.captures[0]
+        declared = protocol["declaration_capture"]
+        if (declared["observed_at"], declared["sha256"]) != (observed, checksum):
+            raise ValueError("declaration differs from first approved capture")
 
 
 def declare(capture, now, config_sha, official_policy=None, *, cohort=None):
@@ -230,6 +235,7 @@ def declare(capture, now, config_sha, official_policy=None, *, cohort=None):
             "overlap": "separate declaration; never combine with earlier cohorts"}
     if official_policy is not None:
         protocol["official_policy"] = official_policy
+    check_cohort(protocol, cohort)
     return protocol
 
 
@@ -365,8 +371,9 @@ DDL += [f"CREATE TRIGGER {table}_no_{action.lower()} BEFORE {action} ON {table} 
         for table in TABLES for action in ("UPDATE", "DELETE")]
 
 
-def connect(path, *, read_only):
-    conn = sqlite3.connect(path.absolute().as_uri() + ("?mode=ro" if read_only else "?mode=rwc"),
+def connect(path, *, read_only, create=True):
+    mode = "ro" if read_only else ("rwc" if create else "rw")
+    conn = sqlite3.connect(path.absolute().as_uri() + "?mode=" + mode,
                            uri=True, isolation_level=None, timeout=10)
     conn.execute("PRAGMA recursive_triggers=ON")
     conn.execute("PRAGMA foreign_keys=ON")
@@ -375,7 +382,7 @@ def connect(path, *, read_only):
             conn.execute("BEGIN IMMEDIATE")
         objects = {row[0] for row in conn.execute("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL")}
         app_id = conn.execute("PRAGMA application_id").fetchone()[0]
-        if not read_only and not objects and app_id == 0:
+        if mode == "rwc" and not objects and app_id == 0:
             for statement in DDL:
                 conn.execute(statement)
             conn.execute(f"PRAGMA application_id={APP_ID}")
@@ -683,7 +690,7 @@ def summarize(state, official_rows):
 
 
 def settle(path, capture=None, *, clock=now_utc, cohort=None, artifact=None):
-    with closing(connect(path, read_only=False)) as conn:
+    with closing(connect(path, read_only=False, create=False)) as conn:
         now = second(clock)
         state = ledger_state(conn)
         protocol, _, batches, locks, settlements = state
@@ -746,7 +753,7 @@ def record(path, capture, *, persist, clock=now_utc, cohort=None):
         now = second(clock)
         protocol = declare(capture, now, config_sha, cohort=cohort)
         return dry_assessment(protocol, digest(canonical(protocol)), {}, {}, {}, capture, now, provenance)
-    with closing(connect(path, read_only=not persist)) as conn:
+    with closing(connect(path, read_only=not persist, create=False)) as conn:
         if not persist:
             conn.execute("BEGIN")
         now = second(clock)
