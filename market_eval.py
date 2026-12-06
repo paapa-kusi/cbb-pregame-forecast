@@ -44,10 +44,12 @@ import math
 import random
 import re
 import sys
+from bisect import bisect_left
 from collections import Counter
 from datetime import datetime, timezone
 from hashlib import sha256
 from itertools import product
+from operator import itemgetter
 
 SCHEMA = "market-eval/1"
 MODELS = ("zero", "site_edge", "incumbent", "elo", "efficiency", "market")
@@ -104,13 +106,9 @@ def _bounded(v, lo, hi, where):
     return float(v)
 
 
-def _items(raw, key, where, required=False):
+def _items(raw, key, where):
     """A list of objects. Missing optional key -> []; null, objects, scalars and non-object items are rejected."""
-    if key not in raw:
-        if required:
-            raise ValidationError(f"{where}.{key} is required")
-        return []
-    v = raw[key]
+    v = raw.get(key, [])
     if not isinstance(v, list):
         raise ValidationError(f"{where}.{key} must be a list")
     for i, x in enumerate(v):
@@ -279,15 +277,14 @@ def normalize(doc):
 
 # ---------------------------------------------------------------- information at a cutoff
 
-def _rev_before(g, cutoff):
-    """Latest revision with available_utc strictly before cutoff (revs sorted ascending)."""
-    best = None
-    for r in g.revs:
-        if r[0] < cutoff:
-            best = r
-        else:
-            break
-    return best
+def _latest_before(rows, cutoff, source=None):
+    """Latest eligible row in a timestamp-sorted series."""
+    stop = bisect_left(rows, cutoff, key=itemgetter(0))
+    for i in range(stop - 1, -1, -1):
+        row = rows[i]
+        if source is None or row[2] == source:
+            return row
+    return None
 
 
 def _known(games, cutoff):
@@ -297,7 +294,7 @@ def _known(games, cutoff):
     for g in games:
         if g.tip >= cutoff:
             break
-        r = _rev_before(g, cutoff)
+        r = _latest_before(g.revs, cutoff)
         if r:
             out.append((g, r))
     return out
@@ -308,20 +305,22 @@ def close_line(g, window_minutes, source, *, as_of=None):
     within the close window. Snapshots from any other source are never read."""
     if source is None:
         return None, "no_source"
-    cutoff = min(g.tip, as_of) if as_of is not None else g.tip
-    prior = [o for o in g.odds if o[2] == source and o[0] < cutoff]
-    if not prior:
+    row = _latest_before(g.odds, _pregame_cutoff(g, as_of), source)
+    if row is None:
         return None, "missing"
-    t, line, _ = prior[-1]
+    t, line, _ = row
     if (g.tip - t).total_seconds() > window_minutes * 60:
         return None, "stale"
     return line, "ok"
 
 
+def _pregame_cutoff(g, as_of):
+    return min(g.tip, as_of) if as_of is not None else g.tip
+
+
 def incumbent_pred(g, *, as_of=None):
-    cutoff = min(g.tip, as_of) if as_of is not None else g.tip
-    prior = [o for o in g.inc if o[0] < cutoff]
-    return prior[-1][1] if prior else None
+    row = _latest_before(g.inc, _pregame_cutoff(g, as_of))
+    return row[1] if row else None
 
 
 # ---------------------------------------------------------------- models
@@ -401,7 +400,7 @@ def eff_predict(known, g, lam):
 
 
 def _outcome(g, cutoff):
-    r = _rev_before(g, cutoff)
+    r = _latest_before(g.revs, cutoff)
     return None if r is None else _margin(r)
 
 
@@ -420,36 +419,28 @@ def _best_mae(grid, train_mae, model):
     return best
 
 
-def _fit_defaults(norm, train):
-    """No usable early block: predeclared defaults, calibration withheld."""
-    if not any(_outcome(g, norm["freeze"]) is not None for g in train):
-        raise ValidationError("no train outcomes available before freeze_utc")
-    return {"site_edge": round(edge_asof(_known(norm["games"], norm["freeze"])), 6),
-            "elo": {"k": 0.1, "carry": 0.75}, "efficiency": None, "train_games_fitted": 0}
-
-
-def _has_box(fitted, cutoff):
-    return any(r and r[4] is not None for r in (_rev_before(g, cutoff) for g, _ in fitted))
-
-
 def fit(norm):
     games = norm["games"]
     train = [g for g in games if g.season in norm["train"]]
     tune_until = calibration_start(norm)
-    fitted = [(g, _outcome(g, tune_until)) for g in train if g.tip < tune_until]
-    fitted = [(g, m) for g, m in fitted if m is not None]
+    fitted = _known(train, tune_until)
+    frozen = _known(games, norm["freeze"])
+    params = {"site_edge": round(edge_asof(frozen), 6)}
     if not fitted:
-        return _fit_defaults(norm, train)
+        if not frozen:
+            raise ValidationError("no train outcomes available before freeze_utc")
+        # No usable early block. Use the predeclared defaults and withhold calibration.
+        params.update(elo={"k": 0.1, "carry": 0.75}, efficiency=None, train_games_fitted=0)
+        return params
 
     def train_mae(fn):
-        err = [abs(m - fn(g, _known(games, g.tip))) for g, m in fitted]
+        err = [abs(_margin(rev) - fn(g, _known(games, g.tip))) for g, rev in fitted]
         return sum(err) / len(err)
     mae, k, c = _best_mae(product(ELO_K_GRID, ELO_CARRY_GRID), train_mae, elo_predict)
-    params = {"site_edge": round(edge_asof(_known(games, norm["freeze"])), 6),   # frozen; test-game site_edge model
-              "elo": {"k": k, "carry": c, "train_mae": round(mae, 6),
-                      "grid": {"k": list(ELO_K_GRID), "carry": list(ELO_CARRY_GRID)}},
-              "train_games_fitted": len(fitted), "efficiency": None}
-    if _has_box(fitted, tune_until):
+    params["elo"] = {"k": k, "carry": c, "train_mae": round(mae, 6),
+                     "grid": {"k": list(ELO_K_GRID), "carry": list(ELO_CARRY_GRID)}}
+    params.update(train_games_fitted=len(fitted), efficiency=None)
+    if any(rev[4] is not None for _, rev in fitted):
         mae, lam = _best_mae(((x,) for x in EFF_LAMBDA_GRID), train_mae, eff_predict)
         params["efficiency"] = {"lambda": lam, "train_mae": round(mae, 6)}
     return params
@@ -578,10 +569,6 @@ def _market_reason(src):
     return "no_declared_market_source" if src is None else "no_qualified_close_line"
 
 
-def _unsupported_model(why):
-    return {"state": "unsupported", "reason": why, "probability": {"state": "unavailable", "reason": why}}
-
-
 def _bucket(x, cuts, labels):
     """labels[i] for the first cut that x is below, else the last label."""
     for cut, label in zip(cuts, labels):
@@ -607,18 +594,14 @@ def _odds_counts(test_games, source, as_of):
     return post_tip, other_source
 
 
-def _exclusion_counts(norm, test_games):
+def _screen(norm, test_games):
+    """Choose the matched cohort and report exclusions across all test games."""
     post_tip, other_source = _odds_counts(test_games, norm["source"], norm["as_of"])
-    return {"test_games_total": len(test_games),
+    excl = {"test_games_total": len(test_games),
             "season_not_in_split": norm["excluded_seasons"],
             "no_outcome_by_as_of": 0, "no_close_line": 0, "no_close_line_missing": 0,
             "no_close_line_stale": 0, "no_close_line_no_source": 0, "no_incumbent": 0, "excluded_by_requirements": 0,
             "odds_snapshots_not_before_tip": post_tip, "odds_snapshots_other_source": other_source}
-
-
-def _screen(norm, test_games):
-    """Choose the matched cohort and report exclusions across all test games."""
-    excl = _exclusion_counts(norm, test_games)
     cand = []
     for g in test_games:
         line, status = close_line(g, norm["window"], norm["source"], as_of=norm["as_of"])
@@ -744,7 +727,7 @@ def _probability(ctx, mn):
 def _model(ctx, mn):
     why = _unsupported_reason(ctx, mn)
     if why:
-        return _unsupported_model(why)
+        return {"state": "unsupported", "reason": why, "probability": {"state": "unavailable", "reason": why}}
     errs = [ctx["preds"][g.id][mn] - m for g, m in ctx["elig"]]
     return {"state": "ok", "metrics": _metrics(errs, ctx["digest"]),
             "ats": _ats(ctx, mn), "probability": _probability(ctx, mn)}

@@ -786,6 +786,12 @@ class GoldenTest(unittest.TestCase):
         for model, mae in self.GOLDEN_HEADLINE.items():
             self.assertEqual(rep["models"][model]["metrics"]["mae"], mae)
 
+    def test_larger_golden_report_digest(self):
+        rep = me.evaluate(make_doc(2024, 100, 60))
+        blob = json.dumps(rep, sort_keys=True, separators=(",", ":")).encode()
+        expected = "2329bcf0964e7cf59e14f112660175428dd86d60332deb3ebefbd91e4a5895aa"
+        self.assertEqual(hashlib.sha256(blob).hexdigest(), expected)
+
 
 if __name__ == "__main__":
     unittest.main()
