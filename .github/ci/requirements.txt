@@ -3,6 +3,6 @@ flake8==7.1.1
 mccabe==0.7.0
 mypy==1.14.1
 mypy-extensions==1.0.0
-pycodestyle==2.12.1
+pycodestyle==2.15.0
 pyflakes==3.2.0
 typing-extensions==4.12.2
