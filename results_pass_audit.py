@@ -57,17 +57,12 @@ def pilot():
         db.execute("PRAGMA query_only=ON")
         report = forecasts.paired(db, clock=lambda: CUTOFF)
         # Exact scored predicate from the frozen paired report, checked against its aggregate.
-        scored = list(db.execute("""
+        scored = list(db.execute(f"""
             SELECT f.game, f.issued_at, f.frozen_tipoff, f.candidate, f.home_edge, f.model_id,
                    f.schedule_receipts, f.issue_watermark, a.settled_at, a.actual_margin,
                    a.outcome_receipts, a.settlement_watermark
             FROM forecast f JOIN adjudication a ON a.game=f.game AND a.settled_at<?
-            WHERE f.issued_at<? AND a.status='scored' AND NOT EXISTS (
-                SELECT 1 FROM observation n WHERE n.game=f.game
-                AND n.id>a.settlement_watermark AND n.observed_at<?
-                AND (n.tipoff IS NOT f.frozen_tipoff OR n.status IN ('postponed','cancelled')
-                  OR (n.status='final' AND (n.home_points-n.away_points<>a.actual_margin
-                    OR n.observed_at<=f.frozen_tipoff))))
+            WHERE f.issued_at<? AND a.status='scored' AND NOT {forecasts._AMENDMENT_EXISTS}
             ORDER BY f.game
         """, (cutoff, cutoff, cutoff)))
         assert len(scored) == report["scored"]
