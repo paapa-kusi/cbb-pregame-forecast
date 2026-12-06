@@ -1,0 +1,101 @@
+# Pregame Ledger
+
+Rebuild a college basketball scouting brief from pre-tip evidence, freeze paired margin forecasts, and audit them when eligible finals arrive.
+
+[![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](#quickstart)
+
+![Pregame Ledger showcase screenshot showing the synthetic McNeese–Clemson matchup and replay links](docs/images/showcase.png)
+
+Open [the showcase](showcase/index.html) from disk. Move the cutoff in the synthetic McNeese–Clemson replay, trace the [archived Clemson–Syracuse schedule change](showcase/index.html#archive-case), or follow the [scouting story](showcase/scouting-story.html) from evidence to settlement.
+
+## Why
+
+Box scores can be corrected and tip times can move. A game date alone cannot tell you when a particular revision became available. Pregame Ledger uses an exclusive cutoff, records which evidence supported the decision, and tracks forecast issuance and settlement separately so every scored pair has a traceable history.
+
+## Features
+
+- Replay team form with the selected source revisions visible. Missing or ineligible evidence can leave a brief empty.
+- Freeze incumbent and rolling forecasts on the same eligible games. Receipts preserve the inputs and model configurations used at lock.
+- Adjudicate from eligible observed finals. Keep conflicts, late evidence, and insufficient history visible in the audit trail.
+- Open the static showcase and run the bundled fixture checks offline.
+
+## Quickstart
+
+From the repository root, run these three commands with Python 3.10+ and Node.js 22+.
+
+```sh
+python3 -B app.py compare
+python3 -B -m unittest discover -s tests
+node --test showcase/*.mjs && bash .github/ci/check_snapshots.sh
+```
+
+The first command prints this exact output for the bundled synthetic fixture.
+
+```json
+{
+  "cutoff": "2025-03-20T19:15:00Z",
+  "date_only_latest": {
+    "correct": 2,
+    "total": 4
+  },
+  "fixture": "synthetic",
+  "metric": "exact source-ID match per labeled team-game, including abstention",
+  "point_in_time": {
+    "correct": 4,
+    "total": 4
+  }
+}
+```
+
+The four labels check source selection, including when the brief should abstain. The other commands run the Python and JavaScript suites and verify that the committed showcase snapshots match their builders.
+
+## Module map
+
+| Path | Role |
+| --- | --- |
+| [`app.py`](app.py), [`briefing.py`](briefing.py) | CLI entry point, cutoff-aware briefs, and the synthetic source-selection comparison |
+| [`field.py`](field.py), [`observations.py`](observations.py) | Public schedule replay and the append-only observation ledger |
+| [`forecasts.py`](forecasts.py), [`cohort.py`](cohort.py), [`prospective_receipt.py`](prospective_receipt.py) | Manual forecast pairs, cohort declarations, and prospective forecast receipts |
+| [`next_event_receipt.py`](next_event_receipt.py) | Synthetic lock, withheld decision, and settlement replay |
+| [`historical.py`](historical.py), [`frozen_retrospective_audit.py`](frozen_retrospective_audit.py), [`market_eval.py`](market_eval.py) | Historical baselines, the capped retrospective audit, and chronological market evaluation |
+| [`showcase/`](showcase/), [`tests/`](tests/) | Offline pages, snapshot builders, and regression tests |
+
+## Results
+
+Margin errors are in points. MAE is mean absolute error. Each paired comparison uses the same games for both forecasts.
+
+| Evidence | Sample | Measured result or availability |
+| --- | --- | --- |
+| Synthetic source-selection fixture | 4 labeled team-games | Point-in-time matched 4/4 expected labels. Date-only matched 2/4. [Fixture](fixtures/mcneese-clemson.json) |
+| Synthetic forecast receipt replay | 1 scored fixture pair and 1 withheld case | Absolute error was 2.0 for the incumbent and 0.29376 for rolling. Sparse history withheld the second decision. [Replay decisions](NEXT_EVENT_DECISIONS.md) |
+| Capped retrospective | 795 matched holdouts across 24 UTC scoring days | Rolling MAE was 11.089769 and incumbent MAE was 11.409598. [Audit aggregate](frozen_retrospective_audit.json) |
+| Manual pilot | 3 settled games | Candidate MAE was 10.8752 and baseline MAE was 8.8752. The candidate had higher error on two games, including Baylor–Memphis, where its adjustment added 3 points of error. [Outcome card](showcase/basketball-outcome.html) |
+| Paired prospective checkpoint | 89 frozen locks, 0 settled pairs | Online forecast accuracy and paired MAE are unavailable at this checkpoint. [Checkpoint findings](FINDINGS.md) |
+| Real closing-line evaluation | 0 eligible matched games | Real market MAE, against-the-spread results, and market calibration are unavailable. The approved inputs lack verified closing quote timing and full-season coverage. [Market source audit](docs/market-data.md) |
+
+## Development
+
+Run the Quickstart checks before changing the engine or showcase. The fixture regression gate also runs on its own.
+
+```sh
+python3 -B .github/ci/check_fixture.py
+```
+
+The [design notes](DESIGN.md) describe cutoff ordering, receipt integrity, and correction handling. See the [data guide](data/README.md) for capture formats and commands that require approved local inputs.
+
+Hosted CI and GitHub Pages badges are pending successful hosted runs. The [CI workflow](.github/workflows/ci.yml) defines the validation checks, and the [Pages workflow](.github/workflows/pages.yml) packages the static showcase after validation.
+
+## Limitations
+
+- The retrospective archive is capped and lacks historical publication timestamps. Its day-ordered results describe the matched sample.
+- The manual pilot has three settled games. The paired prospective checkpoint has no settled pairs, and the synthetic checks exercise code behavior on generated inputs.
+- A receipt digest verifies the recorded content. Timing still depends on the local clock and source evidence. Scheduled tip can be the only available tip time.
+
+## Roadmap
+
+- Settle a predeclared prospective cohort from eligible official finals and report locked, withheld, and scored coverage alongside paired errors.
+- Evaluate on untouched seasons after obtaining approved timestamped closing quotes with verified coverage and a declared closing rule.
+
+## License
+
+Project code is available under the [MIT License](LICENSE), copyright © 2026 Paapa Kusi. See the [data guide](data/README.md) and [market source audit](docs/market-data.md) for source provenance and upstream terms.

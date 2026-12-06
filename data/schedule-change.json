@@ -1,0 +1,30 @@
+{
+  "game_id": "clemson-at-syracuse-2020-21",
+  "matchup": "Clemson at Syracuse",
+  "observations": [
+    {
+      "status": "postponed",
+      "published_on": "2021-01-08",
+      "authority": "Atlantic Coast Conference",
+      "title": "January 12 game postponed",
+      "detail": "The original January 12 date is no longer operative. The notice does not give a replacement for Clemson at Syracuse.",
+      "url": "https://theacc.com/news/2021/1/8/clemson-mens-basketball-games-at-unc-and-syracuse-postponed-syracuse-at-unc-set-for-jan-12.aspx"
+    },
+    {
+      "status": "rescheduled",
+      "published_on": "2021-02-23",
+      "authority": "Atlantic Coast Conference",
+      "title": "Replacement set for March 3",
+      "detail": "The ACC links the postponed fixture to a new date: Wednesday, March 3 at 5 p.m. ET.",
+      "url": "https://theacc.com/news/2021/2/23/acc-announces-mens-basketball-scheduling-adjustments.aspx"
+    },
+    {
+      "status": "final",
+      "published_on": "2021-03-03",
+      "authority": "Syracuse Athletics",
+      "title": "Syracuse 64, Clemson 54",
+      "detail": "The dated home-team recap establishes the outcome. This result is withheld for any cutoff at or before March 3.",
+      "url": "https://cuse.com/news/2021/3/3/mens-basketball-syracuse-storms-past-clemson-64-54"
+    }
+  ]
+}

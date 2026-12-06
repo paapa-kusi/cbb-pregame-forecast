@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basketball Outcome Card</title>
+<style>
+  :root{--bg:#fafaf8;--fg:#1b1d1f;--mute:#5c6166;--line:#d9d9d4;--card:#fff;--acc:#1f5a8a;--bad:#9a3412;--good:#1d6b43}
+  @media (prefers-color-scheme:dark){:root{--bg:#15171a;--fg:#e8e8e4;--mute:#a1a6ab;--line:#33373c;--card:#1d2024;--acc:#7db4e6;--bad:#f0a070;--good:#6fcf9b}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:46rem;margin:0 auto;padding:2rem 1rem 4rem}
+  h1{font-size:1.7rem;line-height:1.2;margin:0 0 .4rem}
+  h2{font-size:1.2rem;margin:2.2rem 0 .6rem;padding-top:1rem;border-top:1px solid var(--line)}
+  h3{font-size:1rem;margin:1.2rem 0 .3rem}
+  p{margin:.5rem 0}
+  a{color:var(--acc)}
+  .lede{color:var(--mute);margin:0 0 1rem}
+  .tag{display:inline-block;font-size:.75rem;border:1px solid var(--line);border-radius:3px;padding:0 .4rem;color:var(--mute);vertical-align:middle}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.6rem;margin:.8rem 0}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:.6rem .7rem}
+  .stat b{display:block;font-size:1.35rem;font-variant-numeric:tabular-nums}
+  .stat span{font-size:.8rem;color:var(--mute)}
+  table{border-collapse:collapse;width:100%;font-size:.9rem;margin:.6rem 0;background:var(--card)}
+  th,td{border:1px solid var(--line);padding:.35rem .5rem;text-align:left;vertical-align:top}
+  th{font-weight:600}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+  .scroll{overflow-x:auto}
+  ol.tl{list-style:none;margin:.8rem 0;padding:0 0 0 1rem;border-left:2px solid var(--line)}
+  ol.tl li{margin:0 0 .9rem;padding-left:.8rem;position:relative}
+  ol.tl li::before{content:"";position:absolute;left:-1.4rem;top:.5rem;width:.6rem;height:.6rem;border-radius:50%;background:var(--acc)}
+  ol.tl time{display:block;font-size:.8rem;color:var(--mute);font-variant-numeric:tabular-nums}
+  .loss{color:var(--bad);font-weight:600}
+  .ok{color:var(--good);font-weight:600}
+  .note{border-left:3px solid var(--line);padding:.1rem .8rem;color:var(--mute);margin:.8rem 0}
+  details{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:.4rem .8rem;margin:.6rem 0}
+  summary{cursor:pointer;font-weight:600;min-height:44px;align-content:center}
+  code{font:.85em ui-monospace,Menlo,monospace;word-break:break-all}
+  ul{padding-left:1.2rem}
+</style>
+</head>
+<body>
+<main>
+<h1>One pilot game, scored honestly</h1>
+<p class="lede">Memphis at Baylor, Dec 5, 2026. The ledger records the candidate lock 56 hours before the scheduled tip. Against the official final, the candidate missed by 3 points more than the frozen baseline.</p>
+<p><span class="tag">Measured</span> from a single local runner; cutoff (exclusive) 2026-12-06T06:38:31Z. Nothing here is a claim of predictive skill.</p>
+
+<h2>Pilot result</h2>
+<div class="grid">
+  <div class="stat"><b>4 / 3 / 1</b><span>issued / scored / unresolved (0 void, 0 review)</span></div>
+  <div class="stat"><b>10.8752</b><span>candidate MAE, points (3 scored)</span></div>
+  <div class="stat"><b>8.8752</b><span>frozen baseline MAE, points</span></div>
+  <div class="stat"><b>1 / 2 / 0</b><span>candidate lower / baseline lower / tied</span></div>
+</div>
+<p>The baseline was better by 2.0 points of mean absolute error on three games. That is too small a sample to conclude anything beyond "the candidate did not win here."</p>
+<p>This game was chosen for its distinct publisher hosts and a game-specific official final, with a stable-ID tiebreak. It was not chosen for performance, and it is a genuine loss for the candidate.</p>
+
+<h2>The game</h2>
+<p>Memphis (away) at Baylor (home), Foster Pavilion, Waco. Official final: <strong>Baylor 90, Memphis 76</strong>, a signed margin of <strong>+14</strong> (home minus away). Boxscore public ID 29907.</p>
+
+<h3>Evidence timeline</h3>
+<ol class="tl">
+  <li><time>2026-12-03T08:52:45Z</time>Schedule receipt 4 observed from <a href="https://gotigersgo.com/sports/mens-basketball/schedule/">gotigersgo.com schedule</a>. State digest <code>2fb64127010fba2b900b11e0432ca9a5e37b5cfb5e36027681a0f45c16bbaf9e</code>.</li>
+  <li><time>2026-12-03T08:52:47Z</time>Forecast lock recorded, model <code>d1-last5-frozen-cbbd25-v1</code>.</li>
+  <li><time datetime="2026-12-05T17:00:00Z">2026-12-05T17:00:00Z (11 a.m. Central)</time>Scheduled tip, 56h 7m 13s after the recorded lock. The <a href="https://gotigersgo.com/documents/download/2026/11/19/G5_Evansville.pdf#page=1">November Memphis game notes</a> list the same time. The <a href="https://baylorbears.com/news/2026/12/4/mens-basketball-mbb-returns-home-for-marquee-matchup-with-memphis">Dec. 4 Baylor preview</a> confirms it and was published after the lock.</li>
+  <li><time>2026-12-06T01:56:30Z</time>Final receipt 9 observed from the <a href="https://baylorbears.com/sports/mens-basketball/stats/2026/memphis/boxscore/29907">Baylor boxscore</a>, corroborated by a <a href="https://gotigersgo.com/news/2026/12/5/mens-basketball-strong-start-not-enough-for-rv-memphis-at-rv-baylor">Memphis recap</a>. State digest <code>ac5f1550139b6b74cce3e8c70d7d193d4d0244c0faf58a4bc316a9a04be328f5</code>.</li>
+  <li><time>2026-12-06T01:56:32Z</time>Local settlement.</li>
+</ol>
+<div class="note">The original lock time comes from the ledger's local clock. The actual tip time and independent timestamp for the lock remain unverified. The digests let a reviewer check the recorded receipt states.</div>
+
+<h3>Candidate vs frozen baseline</h3>
+<div class="scroll"><table>
+<thead><tr><th>Forecast</th><th class="n">Signed margin</th><th class="n">Actual</th><th class="n">Absolute error</th></tr></thead>
+<tbody>
+<tr><td>Candidate</td><td class="n">+6.374464</td><td class="n">+14</td><td class="n loss">7.625536</td></tr>
+<tr><td>Frozen baseline</td><td class="n">+9.374464</td><td class="n">+14</td><td class="n ok">4.625536</td></tr>
+</tbody></table></div>
+<p>The candidate's adjustment relative to the baseline was <strong>&minus;3</strong> points, and it lost by 3 points of error: the baseline was already low, and the adjustment moved further away from the result.</p>
+<p><strong>Why the candidate adjusted is unavailable.</strong> The original lock holds the model ID and the forecasts, but no feature values or recipe. No reason is given here because none was recorded, and none was reconstructed after the fact.</p>
+
+<h3>Postgame note <span class="tag">after the result, not a reason</span></h3>
+<p>Per the <a href="https://baylorbears.com/news/2026/12/5/mens-basketball-mbb-surges-past-memphis-90-76">Baylor recap</a> (paraphrased), Baylor trailed by nine early and led 41&ndash;34 at halftime. This was learned after the final and is unrelated to either forecast.</p>
+
+<details>
+<summary>Receipts and caveats</summary>
+<ul>
+  <li>Schedule receipt 4, lock, final receipt 9, and settlement times are as listed above; all other fields in this card are derived values, not raw inputs.</li>
+  <li>Source links are public citations. The page loads nothing from them.</li>
+  <li>Local audit steps are in <code>HANDOFF.md</code>.</li>
+</ul>
+</details>
+
+<h2>Broader December status</h2>
+<div class="grid">
+  <div class="stat"><b>675</b><span>declared</span></div>
+  <div class="stat"><b>143</b><span>locked, pending final</span></div>
+  <div class="stat"><b>6</b><span>skipped</span></div>
+  <div class="stat"><b>526</b><span>not locked</span></div>
+  <div class="stat"><b>0</b><span>scored</span></div>
+</div>
+<p>As of the same cutoff, no cohort MAE is available, and no provider-only outcome is promoted.</p>
+
+<h2>Retrospective comparison <span class="tag">separate, historical</span></h2>
+<p>This is a retroactive 2025 method check, not part of the pilot above and not a prospective result.</p>
+<ul>
+  <li><strong>Data:</strong> one capped capture of 3000 rows, 2475 eligible games, 31 conferences, Nov 4 2024 to Jan 8 2025 UTC (Jan 8 may be partial).</li>
+  <li><strong>Split:</strong> Dec 15 inclusive; 795 identical held-out matches.</li>
+  <li><strong>Method:</strong> zero-initialized team ratings. The forecast is the projected rating difference plus a prior mean home edge at hosted games (zero at neutral sites). After each UTC day, each signed residual updates ratings by 10%.</li>
+  <li><strong>Caveat:</strong> dates alone do not establish that the data was available at the time, and no prospective improvement is claimed.</li>
+</ul>
+<div class="scroll"><table>
+<thead><tr><th>Model</th><th class="n">MAE, points (795 games)</th></tr></thead>
+<tbody>
+<tr><td>Incumbent</td><td class="n">11.409598</td></tr>
+<tr><td>Rolling ratings</td><td class="n">11.089769</td></tr>
+<tr><td>Paired delta (incumbent &minus; rolling)</td><td class="n">+0.319829</td></tr>
+</tbody></table></div>
+
+<h3>Example: Kentucky vs Florida, Jan 4 2025</h3>
+<p>Kentucky (home) beat Florida 106&ndash;100 at Rupp Arena, an actual margin of +6. Sources: <a href="https://ukathletics.com/news/2025/01/04/no-10-cats-outlast-no-6-gators-on-saturday/">Kentucky recap</a> and <a href="https://floridagators.com/news/2025/1/4/mens-basketball-final-florida-vs-kentucky-jan-4-2025">Florida recap</a>.</p>
+<div class="scroll"><table>
+<thead><tr><th>Model</th><th class="n">Forecast</th><th class="n">Absolute error</th></tr></thead>
+<tbody>
+<tr><td>Incumbent</td><td class="n">&minus;0.012393</td><td class="n">6.012393</td></tr>
+<tr><td>Rolling ratings</td><td class="n">+2.332789</td><td class="n">3.667211</td></tr>
+</tbody></table></div>
+<p>This example was selected from an existing public score spot-check. The 795-game aggregate describes the full comparison.</p>
+
+<h2>Résumé line</h2>
+<p>Audited basketball margin forecasts against official finals and evaluated a rolling opponent-adjusted rating on 795 retrospective, forward-only holdouts, measuring 11.09 points MAE versus 11.41 for the incumbent.</p>
+</main>
+</body>
+</html>

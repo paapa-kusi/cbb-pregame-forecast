@@ -1,0 +1,677 @@
+{
+  "schema_version": 1,
+  "observed_at": "2026-12-03T06:16:44Z",
+  "sources": {
+    "clemson_schedule": "https://clemsontigers.com/sports/mens-basketball/schedule/season/2026",
+    "lemoyne_schedule": "https://lemoynedolphins.com/sports/mens-basketball/schedule/2026-27?grid=true",
+    "acc_schedule": "https://theacc.com/schedule.aspx?schedule=4794",
+    "clemson_auburn_recap": "https://clemsontigers.com/news/2026/12/01/clemson-falls-to-auburn-76-51-in-secacc-challenge",
+    "lemoyne_lafayette_box": "https://lemoynedolphins.com/sports/mens-basketball/stats/2026-27/lafayette-college/boxscore/15866",
+    "clemson_preview": "https://clemsontigers.com/news/2025/03/17/gamedayguide-2425-ncaa-r1",
+    "mcneese_preview": "https://mcneesesports.com/news/2025/3/19/mens-basketball-mcneese-ready-for-business-against-clemson-in-ncaa-1st-round.aspx",
+    "ncaa_result": "https://mcneesesports.com/sports/mens-basketball/stats/2024-25/clemson-university/boxscore/13117"
+  },
+  "historical": {
+    "tipoff": "2025-03-20T19:15:00Z",
+    "matchup": "McNeese vs Clemson",
+    "pregame": [
+      {
+        "team": "Clemson",
+        "wins": 27,
+        "losses": 6,
+        "published_on": "2025-03-17",
+        "source": "clemson_preview"
+      },
+      {
+        "team": "McNeese",
+        "wins": 27,
+        "losses": 6,
+        "published_on": "2025-03-19",
+        "source": "mcneese_preview"
+      }
+    ],
+    "result": {
+      "winner": "McNeese",
+      "winner_points": 69,
+      "loser": "Clemson",
+      "loser_points": 67,
+      "source": "ncaa_result"
+    }
+  },
+  "schedule": [
+    {
+      "game_date_et": "2026-12-03",
+      "tipoff": "2026-12-04T00:00:00Z",
+      "home": "Le Moyne",
+      "away": "Binghamton",
+      "site": "home",
+      "sources": [
+        "lemoyne_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2026-12-06",
+      "tipoff": "2026-12-06T18:00:00Z",
+      "home": "Clemson",
+      "away": "Le Moyne",
+      "site": "home",
+      "sources": [
+        "clemson_schedule",
+        "lemoyne_schedule",
+        "acc_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2026-12-12",
+      "tipoff": "2026-12-12T21:30:00Z",
+      "home": "TCU",
+      "away": "Clemson",
+      "site": "home",
+      "sources": [
+        "clemson_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2026-12-13",
+      "tipoff": "2026-12-13T22:00:00Z",
+      "home": "Fairfield",
+      "away": "Le Moyne",
+      "site": "home",
+      "sources": [
+        "lemoyne_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2026-12-15",
+      "tipoff": "2026-12-16T02:00:00Z",
+      "home": "South Carolina",
+      "away": "Clemson",
+      "site": "home",
+      "sources": [
+        "clemson_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2026-12-18",
+      "tipoff": "2026-12-19T00:00:00Z",
+      "home": "Saint Peter's",
+      "away": "Le Moyne",
+      "site": "home",
+      "sources": [
+        "lemoyne_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2026-12-19",
+      "tipoff": "2026-12-20T02:00:00Z",
+      "home": "Cincinnati",
+      "away": "Clemson",
+      "site": "neutral",
+      "sources": [
+        "clemson_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2026-12-21",
+      "tipoff": "2026-12-21T19:00:00Z",
+      "home": "Notre Dame",
+      "away": "Le Moyne",
+      "site": "home",
+      "sources": [
+        "lemoyne_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2026-12-22",
+      "tipoff": "2026-12-22T19:00:00Z",
+      "home": "Clemson",
+      "away": "Colgate",
+      "site": "home",
+      "sources": [
+        "clemson_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2026-12-29",
+      "tipoff": "2026-12-29T23:00:00Z",
+      "home": "Clemson",
+      "away": "Virginia",
+      "site": "home",
+      "sources": [
+        "clemson_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2026-12-29",
+      "tipoff": "2026-12-30T00:00:00Z",
+      "home": "Le Moyne",
+      "away": "SUNY ESF",
+      "site": "home",
+      "sources": [
+        "lemoyne_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-01-02",
+      "tipoff": "2027-01-02T18:00:00Z",
+      "home": "NC State",
+      "away": "Clemson",
+      "site": "home",
+      "sources": [
+        "clemson_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-01-02",
+      "tipoff": "2027-01-02T19:00:00Z",
+      "home": "LIU",
+      "away": "Le Moyne",
+      "site": "home",
+      "sources": [
+        "lemoyne_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-01-04",
+      "tipoff": "2027-01-05T00:00:00Z",
+      "home": "Le Moyne",
+      "away": "Mercyhurst",
+      "site": "home",
+      "sources": [
+        "lemoyne_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-01-05",
+      "tipoff": "2027-01-06T02:00:00Z",
+      "home": "Boston College",
+      "away": "Clemson",
+      "site": "home",
+      "sources": [
+        "clemson_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-01-08",
+      "tipoff": "2027-01-09T00:00:00Z",
+      "home": "Le Moyne",
+      "away": "Central Connecticut State",
+      "site": "home",
+      "sources": [
+        "lemoyne_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-01-09",
+      "tipoff": "2027-01-09T17:00:00Z",
+      "home": "Clemson",
+      "away": "Wake Forest",
+      "site": "home",
+      "sources": [
+        "clemson_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-01-10",
+      "tipoff": "2027-01-10T18:00:00Z",
+      "home": "Le Moyne",
+      "away": "Stonehill",
+      "site": "home",
+      "sources": [
+        "lemoyne_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-01-12",
+      "tipoff": "2027-01-13T02:00:00Z",
+      "home": "Clemson",
+      "away": "Georgia Tech",
+      "site": "home",
+      "sources": [
+        "clemson_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-01-14",
+      "tipoff": "2027-01-15T00:00:00Z",
+      "home": "FDU",
+      "away": "Le Moyne",
+      "site": "home",
+      "sources": [
+        "lemoyne_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-01-16",
+      "tipoff": "2027-01-16T19:00:00Z",
+      "home": "Wagner",
+      "away": "Le Moyne",
+      "site": "home",
+      "sources": [
+        "lemoyne_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-01-16",
+      "tipoff": "2027-01-16T21:00:00Z",
+      "home": "Pittsburgh",
+      "away": "Clemson",
+      "site": "home",
+      "sources": [
+        "clemson_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-01-23",
+      "tipoff": "2027-01-23T17:00:00Z",
+      "home": "Clemson",
+      "away": "Florida State",
+      "site": "home",
+      "sources": [
+        "clemson_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-01-23",
+      "tipoff": "2027-01-23T20:30:00Z",
+      "home": "Mercyhurst",
+      "away": "Le Moyne",
+      "site": "home",
+      "sources": [
+        "lemoyne_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-01-27",
+      "tipoff": "2027-01-28T00:00:00Z",
+      "home": "Miami",
+      "away": "Clemson",
+      "site": "home",
+      "sources": [
+        "clemson_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-01-28",
+      "tipoff": "2027-01-29T00:00:00Z",
+      "home": "Le Moyne",
+      "away": "Chicago State",
+      "site": "home",
+      "sources": [
+        "lemoyne_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-01-30",
+      "tipoff": null,
+      "home": "Clemson",
+      "away": "Duke",
+      "site": "home",
+      "sources": [
+        "clemson_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-02-02",
+      "tipoff": "2027-02-03T01:00:00Z",
+      "home": "Virginia Tech",
+      "away": "Clemson",
+      "site": "home",
+      "sources": [
+        "clemson_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-02-03",
+      "tipoff": "2027-02-04T00:00:00Z",
+      "home": "New Haven",
+      "away": "Le Moyne",
+      "site": "home",
+      "sources": [
+        "lemoyne_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-02-06",
+      "tipoff": "2027-02-06T17:00:00Z",
+      "home": "Clemson",
+      "away": "California",
+      "site": "home",
+      "sources": [
+        "clemson_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-02-06",
+      "tipoff": "2027-02-06T18:00:00Z",
+      "home": "Le Moyne",
+      "away": "LIU",
+      "site": "home",
+      "sources": [
+        "lemoyne_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-02-10",
+      "tipoff": "2027-02-11T00:00:00Z",
+      "home": "Clemson",
+      "away": "Syracuse",
+      "site": "home",
+      "sources": [
+        "clemson_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-02-11",
+      "tipoff": "2027-02-12T00:00:00Z",
+      "home": "Central Connecticut State",
+      "away": "Le Moyne",
+      "site": "home",
+      "sources": [
+        "lemoyne_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-02-13",
+      "tipoff": "2027-02-13T18:00:00Z",
+      "home": "Stonehill",
+      "away": "Le Moyne",
+      "site": "home",
+      "sources": [
+        "lemoyne_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-02-13",
+      "tipoff": "2027-02-13T20:15:00Z",
+      "home": "Florida State",
+      "away": "Clemson",
+      "site": "home",
+      "sources": [
+        "clemson_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-02-16",
+      "tipoff": "2027-02-17T00:00:00Z",
+      "home": "Georgia Tech",
+      "away": "Clemson",
+      "site": "home",
+      "sources": [
+        "clemson_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-02-18",
+      "tipoff": "2027-02-19T00:00:00Z",
+      "home": "Le Moyne",
+      "away": "New Haven",
+      "site": "home",
+      "sources": [
+        "lemoyne_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-02-20",
+      "tipoff": "2027-02-20T17:00:00Z",
+      "home": "Clemson",
+      "away": "Stanford",
+      "site": "home",
+      "sources": [
+        "clemson_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-02-20",
+      "tipoff": "2027-02-20T19:00:00Z",
+      "home": "Chicago State",
+      "away": "Le Moyne",
+      "site": "home",
+      "sources": [
+        "lemoyne_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-02-23",
+      "tipoff": "2027-02-24T03:00:00Z",
+      "home": "SMU",
+      "away": "Clemson",
+      "site": "home",
+      "sources": [
+        "clemson_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-02-25",
+      "tipoff": "2027-02-26T00:00:00Z",
+      "home": "Le Moyne",
+      "away": "Wagner",
+      "site": "home",
+      "sources": [
+        "lemoyne_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-02-27",
+      "tipoff": "2027-02-27T18:00:00Z",
+      "home": "Le Moyne",
+      "away": "FDU",
+      "site": "home",
+      "sources": [
+        "lemoyne_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-03-02",
+      "tipoff": "2027-03-03T00:00:00Z",
+      "home": "Clemson",
+      "away": "Notre Dame",
+      "site": "home",
+      "sources": [
+        "clemson_schedule"
+      ]
+    },
+    {
+      "game_date_et": "2027-03-06",
+      "tipoff": "2027-03-06T17:00:00Z",
+      "home": "Louisville",
+      "away": "Clemson",
+      "site": "home",
+      "sources": [
+        "clemson_schedule"
+      ]
+    }
+  ],
+  "finals": [
+    {
+      "id": "clemson-2026-11-02",
+      "team": "Clemson",
+      "game_date": "2026-11-02",
+      "opponent": "Stetson",
+      "venue": "home",
+      "points_for": 85,
+      "points_against": 72,
+      "source": "clemson_schedule"
+    },
+    {
+      "id": "clemson-2026-11-06",
+      "team": "Clemson",
+      "game_date": "2026-11-06",
+      "opponent": "American",
+      "venue": "home",
+      "points_for": 82,
+      "points_against": 73,
+      "source": "clemson_schedule"
+    },
+    {
+      "id": "clemson-2026-11-09",
+      "team": "Clemson",
+      "game_date": "2026-11-09",
+      "opponent": "North Dakota",
+      "venue": "home",
+      "points_for": 92,
+      "points_against": 77,
+      "source": "clemson_schedule"
+    },
+    {
+      "id": "clemson-2026-11-13",
+      "team": "Clemson",
+      "game_date": "2026-11-13",
+      "opponent": "Georgetown",
+      "venue": "home",
+      "points_for": 78,
+      "points_against": 85,
+      "source": "clemson_schedule"
+    },
+    {
+      "id": "clemson-2026-11-16",
+      "team": "Clemson",
+      "game_date": "2026-11-16",
+      "opponent": "The Citadel",
+      "venue": "home",
+      "points_for": 87,
+      "points_against": 51,
+      "source": "clemson_schedule"
+    },
+    {
+      "id": "clemson-2026-11-23",
+      "team": "Clemson",
+      "game_date": "2026-11-23",
+      "opponent": "Ole Miss",
+      "venue": "neutral",
+      "points_for": 62,
+      "points_against": 82,
+      "source": "clemson_schedule"
+    },
+    {
+      "id": "clemson-2026-11-24",
+      "team": "Clemson",
+      "game_date": "2026-11-24",
+      "opponent": "Washington",
+      "venue": "neutral",
+      "points_for": 63,
+      "points_against": 64,
+      "source": "clemson_schedule"
+    },
+    {
+      "id": "clemson-2026-11-25",
+      "team": "Clemson",
+      "game_date": "2026-11-25",
+      "opponent": "Colorado State",
+      "venue": "neutral",
+      "points_for": 75,
+      "points_against": 77,
+      "source": "clemson_schedule"
+    },
+    {
+      "id": "clemson-2026-12-01",
+      "team": "Clemson",
+      "game_date": "2026-12-01",
+      "opponent": "Auburn",
+      "venue": "home",
+      "points_for": 51,
+      "points_against": 76,
+      "source": "clemson_schedule"
+    },
+    {
+      "id": "le-moyne-2026-11-02",
+      "team": "Le Moyne",
+      "game_date": "2026-11-02",
+      "opponent": "Nebraska",
+      "venue": "away",
+      "points_for": 64,
+      "points_against": 106,
+      "source": "lemoyne_schedule"
+    },
+    {
+      "id": "le-moyne-2026-11-05",
+      "team": "Le Moyne",
+      "game_date": "2026-11-05",
+      "opponent": "Creighton",
+      "venue": "away",
+      "points_for": 55,
+      "points_against": 83,
+      "source": "lemoyne_schedule"
+    },
+    {
+      "id": "le-moyne-2026-11-09",
+      "team": "Le Moyne",
+      "game_date": "2026-11-09",
+      "opponent": "Elmira",
+      "venue": "home",
+      "points_for": 109,
+      "points_against": 39,
+      "source": "lemoyne_schedule"
+    },
+    {
+      "id": "le-moyne-2026-11-14",
+      "team": "Le Moyne",
+      "game_date": "2026-11-14",
+      "opponent": "Manhattan",
+      "venue": "home",
+      "points_for": 76,
+      "points_against": 62,
+      "source": "lemoyne_schedule"
+    },
+    {
+      "id": "le-moyne-2026-11-17",
+      "team": "Le Moyne",
+      "game_date": "2026-11-17",
+      "opponent": "Evansville",
+      "venue": "away",
+      "points_for": 65,
+      "points_against": 79,
+      "source": "lemoyne_schedule"
+    },
+    {
+      "id": "le-moyne-2026-11-20",
+      "team": "Le Moyne",
+      "game_date": "2026-11-20",
+      "opponent": "Missouri",
+      "venue": "away",
+      "points_for": 64,
+      "points_against": 91,
+      "source": "lemoyne_schedule"
+    },
+    {
+      "id": "le-moyne-2026-11-23",
+      "team": "Le Moyne",
+      "game_date": "2026-11-23",
+      "opponent": "Mansfield",
+      "venue": "home",
+      "points_for": 68,
+      "points_against": 58,
+      "source": "lemoyne_schedule"
+    },
+    {
+      "id": "le-moyne-2026-11-27",
+      "team": "Le Moyne",
+      "game_date": "2026-11-27",
+      "opponent": "Maine",
+      "venue": "neutral",
+      "points_for": 86,
+      "points_against": 90,
+      "source": "lemoyne_schedule"
+    },
+    {
+      "id": "le-moyne-2026-11-28",
+      "team": "Le Moyne",
+      "game_date": "2026-11-28",
+      "opponent": "Niagara",
+      "venue": "neutral",
+      "points_for": 83,
+      "points_against": 75,
+      "source": "lemoyne_schedule"
+    },
+    {
+      "id": "le-moyne-2026-11-29",
+      "team": "Le Moyne",
+      "game_date": "2026-11-29",
+      "opponent": "Lafayette",
+      "venue": "away",
+      "points_for": 64,
+      "points_against": 75,
+      "source": "lemoyne_schedule"
+    }
+  ]
+}

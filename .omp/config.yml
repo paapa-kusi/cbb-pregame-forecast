@@ -1,0 +1,17 @@
+tools:
+  approvalMode: write
+  approval:
+    bash: prompt
+secrets:
+  enabled: true
+github:
+  enabled: false
+computer:
+  enabled: false
+web_search:
+  enabled: false
+advisor:
+  enabled: false
+task:
+  maxRecursionDepth: 0
+disabledProviders: [anthropic, openai, google, google-vertex, google-ai-ultra, antigravity-cli, azure, amazon-bedrock]

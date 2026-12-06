@@ -1,0 +1,31 @@
+{
+  "capture_files": [
+    {
+      "possibly_truncated": true,
+      "rows": 3000,
+      "sha256": "5fd5a8928c0d90a37622eb1a953ed505fdd1cfa0278281ae1d62bdcd17dd05f2"
+    }
+  ],
+  "eligibility": "final, confirmed tip, both conference fields, five prior games per team",
+  "eligible_games": 2475,
+  "first_game_day": "2024-11-04",
+  "holdout_games_available": 795,
+  "holdout_games_scored": 795,
+  "last_game_day": "2025-01-08",
+  "limitations": "Prior UTC game date is not proof of original publication or finalization time. Single bounded pilot, not a national/completed-season or live accuracy claim.",
+  "mae_points": {
+    "home_edge": 12.774,
+    "recent_margin_plus_home_edge": 11.41,
+    "zero": 13.708
+  },
+  "mode": "retrospective_utc_date_ordered",
+  "observed_conferences": 31,
+  "paired_coverage_percent": 100.0,
+  "skipped": {
+    "missing_team_conference": 521,
+    "not_final": 4
+  },
+  "source": "https://collegebasketballdata.com/exporter/games",
+  "source_terms": "https://collegebasketballdata.com/terms",
+  "test_from_inclusive_utc_day": "2024-12-15"
+}

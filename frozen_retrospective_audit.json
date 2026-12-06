@@ -1,0 +1,112 @@
+{
+  "archive": {
+    "coverage_limit": "3,000-row cap reached; January 8 UTC may be partial. No completed-season or nationwide coverage established.",
+    "eligible": 2475,
+    "excluded": {
+      "missing_team_conference": 521,
+      "not_final": 4
+    },
+    "first_eligible_utc_game_day": "2024-11-04",
+    "last_eligible_utc_game_day": "2025-01-08",
+    "rows": 3000
+  },
+  "conference_proxy": {
+    "archive_distinct_labels": 31,
+    "groups": {
+      "different_label": {
+        "eligible_holdout": 387,
+        "incumbent_mae": 11.193751163725958,
+        "mean_paired_delta_incumbent_minus_rolling": 0.16144343976833506,
+        "pairs": 387,
+        "rolling_mae": 11.032307723957622
+      },
+      "same_label": {
+        "eligible_holdout": 408,
+        "incumbent_mae": 11.614335001971504,
+        "mean_paired_delta_incumbent_minus_rolling": 0.47006196066960054,
+        "pairs": 408,
+        "rolling_mae": 11.144273041301902
+      }
+    },
+    "holdout_distinct_labels": 31,
+    "limits": "Label presence is the archive eligibility proxy. It does not verify Division I status or conference membership as of tip. No performance estimate for rows missing labels."
+  },
+  "grouping_rule": "Fixed groups defined by neutral-site flag and by equality of trimmed nonempty conference labels. Categories use the same holdout and no refit. Suppress a partition with fewer than 20 pairs in any group.",
+  "resampling": {
+    "calendar_days": 25,
+    "days_with_pairs": 24,
+    "draws_requested_per_length": 10000,
+    "intervals_points": [
+      {
+        "block_days": 2,
+        "blocks_per_draw": 13,
+        "empty_blocks": 0,
+        "empty_draws_discarded": 0,
+        "nonoverlapping_blocks_floor": 12,
+        "overlapping_starts": 24,
+        "percentile_95": [
+          0.10149302233382772,
+          0.5209292586612481
+        ]
+      },
+      {
+        "block_days": 4,
+        "blocks_per_draw": 7,
+        "empty_blocks": 0,
+        "empty_draws_discarded": 0,
+        "nonoverlapping_blocks_floor": 6,
+        "overlapping_starts": 22,
+        "percentile_95": [
+          0.09608692441626762,
+          0.5687672099894956
+        ]
+      },
+      {
+        "block_days": 7,
+        "blocks_per_draw": 4,
+        "empty_blocks": 0,
+        "empty_draws_discarded": 0,
+        "nonoverlapping_blocks_floor": 3,
+        "overlapping_starts": 19,
+        "percentile_95": [
+          0.12482168918946979,
+          0.5614927995687328
+        ]
+      }
+    ],
+    "limits": "Descriptive sensitivity only. The short capped window, uneven slates and repeated teams can violate stationarity or induce dependence beyond a block. Edge days have fewer possible block memberships. The seven-day result has few effectively distinct blocks.",
+    "rule": "Overlapping full contiguous UTC calendar blocks, no wrap; sample ceil(calendar days / block length) whole blocks uniformly with replacement. Keep all paired errors in sampled blocks and weight by games. Discard all-empty draws without redrawing. Linear interpolation at empirical 2.5th and 97.5th percentiles.",
+    "seed_reset_per_length": 20261206
+  },
+  "scope": "Retrospective archive only. Earlier UTC game dates do not establish original finalization, publication or revision availability. No capture timestamp is established by the checked-in manifest.",
+  "venue": {
+    "hosted": {
+      "eligible_holdout": 752,
+      "incumbent_mae": 11.5242425281467,
+      "mean_paired_delta_incumbent_minus_rolling": 0.2766832418407702,
+      "pairs": 752,
+      "rolling_mae": 11.24755928630593
+    },
+    "neutral": {
+      "eligible_holdout": 43,
+      "incumbent_mae": 9.404651162790698,
+      "mean_paired_delta_incumbent_minus_rolling": 1.074374262308919,
+      "pairs": 43,
+      "rolling_mae": 8.33027690048178
+    }
+  },
+  "walk_forward": {
+    "eligible_holdout": 795,
+    "first_scored_utc_day": "2024-12-15",
+    "history_or_edge_exclusions_in_holdout": 0,
+    "incumbent_mae": 11.409597963731219,
+    "last_initial_training_utc_day": "2024-12-14",
+    "last_scored_utc_day": "2025-01-08",
+    "matched_coverage_fraction": 1.0,
+    "mean_paired_delta_incumbent_minus_rolling": 0.3198287938912487,
+    "pairs": 795,
+    "rolling_mae": 11.08976916983997,
+    "rule": "Both models use the five-prior-games-per-team eligibility and require prior hosted games for edge history. They predict before all updates for each UTC day, then update with that day's archived finals. Earlier held-out days can update later dates. Parameters stay fixed.",
+    "test_from_utc_inclusive": "2024-12-15"
+  }
+}

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="A college basketball evidence time machine: dated official sources, historical comparisons, and a synthetic UTC stress test.">
+  <meta name="theme-color" content="#161410">
+  <title>Pregame Ledger · Scouting Workbench</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="data.js" defer></script>
+  <script src="field-data.js" defer></script>
+  <script src="field.js" defer></script>
+  <script src="archive-data.js" defer></script>
+  <script src="archive.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#replay">Skip to the replay</a>
+  <header class="top wrap">
+    <a class="brand" href="./index.html" aria-label="Pregame Ledger home"><span class="mark" aria-hidden="true">P</span> Pregame Ledger</a>
+    <span class="sys"><span aria-hidden="true"></span> Field notes + replay lab</span>
+  </header>
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="headline">
+      <div>
+        <p class="eyebrow"><span>FIELD NOTES</span><span aria-hidden="true">/</span><span>01</span></p>
+        <h1 id="headline">Call the game.<br><em>Not the future.</em></h1>
+        <p class="lede">Rebuild a basketball scouting brief using only what was known before tipoff. Move the clock and see exactly which score revisions make the cut.</p>
+        <div class="hero-links"><a class="jump" href="#archive-case">Replay an actual schedule change <span aria-hidden="true">↓</span></a><a class="jump secondary" href="#replay">Try the synthetic replay <span aria-hidden="true">↓</span></a></div>
+      </div>
+      <div class="match" aria-label="Demo matchup: McNeese versus Clemson">
+        <svg class="court" viewBox="0 0 440 330" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g fill="none" stroke="currentColor" stroke-width="1">
+            <rect x="33" y="24" width="374" height="282" rx="4"/><path d="M220 24v282"/><circle cx="220" cy="165" r="39"/>
+            <path d="M33 105h65v120H33m374-120h-65v120h65M33 55c120 0 120 220 0 220m374 0c-120 0-120-220 0-220"/>
+          </g>
+        </svg>
+        <span class="match-kicker">SYNTHETIC REPLAY <span aria-hidden="true">/</span> 01</span>
+        <div class="pairing"><strong>McNeese</strong><span>vs</span><strong>Clemson</strong></div>
+        <div class="match-meta"><span>MARCH 20, 2025</span><span>19:15 UTC CUTOFF</span></div>
+      </div>
+    </section>
+    <section class="replay wrap" id="archive-case" aria-labelledby="archive-heading">
+      <div class="section-intro">
+        <p class="eyebrow">01 / THE EVIDENCE TIME MACHINE · ACTUAL GAME</p>
+        <h2 id="archive-heading">One matchup. Three stories.</h2>
+        <p>A real postponed game rewrites the scouting brief. Pick a date to see what the ACC and Syracuse had published before that day.</p>
+      </div>
+      <div class="controls" id="archive-controls" role="group" aria-label="Choose exclusive Eastern publication-date cutoff"></div>
+      <div class="scorecard archive-result" id="archive-result" aria-live="polite" aria-atomic="true"></div>
+      <ol class="field-list" id="archive-evidence" aria-label="Available dated source trail"></ol>
+      <details class="field-detail"><summary>What the timestamps can and cannot prove</summary><p>Historical articles give publication dates, not an independently captured original revision timestamp. The replay excludes the entire selected Eastern day. The prospective SQLite ledger instead uses exact recorded retrieval times and can show stale evidence or source conflicts.</p></details>
+      <noscript><p>To read the same archive without JavaScript, use <code>python3 app.py archive --before-day-et 2021-02-24</code>.</p></noscript>
+    </section>
+
+    <section class="field wrap" id="field" aria-labelledby="field-heading">
+      <div class="section-intro">
+        <p class="eyebrow"><span>01</span><span aria-hidden="true">/</span><span>PUBLIC-SOURCE FIELD NOTES</span></p>
+        <h2 id="field-heading">A real matchup, in context.</h2>
+        <p id="field-status" role="status">Loading the saved official-source snapshot.</p>
+      </div>
+      <div id="field-feature"></div>
+      <div id="field-records" class="scorecards"></div>
+      <details class="field-detail" id="field-slate-section">
+        <summary id="field-slate-title">Scheduled slate from this capture</summary>
+        <label class="slate-filter">Filter by team <select id="slate-filter"><option value="">Both tracked teams</option></select></label>
+        <ul id="field-slate" class="field-list"></ul>
+      </details>
+      <details class="field-detail">
+        <summary>Inspect all final scores used</summary>
+        <ul id="field-finals" class="field-list"></ul>
+      </details>
+      <div id="field-archive" class="field-block"></div>
+      <div id="field-backtest" class="field-block"></div>
+      <div class="field-block" id="pilot-results"></div>
+      <noscript><p>Field Notes needs JavaScript. Use the local CLI's field and backtest commands for the same evidence.</p></noscript>
+    </section>
+    <section class="replay wrap" id="replay" aria-labelledby="replay-heading">
+      <div class="section-intro">
+        <p class="eyebrow"><span>02</span><span aria-hidden="true">/</span><span>SYNTHETIC REPLAY LAB</span></p>
+        <h2 id="replay-heading">Wind the clock back.</h2>
+        <p>Choose when the briefing was written. Evidence arriving exactly at the cutoff is still too late.</p>
+      </div>
+      <div id="scenario-controls" class="controls" role="group" aria-label="Replay cutoff"></div>
+      <div id="scenario-context" class="context" role="status" aria-atomic="true"></div>
+      <div id="scorecards" class="scorecards"></div>
+      <section class="evidence" aria-labelledby="evidence-heading">
+        <div class="evidence-heading">
+          <div><p class="eyebrow">PROVENANCE TRAIL</p><h3 id="evidence-heading">What made the brief</h3></div>
+          <p id="evidence-count"></p>
+        </div>
+        <div id="evidence-list" class="evidence-list"></div>
+      </section>
+      <noscript><p>The replay needs JavaScript. The same snapshots are available through the local Python briefing CLI.</p></noscript>
+    </section>
+    <section class="method wrap" aria-labelledby="method-heading">
+      <div class="section-intro">
+        <p class="eyebrow"><span>03</span><span aria-hidden="true">/</span><span>SYNTHETIC VALIDATION</span></p>
+        <h2 id="method-heading">The date is not enough.</h2>
+        <p>Elsewhere on the same UTC day can still mean after tipoff. The exact-time query excludes those future revisions before it tallies scores.</p>
+      </div>
+      <div id="comparison" class="comparison" role="group" aria-label="Fixture comparison"></div>
+      <details>
+        <summary>How the comparison works</summary>
+        <p>Both methods use the same four labeled synthetic team-games. A match means selecting the exact expected source ID or correctly returning no evidence. The date-only baseline sees the whole day. This is a leakage check, not a prediction benchmark.</p>
+      </details>
+    </section>
+  </main>
+  <footer class="wrap footer"><span>Pregame Ledger</span><span>Python + SQLite · Cited snapshots and synthetic replay · Not a live feed</span></footer>
+</body>
+</html>

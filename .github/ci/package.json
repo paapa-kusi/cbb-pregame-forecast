@@ -1,0 +1,11 @@
+{
+  "name": "pregame-ledger-ci",
+  "private": true,
+  "scripts": {
+    "browser": "node browser.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.11.1",
+    "playwright": "1.58.2"
+  }
+}
