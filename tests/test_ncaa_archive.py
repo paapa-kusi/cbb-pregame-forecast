@@ -100,5 +100,21 @@ class ArchiveTests(unittest.TestCase):
 
     def test_rejects_unknown_team_ids(self):
         self.write("MMasseyOrdinals", RANK_COLUMNS, [(2025, 9, "SYS", 1999, 1)])
-        with self.assertRaisesRegex(ValueError, "unknown TeamID 1999"):
+        with self.assertRaisesRegex(ValueError, "unknown TeamID"):
             load_archive(self.root)
+
+    def test_rejects_unclosed_quotes_and_empty_header_names(self):
+        members = self.root / "MTeams.csv"
+        for contents in ('TeamID,TeamName\n1001,"Unclosed\n1002,Fixture B\n',
+                         "TeamID,TeamName,\n1001,Fixture A,\n"):
+            with self.subTest(contents=contents):
+                members.write_text(contents, encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, r"MTeams\.csv"):
+                    load_archive(self.root)
+
+    def test_invalid_ordinal_diagnostic_does_not_include_row_values(self):
+        self.write("MMasseyOrdinals", RANK_COLUMNS, [(2025, 9, "SYS", 1001, "Private fixture text")])
+        with self.assertRaisesRegex(ValueError, r"MMasseyOrdinals\.csv:2: invalid OrdinalRank") as error:
+            load_archive(self.root)
+        self.assertIsNone(error.exception.__cause__)
+        self.assertNotIn("Private fixture text", str(error.exception))

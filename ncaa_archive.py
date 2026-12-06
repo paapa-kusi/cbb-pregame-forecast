@@ -150,34 +150,47 @@ _RANK_COLUMNS = ("Season", "RankingDayNum", "SystemName", "TeamID", "OrdinalRank
 _REVERSE_LOCATION = {"H": "A", "A": "H", "N": "N"}
 
 
+class _CsvRow(dict):
+    def __init__(self, values, source, line):
+        super().__init__(values)
+        self.location = f"{source}:{line}"
+
+    def error(self, message):
+        return ValueError(f"{self.location}: {message}")
+
+
 def _rows(root: Path, name: str, columns: tuple[str, ...]):
     path = root / (name + ".csv")
     with path.open(newline="", encoding="utf-8-sig") as file:
-        reader = csv.DictReader(file)
-        header = reader.fieldnames or []
-        missing = set(columns) - set(header)
-        if missing or len(header) != len(set(header)):
-            raise ValueError(f"{path.name}: invalid header, missing columns {sorted(missing)}")
-        for row in reader:
-            if None in row or any(row[column] is None for column in columns):
-                raise ValueError(f"{path.name}:{reader.line_num}: row does not match header")
-            yield row
+        reader = csv.DictReader(file, strict=True)
+        try:
+            header = reader.fieldnames or []
+            missing = set(columns) - set(header)
+            if missing or len(header) != len(set(header)) or not all(col.strip() for col in header):
+                raise ValueError(f"{path.name}:1: invalid header, missing columns {sorted(missing)}")
+            for row in reader:
+                if None in row or None in row.values():
+                    raise ValueError(f"{path.name}:{reader.line_num}: row does not match header")
+                yield _CsvRow(row, path.name, reader.line_num)
+        except (csv.Error, UnicodeError):
+            line = max(1, reader.reader.line_num, reader.line_num)
+            raise ValueError(f"{path.name}:{line}: malformed CSV") from None
 
 
 def _int(row, column: str, minimum: int = 0) -> int:
     try:
         value = int(row[column])
-    except ValueError as exc:
-        raise ValueError(f"invalid {column}: {row[column]!r}") from exc
-    if value < minimum:
-        raise ValueError(f"invalid {column}: {value}")
+    except ValueError:
+        raise row.error(f"invalid {column}") from None
+    if not minimum <= value <= 0xFFFFFFFF:
+        raise row.error(f"invalid {column}")
     return value
 
 
 def _team_id(row, column, teams) -> int:
     team_id = _int(row, column, 1)
     if team_id not in teams:
-        raise ValueError(f"unknown TeamID {team_id} in {column}")
+        raise row.error(f"unknown TeamID in {column}")
     return team_id
 
 
@@ -187,7 +200,7 @@ def _load_teams(root: Path) -> dict[int, str]:
         team_id = _int(row, "TeamID", 1)
         name = row["TeamName"].strip()
         if not name or teams.setdefault(team_id, name) != name:
-            raise ValueError(f"invalid or conflicting name for TeamID {team_id}")
+            raise row.error("invalid or conflicting TeamName")
     return teams
 
 
@@ -205,7 +218,7 @@ def _load_games(root: Path, teams: dict[int, str]) -> tuple[Game, ...]:
             w_score, l_score = _int(row, "WScore"), _int(row, "LScore")
             w_loc = row["WLoc"]
             if winner == loser or w_score <= l_score or w_loc not in _REVERSE_LOCATION:
-                raise ValueError(f"invalid game in {name}: {season}, {day}, {winner}, {loser}")
+                raise row.error("invalid game identity, score, or WLoc")
             low, high = sorted((winner, loser))
             key = season, day, low, high
             # Only game identity enters the orientation, so swapping the result
@@ -222,7 +235,7 @@ def _load_games(root: Path, teams: dict[int, str]) -> tuple[Game, ...]:
                 game = Game(season, day, phase, loser, winner, l_score, w_score,
                             _REVERSE_LOCATION[w_loc], num_ot, l_stats, w_stats)
             if games.setdefault(key, game) != game:
-                raise ValueError(f"conflicting game for {key}")
+                raise row.error("conflicting game")
     return tuple(games[key] for key in sorted(games))
 
 
@@ -235,11 +248,11 @@ def _load_ranks(root: Path, teams: dict[int, str]) -> RankIndex:
         day = _int(row, "RankingDayNum")
         rank = _int(row, "OrdinalRank", 1)
         if not system:
-            raise ValueError("missing ranking system name")
+            raise row.error("missing SystemName")
         key = season, team, system
         days = by_series.setdefault(key, {})
         if days.setdefault(day, rank) != rank:
-            raise ValueError(f"conflicting rank for {key} on day {day}")
+            raise row.error("conflicting rank for system, team, and ranking day")
 
     series = {}
     while by_series:
