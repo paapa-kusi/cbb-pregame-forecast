@@ -2,11 +2,11 @@
 
 Rebuild a college basketball scouting brief from pre-tip evidence, freeze paired margin forecasts, and audit them when eligible finals arrive.
 
-[![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](#quickstart)
+[![CI](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/workflows/ci.yml) [![Pages](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/workflows/pages.yml/badge.svg?branch=main)](https://paapa-kusi.github.io/cbb-pregame-forecast/) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](#quickstart)
 
 ![Pregame Ledger showcase screenshot showing the synthetic McNeese–Clemson matchup and replay links](docs/images/showcase.png)
 
-Open [the showcase](showcase/index.html) from disk. Move the cutoff in the synthetic McNeese–Clemson replay, trace the [archived Clemson–Syracuse schedule change](showcase/index.html#archive-case), or follow the [scouting story](showcase/scouting-story.html) from evidence to settlement.
+Open the [hosted showcase](https://paapa-kusi.github.io/cbb-pregame-forecast/) or [the offline page](showcase/index.html) from disk. Move the cutoff in the synthetic McNeese–Clemson replay, trace the [archived Clemson–Syracuse schedule change](showcase/index.html#archive-case), or follow the [scouting story](showcase/scouting-story.html) from evidence to settlement.
 
 ## Why
 
@@ -83,7 +83,7 @@ python3 -B .github/ci/check_fixture.py
 
 The [design notes](DESIGN.md) describe cutoff ordering, receipt integrity, and correction handling. See the [data guide](data/README.md) for capture formats and commands that require approved local inputs.
 
-Hosted CI and GitHub Pages badges are pending successful hosted runs. The [CI workflow](.github/workflows/ci.yml) defines the validation checks, and the [Pages workflow](.github/workflows/pages.yml) packages the static showcase after validation.
+The [CI workflow](.github/workflows/ci.yml) defines the validation checks, and the [Pages workflow](.github/workflows/pages.yml) packages the static showcase after validation.
 
 ## Limitations
 
