@@ -8,7 +8,7 @@ Report aggregate metrics only. [Kaggle rules](https://www.kaggle.com/competition
 ## Freeze before results
 
 - Hold out seasons ending in 2022, 2023, 2024, and 2025. Keep 2026 outside the primary result because the competition archive was assembled during that season. Check coverage before interpreting each season.
-- Tune models and fit ordinal transformations on seasons ending by 2021. For probability calibration, reserve a later training block and generate predictions from training settings fixed before that block. Freeze parameters for all four holdouts.
+- Tune models and fit ordinal transformations on seasons ending by 2016. Calibrate probabilities on seasons ending in 2017–2021 using forecasts generated from those frozen settings. Apply the same model settings and calibrators to all four holdouts.
 - Forecast the entire season-day slate before updating any team from that day's games. Use only rankings dated strictly before the game day and in the same season. Never fill a missing prior rank from a later snapshot. Game-day granularity is an archive proxy for publication availability.
 - Compare zero margin, the fitted site effect, margin Elo with season carryover, and regularized opponent-adjusted offense, defense and tempo. Start with those baselines. Compare public ordinal systems as benchmarks rather than as model inputs.
 - Estimate each side's game possessions as field-goal attempts minus offensive rebounds plus turnovers plus 0.475 times free-throw attempts. The resulting box totals include overtime when played. If either side lacks a usable box, that final updates score-based state and contributes no efficiency observation. The site-only baseline uses a fixed training mean. Elo and efficiency update a separate venue estimate after each full day. Efficiency subtracts this earlier estimate from the observed home margin before fitting team strengths. The model and scorecard orient venue, final margins, and ranking gaps to the lower team ID. [Possessions method](https://kenpom.com/blog/ratings-glossary/)
@@ -21,3 +21,14 @@ Report aggregate metrics only. [Kaggle rules](https://www.kaggle.com/competition
 2. Verify same-day and future outcome changes leave earlier forecasts unchanged. Verify held-out outcomes cannot change fitted parameters or model selection.
 3. Measure MAE, RMSE, winner accuracy, Brier and log loss on the paired held-out sample, with sample sizes per season and metric. Report calibration bin counts, market missingness, and uncertainty relative to the 52.4% break-even benchmark where ATS is available.
 4. Independently reproduce the result from pinned artifact hashes. Update the README, Pages, and findings with only reported aggregates after review and hosted CI.
+
+
+## Local run
+
+```sh
+python3 -B ncaa_backtest.py private-data/kaggle/march-machine-learning-mania-2026.zip
+```
+
+The scorer accepts only the local archive. The aggregate includes no game keys,
+raw ranking rows, or snapshots. The primary report keeps the market denominator
+empty until a source has an approved close designation and a verified join.

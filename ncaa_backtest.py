@@ -1,10 +1,21 @@
 """Translate the local NCAA archive into the retrospective model contract."""
 
-from ncaa_archive import BoxScore, Game as ArchiveGame, RankPair
-from ncaa_walkforward import Game
+import argparse
+from collections import Counter
+from dataclasses import asdict
+from hashlib import sha256
+import json
+from pathlib import Path
+from zipfile import BadZipFile
+
+from ncaa_archive import BoxScore, Game as ArchiveGame, RankPair, load_archive
+from ncaa_scorecard import HOLDOUT_SEASONS, fit_scorecard, score_seasons
+from ncaa_walkforward import Game, fit, predict
 
 _LOCATION = {"H": 1, "N": 0, "A": -1}
-HOLDOUT_SEASONS = (2022, 2023, 2024, 2025)
+CALIBRATION_START = 2017
+INPUT_FILES = ("MTeams.csv", "MRegularSeasonDetailedResults.csv",
+               "MNCAATourneyDetailedResults.csv", "MMasseyOrdinals.csv")
 
 
 def _possessions(box: BoxScore) -> float | None:
@@ -39,3 +50,74 @@ def rank_gap(game: ArchiveGame, pair: RankPair) -> int:
         raise ValueError("ranking day must precede the game day")
     gap = pair.b_rank - pair.a_rank
     return gap if game.a_team_id < game.b_team_id else -gap
+
+
+def _score_rows(pairs, ranks, predictions):
+    for source, game in pairs:
+        gaps = {}
+        for system in ranks.systems:
+            pair = ranks.pair_before(source, system)
+            if pair is not None:
+                gaps[system] = rank_gap(source, pair)
+        forecast = predictions.get(game.key)
+        yield {"season": game.season, "game_key": game.key, "final_margin": game.margin,
+               "model_margins": asdict(forecast) if forecast else {}, "rank_gaps": gaps}
+
+
+def retrospective(archive):
+    """Fit and score the declared retrospective without returning game records."""
+    pairs = [(source, model_game(source)) for source in primary_games(archive.games)]
+    tune = [(row, game) for row, game in pairs if game.season < CALIBRATION_START]
+    calibration = [(row, game) for row, game in pairs
+                   if CALIBRATION_START <= game.season < HOLDOUT_SEASONS[0]]
+    held = [(row, game) for row, game in pairs if game.season in HOLDOUT_SEASONS]
+    if not tune or not calibration:
+        raise ValueError("archive does not cover the tuning and calibration blocks")
+    parameters = fit(game for _, game in tune)
+    predictions = predict((game for _, game in pairs), parameters)
+    fitted = fit_scorecard(_score_rows(tune, archive.ranks, {}),
+                          _score_rows(calibration, archive.ranks, predictions))
+    report = score_seasons(_score_rows(held, archive.ranks, predictions), fitted,
+                           systems=archive.ranks.systems, models=("zero", "site_edge", "elo", "efficiency"))
+    report.update(
+        scope="retrospective_day_ordered_archive",
+        frozen_parameters=asdict(parameters),
+        tune_games=len(tune),
+        calibration_games=len(calibration),
+        phases=dict(Counter(source.phase for source, _ in held)),
+        holdout_games_without_both_possession_estimates=sum(
+            game.possessions_a is None or game.possessions_b is None for _, game in held),
+        closing_benchmark_source=None,
+    )
+    return report
+
+
+def _file_digest(path):
+    checksum = sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1 << 20), b""):
+            checksum.update(chunk)
+    return checksum.hexdigest()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", type=Path, help="local official ZIP or extracted CSV directory")
+    args = parser.parse_args()
+    try:
+        source = args.archive
+        files = [source / name for name in INPUT_FILES] if source.is_dir() else [source]
+        manifest = [_file_digest(path) for path in files]
+        report = retrospective(load_archive(source))
+        if manifest != [_file_digest(path) for path in files]:
+            raise ValueError("archive changed during evaluation")
+        report["source"] = {"competition": "march-machine-learning-mania-2026",
+                            "sha256": dict(zip(INPUT_FILES if source.is_dir() else ("zip",),
+                                               manifest, strict=True))}
+        print(json.dumps(report, sort_keys=True, allow_nan=False))
+    except (OSError, BadZipFile, ValueError):
+        parser.exit(1, "Retrospective evaluation stopped. Check the local official archive and its coverage.\n")
+
+
+if __name__ == "__main__":
+    main()
