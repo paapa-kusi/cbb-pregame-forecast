@@ -17,7 +17,7 @@ Treat schedules and finals as revisions. Keep corrections append-only and retain
 | Synthetic replay | Deterministic demonstration of locks, withheld events and adjudication | Keep fixture-only and isolated |
 | Paired prospective | Same-pool incumbent and rolling forecasts | Preserve pinned recipe and official reconciliation rules |
 
-Existing paired prospective cohorts require two independent registered official issuers. A new declaration can opt into the library's versioned one-source policy, which binds the authority before outcomes. Both policies use the existing append-only capture and settlement tables. A conflicting correction preserves the original receipt and moves the game off the active scoreboard. The existing CLI keeps its legacy declaration and loading rules, and its approved official capture list is empty. The earlier files remain audit evidence.
+The legacy paired cohort requires two independent registered official issuers. A future cohort can bind one official issuer before outcomes through the same forecast CLI. Each declaration owns its ledger file. Both policies use the same append-only capture and settlement schema. A conflicting correction preserves the original receipt and removes the game from active scores until a later policy explicitly defines how to resolve disputes. Older files remain separate audit evidence.
 
 ## Modeling and measurement
 
