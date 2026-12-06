@@ -137,16 +137,19 @@ def settle(conn, game, *, clock=_utc_now):
         return dict(conn.execute("SELECT * FROM adjudication WHERE game=?", (game,)).fetchone())
 
 
+# Correlated against forecast f and adjudication a, with an exclusive cutoff.
+_AMENDMENT_EXISTS = """EXISTS (
+    SELECT 1 FROM observation n WHERE n.game=f.game AND n.id>a.settlement_watermark AND n.observed_at<?
+    AND (n.tipoff IS NOT f.frozen_tipoff OR n.status IN ('postponed','cancelled')
+      OR (n.status='final' AND (n.home_points-n.away_points<>a.actual_margin
+        OR n.observed_at<=f.frozen_tipoff))))"""
+
+
 def paired(conn, *, clock=_utc_now):
     now = _now(clock)
-    joined = list(conn.execute("""
+    joined = list(conn.execute(f"""
         SELECT f.game, f.model_id, f.candidate, f.home_edge, a.status, a.actual_margin,
-               EXISTS (
-                  SELECT 1 FROM observation n WHERE n.game=f.game AND n.id>a.settlement_watermark AND n.observed_at<?
-                    AND (n.tipoff IS NOT f.frozen_tipoff OR n.status IN ('postponed','cancelled')
-                      OR (n.status='final' AND (n.home_points-n.away_points<>a.actual_margin
-                        OR n.observed_at<=f.frozen_tipoff)))
-               ) AS amended
+               {_AMENDMENT_EXISTS} AS amended
         FROM forecast f LEFT JOIN adjudication a ON a.game=f.game AND a.settled_at<?
         WHERE f.issued_at<? ORDER BY f.game
     """, (now, now, now)))
