@@ -56,3 +56,10 @@ class BacktestBridgeTests(unittest.TestCase):
         self.assertIn("ordinal:fixture", comparison["combined_brier_rank"])
         self.assertNotIn("game_key", json.dumps(report))
         self.assertEqual(report["market"]["closing"]["pooled"]["n"], 0)
+
+        index = {(year, team): {"fixture": (array("I", [0]), array("I", [rank]))}
+                 for year in years for team, rank in ((100, 1), (200, 2))}
+        index[(2026, 100)]["future_only"] = (array("I", [0]), array("I", [1]))
+        extended = retrospective(Archive({}, games, RankIndex(index)))
+        self.assertEqual(extended["ordinals"], report["ordinals"])
+        self.assertEqual(extended["ordinal_archive_inventory"], ["fixture", "future_only"])

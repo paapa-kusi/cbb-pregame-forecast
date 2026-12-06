@@ -78,7 +78,7 @@ def retrospective(archive):
     fitted = fit_scorecard(_score_rows(tune, archive.ranks, {}),
                           _score_rows(calibration, archive.ranks, predictions))
     report = score_seasons(_score_rows(held, archive.ranks, predictions), fitted,
-                           systems=archive.ranks.systems, models=("zero", "site_edge", "elo", "efficiency"))
+                           systems=archive.ranks.systems_in(HOLDOUT_SEASONS), models=("zero", "site_edge", "elo", "efficiency"))
     report.update(
         scope="retrospective_day_ordered_archive",
         frozen_parameters=asdict(parameters),
@@ -87,6 +87,9 @@ def retrospective(archive):
         phases=dict(Counter(source.phase for source, _ in held)),
         holdout_games_without_both_possession_estimates=sum(
             game.possessions_a is None or game.possessions_b is None for _, game in held),
+        ordinal_archive_inventory=list(archive.ranks.systems),
+        tuning_games_by_season=dict(Counter(game.season for _, game in tune)),
+        calibration_games_by_season=dict(Counter(game.season for _, game in calibration)),
         closing_benchmark_source=None,
     )
     return report

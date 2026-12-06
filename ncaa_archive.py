@@ -82,6 +82,11 @@ class RankIndex:
         self._series = series
         self.systems = tuple(sorted({system for group in series.values() for system in group}))
 
+    def systems_in(self, seasons: Iterable[int]) -> tuple[str, ...]:
+        scope = frozenset(seasons)
+        return tuple(sorted({system for (season, _), group in self._series.items()
+                             if season in scope for system in group}))
+
     def latest_before(
         self, season: int, team_id: int, system: str, day_num: int
     ) -> tuple[int, int] | None:
