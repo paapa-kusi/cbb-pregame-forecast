@@ -4,6 +4,7 @@ import csv
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from hashlib import sha256
+from io import BytesIO, TextIOWrapper
 from itertools import groupby
 from pathlib import Path
 from statistics import mean
@@ -38,7 +39,8 @@ def load_exports(paths):
     exports = []
     leagues = set()
     for path in paths:
-        with path.open(encoding="utf-8-sig", newline="") as stream:
+        raw = path.read_bytes()
+        with TextIOWrapper(BytesIO(raw), encoding="utf-8-sig", newline="") as stream:
             reader = csv.DictReader(stream)
             if not REQUIRED.issubset(reader.fieldnames or []) or len(reader.fieldnames) != len(set(reader.fieldnames)):
                 raise ValueError("expected original CBBD /games exporter CSV header")
@@ -80,7 +82,7 @@ def load_exports(paths):
                     raise ValueError(f"export row {line}: {error}") from error
         if not total:
             raise ValueError("empty export")
-        exports.append({"rows": total, "sha256": sha256(path.read_bytes()).hexdigest(),
+        exports.append({"rows": total, "sha256": sha256(raw).hexdigest(),
                         "possibly_truncated": total >= 3000})
     return list(eligible.values()), dict(counts), exports, len(leagues)
 
