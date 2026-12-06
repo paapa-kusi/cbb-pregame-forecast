@@ -1,10 +1,8 @@
 """Offline Basketball Results Pass. Emits only derived metrics and one receipt."""
-from collections import Counter, defaultdict
 from contextlib import closing
 import csv
 from datetime import date
 from hashlib import sha256
-from itertools import groupby
 import json
 import os
 from pathlib import Path
@@ -166,48 +164,25 @@ def retrospective():
     path = DATA / "cbbd-season-2025-capped.csv"
     split = date(2024, 12, 15)
     games, _, _, _ = historical.load_exports([path])
-    incumbent = historical.walk_forward(games, split)
     actual_report = historical.report([path], split)
     documented = json.loads(Path(__file__).with_name("data").joinpath("historical-pilot-summary.json").read_text())
     example_id = documented_example_id(path)
 
-    rating = defaultdict(float)
-    played = Counter()
-    home_margins = []
     paired = []
     example = None
-    for day, group in groupby(sorted(games, key=lambda game: (game.day, game.id)), key=lambda game: game.day):
-        games_today = list(group)
-        edge = mean(home_margins) if home_margins else 0.0
-        updates = defaultdict(float)
-        for game in games_today:
-            rolling = rating[game.home] - rating[game.away] + (0.0 if game.neutral else edge)
-            if day >= split and home_margins and min(played[game.home], played[game.away]) >= 5:
-                reference = incumbent[len(paired)]
-                assert (reference.day, reference.actual) == (day, game.margin)
-                candidate = reference.predictions["recent_margin_plus_home_edge"]
-                candidate_error = abs(candidate - game.margin)
-                rolling_error = abs(rolling - game.margin)
-                paired.append((day, candidate_error, rolling_error))
-                if game.id == example_id:
-                    example = {
-                        "utc_day": day.isoformat(), "home": "Kentucky", "away": "Florida",
-                        "home_points": 106, "away_points": 100, "actual_margin": game.margin,
-                        "candidate_margin": round(candidate, 6), "rolling_margin": round(rolling, 6),
-                        "candidate_error": round(candidate_error, 6), "rolling_error": round(rolling_error, 6),
-                    }
-            step = 0.10 * (game.margin - rolling)
-            updates[game.home] += step
-            updates[game.away] -= step
+    for game, candidate, rolling in historical.paired_margins(games, split):
+        candidate_error = abs(candidate - game.margin)
+        rolling_error = abs(rolling - game.margin)
+        paired.append((game.day, candidate_error, rolling_error))
+        if game.id == example_id:
+            example = {
+                "utc_day": game.day.isoformat(), "home": "Kentucky", "away": "Florida",
+                "home_points": 106, "away_points": 100, "actual_margin": game.margin,
+                "candidate_margin": round(candidate, 6), "rolling_margin": round(rolling, 6),
+                "candidate_error": round(candidate_error, 6), "rolling_error": round(rolling_error, 6),
+            }
 
-        for team, increment in updates.items():
-            rating[team] += increment
-        for game in games_today:
-            played.update((game.home, game.away))
-            if not game.neutral:
-                home_margins.append(game.margin)
-
-    assert len(paired) == len(incumbent) == actual_report["holdout_games_scored"]
+    assert len(paired) == actual_report["holdout_games_scored"]
     return {
         "eligible": len(games), "observed_conferences": actual_report["observed_conferences"],
         "capture_rows": actual_report["capture_files"][0]["rows"],

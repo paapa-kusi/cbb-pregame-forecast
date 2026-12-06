@@ -85,28 +85,67 @@ def load_exports(paths):
     return list(eligible.values()), dict(counts), exports, len(leagues)
 
 
-def walk_forward(games, test_from, min_history=5):
+def _rolling_day(games, ratings, edge):
+    margins = []
+    updates = defaultdict(float)
+    for game in games:
+        rolling = ratings[game.home] - ratings[game.away] + (0.0 if game.neutral else edge)
+        margins.append(rolling)
+        step = 0.10 * (game.margin - rolling)
+        updates[game.home] += step
+        updates[game.away] -= step
+    return margins, updates
+
+
+def _record_results(games, history, home_margins):
+    for game in games:
+        history[game.home].append(game.margin)
+        history[game.away].append(-game.margin)
+        if not game.neutral:
+            home_margins.append(game.margin)
+
+
+def _daily_edge(home_margins, day, test_from, include_rolling):
+    if home_margins and (include_rolling or day >= test_from):
+        return mean(home_margins)
+    return 0.0
+
+
+def _predictions(games, test_from, min_history, *, include_rolling=False):
     history = defaultdict(list)
-    known_home_margins = []
-    results = []
-    for current_day, rows in groupby(sorted(games, key=lambda g: (g.day, g.id)), key=lambda g: g.day):
-        rows = list(rows)
-        for match in rows:
-            home, away = history[match.home], history[match.away]
-            if current_day < test_from or not known_home_margins or min(len(home), len(away)) < min_history:
-                continue
-            edge = mean(known_home_margins) if not match.neutral else 0.0
-            form = (mean(home[-min_history:]) - mean(away[-min_history:])) / 2
-            results.append(Prediction(current_day, match.margin, {
-                "zero": 0.0, "home_edge": edge, "recent_margin_plus_home_edge": form + edge,
-            }))
-        # Identical-date games never update their own features, even across UTC tip times.
-        for match in rows:
-            history[match.home].append(match.margin)
-            history[match.away].append(-match.margin)
-            if not match.neutral:
-                known_home_margins.append(match.margin)
-    return results
+    home_margins = []
+    ratings = defaultdict(float)
+    for day, group in groupby(sorted(games, key=lambda g: (g.day, g.id)), key=lambda g: g.day):
+        today = list(group)
+        edge = _daily_edge(home_margins, day, test_from, include_rolling)
+        if include_rolling:
+            rolling_margins, updates = _rolling_day(today, ratings, edge)
+        else:
+            rolling_margins, updates = [None] * len(today), {}
+        if day >= test_from and home_margins:
+            for game, rolling in zip(today, rolling_margins):
+                home, away = history[game.home], history[game.away]
+                if min(len(home), len(away)) < min_history:
+                    continue
+                site_edge = 0.0 if game.neutral else edge
+                form = (mean(home[-min_history:]) - mean(away[-min_history:])) / 2
+                yield game, Prediction(day, game.margin, {
+                    "zero": 0.0, "home_edge": site_edge, "recent_margin_plus_home_edge": form + site_edge,
+                }), rolling
+        # Apply the entire day's updates only after all its predictions.
+        for team, increment in updates.items():
+            ratings[team] += increment
+        _record_results(today, history, home_margins)
+
+
+def walk_forward(games, test_from, min_history=5):
+    return [prediction for _, prediction, _ in _predictions(games, test_from, min_history)]
+
+
+def paired_margins(games, test_from):
+    """Yield each eligible game with its incumbent and rolling margins."""
+    for game, prediction, rolling in _predictions(games, test_from, 5, include_rolling=True):
+        yield game, prediction.predictions["recent_margin_plus_home_edge"], rolling
 
 
 def report(paths: list[Path], test_from: date):
