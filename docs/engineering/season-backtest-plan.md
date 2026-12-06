@@ -1,0 +1,22 @@
+# Retrospective season backtest
+
+Use the [2026 Kaggle competition](https://www.kaggle.com/competitions/march-machine-learning-mania-2026/data).
+Competition rules §4 permits use and restricts sharing the underlying data.
+Store the official download and raw inputs under ignored `private-data/kaggle/`.
+Report aggregate metrics only. [Kaggle rules](https://www.kaggle.com/competitions/march-machine-learning-mania-2026/rules)
+
+## Freeze before results
+
+- Hold out seasons ending in 2022, 2023, 2024, and 2025. Keep 2026 outside the primary result because the competition archive was assembled during that season. Check coverage before interpreting each season.
+- Tune models and fit ordinal transformations on seasons ending by 2021. For probability calibration, reserve a later training block and generate predictions from training settings fixed before that block. Freeze parameters for all four holdouts.
+- Forecast the entire season-day slate before updating any team from that day's games. Use only rankings dated strictly before the game day and in the same season. Never fill a missing prior rank from a later snapshot. Game-day granularity is an archive proxy for publication availability.
+- Compare zero margin, the fitted site effect, margin Elo with season carryover, and regularized opponent-adjusted offense, defense and tempo. Start with those baselines. Compare public ordinal systems as benchmarks rather than as model inputs.
+- Inventory every ranking-system code and its coverage. To rank systems, use one common set of games across all reported participants and state which systems were excluded and why. If the all-system intersection is empty or a predeclared coverage requirement fails, withhold that rank. Publish per-system coverage and any narrower high-coverage comparison under its own label and denominator.
+- Determine source eligibility and joins independently of forecast error. Keep market lines entirely in the evaluation path. Compare margin errors and ATS on an independently reported intersection with accepted game-level closes. Withhold closing-line value when an eligible earlier market price is unavailable.
+
+## Acceptance
+
+1. Verify the CSV schema, join identity, coverage, and exclusive day boundary with synthetic regressions before reading the local competition archive.
+2. Verify same-day and future outcome changes leave earlier forecasts unchanged. Verify held-out outcomes cannot change fitted parameters or model selection.
+3. Measure MAE, RMSE, winner accuracy, Brier and log loss on the paired held-out sample, with sample sizes per season and metric. Report calibration bin counts, market missingness, and uncertainty relative to the 52.4% break-even benchmark where ATS is available.
+4. Independently reproduce the result from pinned artifact hashes. Update the README, Pages, and findings with only reported aggregates after review and hosted CI.
