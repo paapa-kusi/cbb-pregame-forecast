@@ -2,7 +2,7 @@ from dataclasses import replace
 import unittest
 
 from ncaa_archive import BoxScore, Game, RankPair
-from ncaa_backtest import model_game, rank_gap
+from ncaa_backtest import HOLDOUT_SEASONS, model_game, primary_games, rank_gap
 
 
 class BacktestBridgeTests(unittest.TestCase):
@@ -24,3 +24,14 @@ class BacktestBridgeTests(unittest.TestCase):
         for day in (22, 23):
             with self.assertRaisesRegex(ValueError, "ranking day"):
                 rank_gap(swapped, RankPair(day, 14, 3))
+
+    def test_primary_games_exclude_2026_and_preserve_score_only_rows(self):
+        empty = BoxScore(*([0] * 13))
+        source = Game(2021, 2, "regular", 100, 200, 71, 60, "N", 0, empty, empty)
+        rows = [replace(source, season=season) for season in range(2021, 2027)]
+        selected = primary_games(reversed(rows))
+        self.assertEqual({row.season for row in selected}, {2021, *HOLDOUT_SEASONS})
+        self.assertIsNone(model_game(source).possessions_a)
+        self.assertEqual(model_game(source).margin, 11)
+        with self.assertRaisesRegex(ValueError, "four primary"):
+            primary_games(rows[:4])

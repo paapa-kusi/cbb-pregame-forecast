@@ -126,3 +126,24 @@ class WalkForwardTests(unittest.TestCase):
         rows = [game(1, season=year) for year in range(2020, 2025)]
         with self.assertRaisesRegex(ValueError, "latest"):
             evaluate(rows, (2021, 2022, 2023))
+
+    def test_site_baseline_freezes_while_holdout_state_updates(self):
+        train = [game(1, season=2021, site=1, scores=(80, 60))]
+        holdout = [game(day, season=year, site=1, scores=(120, 60))
+                   for year in (2022, 2023, 2024) for day in (1, 2)]
+        _, rows = evaluate(train + holdout, (2022, 2023, 2024))
+        self.assertEqual({row.site_edge for row in rows.values()}, {20})
+        self.assertNotEqual(rows[holdout[0].key].elo, rows[holdout[1].key].elo)
+
+    def test_score_only_rows_update_elo_without_polluting_efficiency(self):
+        prior = game(1, poss=(None, None))
+        target = game(2)
+        row = predict([prior, target], self.params)[target.key]
+        self.assertGreater(row.elo, 0)
+        self.assertEqual(row.efficiency, 0)
+
+    def test_pregame_venue_effect_is_removed_from_observed_efficiency(self):
+        train = game(1, season=2020, site=1, scores=(80, 60))
+        home = game(1, season=2021, site=1, scores=(80, 60))
+        neutral = game(2, season=2021, site=0)
+        self.assertAlmostEqual(predict([train, home, neutral], self.params)[neutral.key].efficiency, 0)

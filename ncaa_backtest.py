@@ -4,10 +4,20 @@ from ncaa_archive import BoxScore, Game as ArchiveGame, RankPair
 from ncaa_walkforward import Game
 
 _LOCATION = {"H": 1, "N": 0, "A": -1}
+HOLDOUT_SEASONS = (2022, 2023, 2024, 2025)
 
 
-def _possessions(box: BoxScore) -> float:
-    return box.fga - box.offensive_rebounds + box.turnovers + 0.475 * box.fta
+def _possessions(box: BoxScore) -> float | None:
+    estimated = box.fga - box.offensive_rebounds + box.turnovers + 0.475 * box.fta
+    return estimated if box.fga and estimated > 0 else None
+
+
+def primary_games(games):
+    """Select the frozen primary input without inspecting outcomes or rankings."""
+    rows = tuple(game for game in games if game.season <= HOLDOUT_SEASONS[-1])
+    if not set(HOLDOUT_SEASONS) <= {game.season for game in rows}:
+        raise ValueError("archive does not cover all four primary holdout seasons")
+    return rows
 
 
 def model_game(game: ArchiveGame) -> Game:

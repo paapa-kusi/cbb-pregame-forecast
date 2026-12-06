@@ -30,8 +30,8 @@ class Game:
     a_home: int
     score_a: int
     score_b: int
-    possessions_a: float
-    possessions_b: float
+    possessions_a: float | None
+    possessions_b: float | None
 
     def __post_init__(self):
         for name in ("season", "day", "team_a", "team_b", "score_a", "score_b"):
@@ -44,7 +44,7 @@ class Game:
             raise ValueError("a_home must be -1 (away), 0 (neutral), or 1 (home)")
         for name in ("possessions_a", "possessions_b"):
             value = getattr(self, name)
-            if not _finite_number(value) or value <= 0:
+            if value is not None and (not _finite_number(value) or value <= 0):
                 raise ValueError(f"{name} must be positive and finite")
 
     @property
@@ -61,6 +61,7 @@ class Parameters:
     elo_k: float
     elo_carry: float
     ridge: float
+    site_edge: float | None = None
 
     def __post_init__(self):
         if not _finite_number(self.elo_k) or not 0 < self.elo_k <= 1:
@@ -69,6 +70,8 @@ class Parameters:
             raise ValueError("elo_carry must be in [0, 1]")
         if not _finite_number(self.ridge) or self.ridge <= 0:
             raise ValueError("ridge must be positive and finite")
+        if self.site_edge is not None and not _finite_number(self.site_edge):
+            raise ValueError("site_edge must be finite")
 
 
 @dataclass(frozen=True)
@@ -162,9 +165,12 @@ class _EfficiencyState:
         self.games = 0
         self.rate_sum = self.pace_sum = self.mean_pace = 0.0
 
-    def observe(self, game):
-        rate_a = 100 * game.score_a / game.possessions_a
-        rate_b = 100 * game.score_b / game.possessions_b
+    def observe(self, game, home_edge):
+        if game.possessions_a is None or game.possessions_b is None:
+            return
+        venue = game.a_home * home_edge / 2
+        rate_a = 100 * (game.score_a - venue) / game.possessions_a
+        rate_b = 100 * (game.score_b + venue) / game.possessions_b
         pace = (game.possessions_a + game.possessions_b) / 2
         for team, opponent, scored, allowed in (
             (game.team_a, game.team_b, rate_a, rate_b),
@@ -222,7 +228,7 @@ def _efficiency_margins(days, ridge) -> Iterator[float]:
             for game in day.games:
                 yield state.margin(game) + game.a_home * day.home_edge
             for game in day.games:
-                state.observe(game)
+                state.observe(game, day.home_edge)
 
 
 def _fit(ordered) -> Parameters:
@@ -240,7 +246,9 @@ def _fit(ordered) -> Parameters:
                    key=lambda pair: absolute_error_sum(_elo_margins(days, *pair)))
     ridge = min(EFF_LAMBDA_GRID,
                 key=lambda value: absolute_error_sum(_efficiency_margins(days, value)))
-    return Parameters(k, carry, ridge)
+    hosted = [game.a_home * game.margin for game in ordered if game.a_home]
+    site_edge = sum(hosted) / len(hosted) if hosted else 0.0
+    return Parameters(k, carry, ridge, site_edge)
 
 
 def fit(training_games: Iterable[Game]) -> Parameters:
@@ -250,7 +258,8 @@ def fit(training_games: Iterable[Game]) -> Parameters:
 
 def _predict(ordered, parameters):
     days = _days(ordered)
-    sites = (game.a_home * day.home_edge for day in days for game in day.games)
+    sites = (game.a_home * (day.home_edge if parameters.site_edge is None else parameters.site_edge)
+             for day in days for game in day.games)
     elo = _elo_margins(days, parameters.elo_k, parameters.elo_carry)
     efficiency = _efficiency_margins(days, parameters.ridge)
     for game, site, elo_margin, eff_margin in zip(ordered, sites, elo, efficiency, strict=True):
@@ -267,8 +276,9 @@ def evaluate(
 ) -> tuple[Parameters, dict[GameKey, Prediction]]:
     """Tune on preceding seasons and return forecasts for the latest 3–5 observed seasons.
 
-    The site edge and Elo state carry forward from training. Ridge ratings start
-    fresh each season. Earlier holdout days update state while parameters stay fixed.
+    The site-only forecast uses the fixed training estimate. Earlier holdout
+    days update Elo, ridge and their prior-day venue estimate. Ridge ratings
+    start fresh each season.
     """
     holdouts = tuple(holdout_seasons)
     if (not 3 <= len(holdouts) <= 5 or any(type(year) is not int for year in holdouts)
