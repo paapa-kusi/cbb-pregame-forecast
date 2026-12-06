@@ -2,7 +2,6 @@
 from collections import Counter, defaultdict
 import csv
 from datetime import date, timedelta
-from itertools import groupby
 import json
 from math import ceil
 from random import Random
@@ -25,35 +24,10 @@ def require(condition, message):
 
 
 def paired_errors(games):
-    incumbent = historical.walk_forward(games, SPLIT)
-    predictions = iter(incumbent)
-    ratings = defaultdict(float)
-    played = Counter()
-    home_margins = []
-    paired = []
-    for day, group in groupby(sorted(games, key=lambda g: (g.day, g.id)), key=lambda g: g.day):
-        today = list(group)
-        edge = mean(home_margins) if home_margins else 0.0
-        updates = defaultdict(float)
-        for game in today:
-            # Exact rolling comparator from results_pass_audit.retrospective.
-            rolling = ratings[game.home] - ratings[game.away] + (0.0 if game.neutral else edge)
-            if day >= SPLIT and home_margins and min(played[game.home], played[game.away]) >= 5:
-                reference = next(predictions)
-                require((reference.day, reference.actual) == (day, game.margin), "pair ordering")
-                estimate = reference.predictions["recent_margin_plus_home_edge"]
-                paired.append((game, abs(estimate - game.margin), abs(rolling - game.margin)))
-            step = 0.10 * (game.margin - rolling)
-            updates[game.home] += step
-            updates[game.away] -= step
-        for team, increment in updates.items():
-            ratings[team] += increment
-        for game in today:
-            played.update((game.home, game.away))
-            if not game.neutral:
-                home_margins.append(game.margin)
-    require(next(predictions, None) is None, "unmatched incumbent results")
-    return paired
+    return [
+        (game, abs(incumbent - game.margin), abs(rolling - game.margin))
+        for game, incumbent, rolling in historical.paired_margins(games, SPLIT)
+    ]
 
 
 def metrics(rows):
