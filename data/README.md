@@ -81,3 +81,28 @@ This is a local write-once operational ledger, not proof against an operator wit
 The approved prospective capture loader looks in the checkout's ignored `private-data/` directory by default. Point it at an existing local directory with `--capture-dir` or `CBB_CAPTURE_DIR`. The same approved filename, original observation time, and SHA-256 still apply. These options do not register new inputs or move the forecast ledger.
 
 The historical audit helpers use `CBB_PRIVATE_DATA` or the checkout's ignored `private-data/` directory. For a one-off invocation of `results_pass_audit.py`, pass the lane followed by `--data-dir DIR`. The bundled showcase and test suite use no private inputs.
+
+### Future paired cohort
+
+Use the same forecast CLI with `--cohort future`. The future approval is empty by
+default. Before the window opens, record the reviewed authority, the cohort ID and UTC
+bounds, and the approved local schedule and official artifact pins. Each pin binds
+the local file bytes and their actual observation time. The first schedule artifact
+defines the slate. Later approved artifacts can update eligible inputs. Keep the
+future and legacy files in their dedicated checkout locations.
+
+```sh
+python3 -B app.py forecast dry-run --cohort future
+python3 -B app.py forecast declare --cohort future
+python3 -B app.py forecast lock --cohort future
+python3 -B app.py forecast settle --cohort future --approved-official 1
+python3 -B app.py forecast readback --cohort future
+```
+
+For official results, confirm the registered issuer, stable game identity, home and
+away orientation, and post-tip observation. The NCAA men's scoreboard is public.
+The scoreboard operator's terms restrict reuse of content, including statistics
+and scores. Permission for bulk ingestion is unverified. The NCAA statistics
+policy describes how member institutions issue corrections. Keep later evidence
+as a separate artifact and repeat settlement with its approved index. [Scoreboard
+terms §4](https://www.ncaa.com/tos) · [NCAA statistics policy](https://fs.ncaa.org/Docs/stats/ForSIDs/Policies.pdf#page=16)

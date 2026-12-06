@@ -24,7 +24,7 @@ from types import FunctionType
 from historical import EXPORTER, REQUIRED
 from next_event_receipt import (STEP, WINDOW, canonical, digest, event_fields, features,
                                 validate_event)
-from observations import UTC, stamp
+from observations import KEY, UTC, stamp
 from prospective_finals import (APPROVED_OFFICIAL, check_policy, decision, load_official,
                                 registered_sources)
 
@@ -164,16 +164,51 @@ def check_fresh(capture, now):
         raise ValueError("capture must be strictly earlier and fresh for less than 72 hours")
 
 
-def declare(capture, now, config_sha, official_policy=None):
+@dataclass(frozen=True)
+class CohortApproval:
+    cohort_id: str
+    start: str
+    end: str
+    policy: dict
+    captures: tuple
+    official: tuple
+
+    def __post_init__(self):
+        check_policy(self.policy)
+        if (not KEY.fullmatch(self.cohort_id) or self.cohort_id == COHORT_ID
+                or not self.captures or not stamp(END) <= stamp(self.start) < stamp(self.end)):
+            raise ValueError("expected a distinct future cohort and window")
+
+
+# Populate only after item-level approval of window, issuer and local artifact pins.
+FUTURE_COHORT = None
+
+
+def check_cohort(protocol, cohort):
+    expected = (cohort.cohort_id, cohort.start, cohort.end) if cohort else (COHORT_ID, START, END)
+    if (tuple(protocol[key] for key in ("cohort_id", "start_inclusive", "end_exclusive")) != expected
+            or (cohort and protocol.get("official_policy") != cohort.policy)):
+        raise ValueError("declaration differs from selected cohort")
+    if cohort:
+        _, observed, checksum = cohort.captures[0]
+        declared = protocol["declaration_capture"]
+        if (declared["observed_at"], declared["sha256"]) != (observed, checksum):
+            raise ValueError("declaration differs from first approved capture")
+
+
+def declare(capture, now, config_sha, official_policy=None, *, cohort=None):
+    cohort_id, start, end = (cohort.cohort_id, cohort.start, cohort.end) if cohort else (COHORT_ID, START, END)
+    if cohort:
+        official_policy = cohort.policy
     if official_policy is not None:
         check_policy(official_policy)
     check_fresh(capture, now)
-    if now >= stamp(START):
+    if now >= stamp(start):
         raise ValueError("first declaration must be before the cohort opens")
     members = []
     exclusions = Counter()
     for versions in capture.games.values():
-        in_scope = [row for row in versions if START <= (row["scheduled_tip_utc"] or "") < END]
+        in_scope = [row for row in versions if start <= (row["scheduled_tip_utc"] or "") < end]
         if not in_scope:
             continue
         row = in_scope[0]
@@ -192,14 +227,15 @@ def declare(capture, now, config_sha, official_policy=None):
         raise ValueError("no confirmed matchups in declaration window")
     unique.sort(key=lambda row: (row["scheduled_tip_utc"], row["game"]))
     days = (stamp(unique[-1]["scheduled_tip_utc"]) - stamp(unique[0]["scheduled_tip_utc"])).total_seconds() / 86400
-    protocol = {"mode": MODE, "cohort_id": COHORT_ID, "declared_at": now.strftime(UTC),
-            "start_inclusive": START, "end_exclusive": END, "target_locks": 50,
+    protocol = {"mode": MODE, "cohort_id": cohort_id, "declared_at": now.strftime(UTC),
+            "start_inclusive": start, "end_exclusive": end, "target_locks": 50,
             "target_elapsed_days": 14, "members": unique, "slate_elapsed_days": days,
             "exclusions": dict(exclusions), "declaration_capture": capture.evidence(),
             "config_sha256": config_sha, "configuration": MODEL,
             "overlap": "separate declaration; never combine with earlier cohorts"}
     if official_policy is not None:
         protocol["official_policy"] = official_policy
+    check_cohort(protocol, cohort)
     return protocol
 
 
@@ -335,8 +371,9 @@ DDL += [f"CREATE TRIGGER {table}_no_{action.lower()} BEFORE {action} ON {table} 
         for table in TABLES for action in ("UPDATE", "DELETE")]
 
 
-def connect(path, *, read_only):
-    conn = sqlite3.connect(path.absolute().as_uri() + ("?mode=ro" if read_only else "?mode=rwc"),
+def connect(path, *, read_only, create=True):
+    mode = "ro" if read_only else ("rwc" if create else "rw")
+    conn = sqlite3.connect(path.absolute().as_uri() + "?mode=" + mode,
                            uri=True, isolation_level=None, timeout=10)
     conn.execute("PRAGMA recursive_triggers=ON")
     conn.execute("PRAGMA foreign_keys=ON")
@@ -345,7 +382,7 @@ def connect(path, *, read_only):
             conn.execute("BEGIN IMMEDIATE")
         objects = {row[0] for row in conn.execute("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL")}
         app_id = conn.execute("PRAGMA application_id").fetchone()[0]
-        if not read_only and not objects and app_id == 0:
+        if mode == "rwc" and not objects and app_id == 0:
             for statement in DDL:
                 conn.execute(statement)
             conn.execute(f"PRAGMA application_id={APP_ID}")
@@ -433,7 +470,9 @@ def model_digest(provenance):
     return digest(canonical(MODEL | {"recipe_sha256": provenance["recipe_sha256"]}))
 
 
-def register(path, capture, *, clock=now_utc, official_policy=None):
+def register(path, capture, *, clock=now_utc, official_policy=None, cohort=None):
+    if cohort:
+        official_policy = cohort.policy
     config_sha = model_digest(implementation())
     approved_fast_plan(config_sha)
     if official_policy is not None:
@@ -443,18 +482,19 @@ def register(path, capture, *, clock=now_utc, official_policy=None):
         protocols = documents(conn, "protocol")
         if protocols:
             protocol, protocol_sha = protocols["protocol"]
+            check_cohort(protocol, cohort)
             if (protocol["config_sha256"] != config_sha or protocol["declaration_capture"] != capture.evidence()
                     or protocol.get("official_policy") != official_policy):
                 raise ValueError("inconsistent declaration")
         else:
-            protocol = declare(capture, now, config_sha, official_policy)
+            protocol = declare(capture, now, config_sha, official_policy, cohort=cohort)
             protocol_sha = insert(conn, "protocol", "protocol", protocol)
             before_commit = second(clock)
             check_fresh(capture, before_commit)
-            if not now <= before_commit < stamp(START):
+            if not now <= before_commit < stamp(protocol["start_inclusive"]):
                 raise ValueError("declaration transaction crossed its clock bounds")
         conn.commit()
-    result = {"mode": MODE, "cohort_id": COHORT_ID, "declared_at": protocol["declared_at"],
+    result = {"mode": MODE, "cohort_id": protocol["cohort_id"], "declared_at": protocol["declared_at"],
               "declared": len(protocol["members"]), "config_sha256": config_sha,
               "protocol_sha256": protocol_sha, "capture": protocol["declaration_capture"]}
     if "official_policy" in protocol:
@@ -512,7 +552,8 @@ def public_summary(protocol, protocol_sha, batch, locks, settlements, *, dry_run
         pending = {game: decision(doc, official.get(game, []), policy)[0] for game, (doc, _) in locks.items()}
     scored = [doc for game, (doc, _) in settlements.items() if not pending.get(game)]
     output = {"mode": "dry_run" if dry_run else MODE, "cohort_id": protocol["cohort_id"],
-              "declared_at": protocol["declared_at"], "cohort_start": START, "cohort_end": END,
+              "declared_at": protocol["declared_at"], "cohort_start": protocol["start_inclusive"],
+              "cohort_end": protocol["end_exclusive"],
               "last_lock_batch_at": batch["recorded_at"], "capture": batch["capture"],
               "protocol_sha256": protocol_sha, "config_sha256": protocol["config_sha256"],
               "declared_slate_elapsed_days": protocol["slate_elapsed_days"],
@@ -564,6 +605,7 @@ def ledger_state(conn):
                 raise ValueError("inconsistent frozen lock index")
             doc, actual_sha = locks[key]
             if (receipt_sha != actual_sha or doc["protocol_sha256"] != protocol_sha
+                    or doc["cohort_id"] != protocol["cohort_id"]
                     or doc["config_sha256"] != protocol["config_sha256"]
                     or doc["capture"] != batch["capture"] or doc["history_sha256"] != batch["history_sha256"]
                     or doc["history_count"] != len(batch["history"])
@@ -647,12 +689,15 @@ def summarize(state, official_rows):
     return public_summary(protocol, protocol_sha, batch, locks, settlements, official=official_rows)
 
 
-def settle(path, capture, *, clock=now_utc):
-    with closing(connect(path, read_only=False)) as conn:
+def settle(path, capture=None, *, clock=now_utc, cohort=None, artifact=None):
+    with closing(connect(path, read_only=False, create=False)) as conn:
         now = second(clock)
         state = ledger_state(conn)
         protocol, _, batches, locks, settlements = state
+        check_cohort(protocol, cohort)
         policy = protocol.get("official_policy")
+        if artifact is not None:
+            capture = load_official(*artifact, policy=policy)
         if not batches:
             raise ValueError("record the first lock batch before adjudicating finals")
         official = documents(conn, "official_batch")
@@ -693,25 +738,28 @@ def settle(path, capture, *, clock=now_utc):
         return result
 
 
-def readback(path):
+def readback(path, *, cohort=None):
     with closing(connect(path, read_only=True)) as conn:
         conn.execute("BEGIN")
-        return summarize_stored(conn, ledger_state(conn))
+        state = ledger_state(conn)
+        check_cohort(state[0], cohort)
+        return summarize_stored(conn, state)
 
 
-def record(path, capture, *, persist, clock=now_utc):
+def record(path, capture, *, persist, clock=now_utc, cohort=None):
     provenance = implementation()
     config_sha = model_digest(provenance)
     if not persist and not path.exists():
         now = second(clock)
-        protocol = declare(capture, now, config_sha)
+        protocol = declare(capture, now, config_sha, cohort=cohort)
         return dry_assessment(protocol, digest(canonical(protocol)), {}, {}, {}, capture, now, provenance)
-    with closing(connect(path, read_only=not persist)) as conn:
+    with closing(connect(path, read_only=not persist, create=False)) as conn:
         if not persist:
             conn.execute("BEGIN")
         now = second(clock)
         if documents(conn, "protocol"):
             protocol, protocol_sha, batches, locks, settlements = ledger_state(conn)
+            check_cohort(protocol, cohort)
             if protocol["config_sha256"] != config_sha:
                 raise ValueError("recipe or config differs from frozen declaration")
             if capture.sha256 in batches and persist:
@@ -736,6 +784,9 @@ def record(path, capture, *, persist, clock=now_utc):
 
         assessments, additions, history, history_sha = prepare(
             capture, now, protocol, protocol_sha, locks, batches, provenance)
+        # prepare is source-pinned. Bind receipt metadata before its first hash.
+        for doc in additions.values():
+            doc["cohort_id"] = protocol["cohort_id"]
         new_shas = {key: insert(conn, "frozen_lock", key, doc) for key, doc in additions.items()}
         batch = {"recorded_at": now.strftime(UTC), "capture": capture.evidence(), "history": history,
                  "history_sha256": history_sha, "assessments": assessments, "locks": new_shas}
@@ -756,9 +807,9 @@ def dry_assessment(protocol, protocol_sha, batches, locks, settlements, capture,
     return public_summary(protocol, protocol_sha, batch, locks, settlements, dry_run=True)
 
 
-def live_path():
+def live_path(*, future=False):
     directory = ROOT / "private-data"
-    path = directory / DB_NAME
+    path = directory / ("paired-prospective-future.sqlite" if future else DB_NAME)
     if directory.is_symlink() or path.is_symlink() or (path.exists() and
                                                      (not path.is_file() or path.stat().st_nlink != 1)):
         raise ValueError("use the dedicated regular ledger file in this worktree")
@@ -776,24 +827,33 @@ def main():
                         help="one-based registered official artifact index")
     parser.add_argument("--capture-dir", help="directory containing approved captures "
                         "(default: $CBB_CAPTURE_DIR or ./private-data)")
+    parser.add_argument("--cohort", choices=("legacy", "future"), default="legacy")
     args = parser.parse_args()
     try:
-        path = live_path()
+        future = args.cohort == "future"
+        cohort = FUTURE_COHORT if future else None
+        if future and cohort is None:
+            raise ValueError("no approved future cohort")
+        path = live_path(future=future)
+        captures = cohort.captures if future else APPROVED
+        official = cohort.official if future else APPROVED_OFFICIAL
         if args.command == "readback":
-            result = readback(path)
+            result = readback(path, cohort=cohort)
         elif args.command == "settle":
-            if not 1 <= args.approved_official <= len(APPROVED_OFFICIAL):
+            if not 1 <= args.approved_official <= len(official):
                 parser.exit(1, "No approved official artifact at that index. No adjudication written.\n")
-            result = settle(path, load_official(*APPROVED_OFFICIAL[args.approved_official - 1]))
+            result = settle(path, cohort=cohort, artifact=official[args.approved_official - 1])
         else:
-            if not 1 <= args.approved_capture <= len(APPROVED):
+            if not 1 <= args.approved_capture <= len(captures):
                 raise ValueError("no such approved capture")
-            capture = load_capture(*APPROVED[args.approved_capture - 1], directory=args.capture_dir)
+            if future and args.command == "declare" and args.approved_capture != 1:
+                raise ValueError("declare using the first approved cohort capture")
+            capture = load_capture(*captures[args.approved_capture - 1], directory=args.capture_dir)
             if args.command == "declare":
                 path.parent.mkdir(mode=0o700, exist_ok=True)
-                result = register(path, capture)
+                result = register(path, capture, cohort=cohort)
             else:
-                result = record(path, capture, persist=args.command == "lock")
+                result = record(path, capture, persist=args.command == "lock", cohort=cohort)
         print(json.dumps(result, sort_keys=True))
     except (OSError, sqlite3.Error, ValueError, KeyError, TypeError, csv.Error):
         # No raw CSV row, source field, SQLite detail or evidence version leaves this process.
