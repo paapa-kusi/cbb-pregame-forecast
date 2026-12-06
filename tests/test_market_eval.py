@@ -155,6 +155,16 @@ class DeterminismTest(unittest.TestCase):
 
 
 class BoundaryTest(unittest.TestCase):
+    def test_direct_quotes_keep_storage_order_and_reject_cutoff_equality(self):
+        game = me.normalize(tiny_doc())["games"][-1]
+        tip = game.tip
+        earlier = lambda minutes: tip - timedelta(minutes=minutes)
+        game.odds = [(earlier(90), 3, "a"), (tip, 99, "a"),
+                     (earlier(30), 4, "b"), (earlier(10), 5, "b")]
+        self.assertEqual(me.close_line(game, 90, "a"), (3, "ok"))
+        game.inc = [(earlier(20), 3), (tip, 99), (earlier(30), 6)]
+        self.assertEqual(me.incumbent_pred(game), 6)
+
     def test_odds_at_tip_ignored_one_second_earlier_used(self):
         doc = make_doc(2, 10, 8)
         g = game(doc, "2025-003")
@@ -785,6 +795,12 @@ class GoldenTest(unittest.TestCase):
         self.assertEqual(hashlib.sha256(blob).hexdigest(), self.GOLDEN_SHA256)
         for model, mae in self.GOLDEN_HEADLINE.items():
             self.assertEqual(rep["models"][model]["metrics"]["mae"], mae)
+
+    def test_larger_golden_report_digest(self):
+        rep = me.evaluate(make_doc(2024, 100, 60))
+        blob = json.dumps(rep, sort_keys=True, separators=(",", ":")).encode()
+        expected = "2329bcf0964e7cf59e14f112660175428dd86d60332deb3ebefbd91e4a5895aa"
+        self.assertEqual(hashlib.sha256(blob).hexdigest(), expected)
 
 
 if __name__ == "__main__":
