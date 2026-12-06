@@ -19,7 +19,11 @@ def parse_utc(value: str) -> datetime:
     pattern = r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?Z"
     if not re.fullmatch(pattern, value):
         raise ValueError("expected a UTC timestamp with seconds and a Z suffix")
-    return datetime.fromisoformat(value[:-1]).replace(tzinfo=timezone.utc)
+    seconds, separator, fraction = value[:-1].partition(".")
+    if separator:
+        # Python 3.10 accepts three or six fractional digits.
+        seconds += "." + fraction.ljust(6, "0")
+    return datetime.fromisoformat(seconds).replace(tzinfo=timezone.utc)
 
 
 def utc_text(value: datetime, *, fixed_width: bool = False) -> str:
