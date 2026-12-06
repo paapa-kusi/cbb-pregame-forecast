@@ -135,7 +135,7 @@ def features(event, history, *, home_edge=HOME_EDGE):
 
 
 def lock_document(event, rows, locked_at):
-    target = [row for row in rows if row["game"] == event["game"] and recognized(row, OFFICIAL_HOSTS)]
+    target = _official_event_versions(event, rows)
     cutoff_day = event["scheduled_tip_utc"][:10]
     history, ambiguous = eligible_history([row for row in rows if row["game"] != event["game"]], cutoff_day)
     teams = features(event, history) if not ambiguous else {
@@ -182,65 +182,101 @@ def lock_document(event, rows, locked_at):
     }
 
 
+def _official_event_versions(event, rows):
+    return [row for row in rows if row["game"] == event["game"] and recognized(row, OFFICIAL_HOSTS)]
+
+
+def _finals(rows):
+    return [row for row in rows if row["status"] == "final"]
+
+
+def _event_change_reason(event, target, latest_target, finals):
+    if any(event_fields(row) != event or row["status"] not in {"scheduled", "final"} for row in target):
+        return "event_changed"
+    final_issuers = {row["issuer"] for row in finals}
+    if any(row["status"] != "final" and row["issuer"] in final_issuers for row in latest_target):
+        return "final_status_revised"
+    return None
+
+
+def _history_revisions(event, frozen_history, rows, locked_at):
+    historical_ids = {ref["version"]["game"] for ref in frozen_history}
+    later_history = [row for row in rows if row["available_at"] >= locked_at
+                     and row["issuer"] == HISTORY_ISSUER and recognized(row, HOSTS)
+                     and row["game"] != event["game"]]
+    return [row for row in later_history if row["game"] in historical_ids
+            or history_candidates([row], event["scheduled_tip_utc"][:10])]
+
+
+def _input_difference(inputs, other):
+    return [ref for group in inputs for ref in inputs[group] if ref not in other[group]]
+
+
+def _snapshot_changes(event, frozen, rows, locked_at):
+    prior = [row for row in rows if row["available_at"] < locked_at]
+    prior_inputs = lock_document(event, prior, locked_at)["inputs"]
+    revisions = _history_revisions(event, frozen["history"], rows, locked_at)
+    if prior_inputs == frozen and not revisions:
+        return {}
+    return {
+        "snapshot_revisions": _input_difference(prior_inputs, frozen) + [snapshot(row) for row in revisions],
+        "snapshot_removed": _input_difference(frozen, prior_inputs),
+    }
+
+
+def _confirmed_tip(current, issuer_count):
+    tips = {row["actual_tip_utc"] for row in current}
+    return next(iter(tips)) if issuer_count == 2 and len(tips) == 1 else None
+
+
+def _early_final(row, scheduled_tip, completion_floor):
+    return (row["available_at"] <= scheduled_tip
+            or row["completed_at"] > row["available_at"]
+            or row["completed_at"] <= max(completion_floor, row["actual_tip_utc"] or completion_floor))
+
+
+def _final_reason(finals, locked_at, scheduled_tip, confirmed_tip):
+    actual = {row["actual_tip_utc"] for row in finals} - {None}
+    if any(tip <= locked_at for tip in actual):
+        return "actual_tip_at_or_before_lock"
+    completion_floor = confirmed_tip or scheduled_tip
+    if any(_early_final(row, scheduled_tip, completion_floor) for row in finals):
+        return "early_final"
+    if len({(row["home_points"], row["away_points"]) for row in finals}) > 1 or len(actual) > 1:
+        return "conflicting_finals"
+    return None
+
+
 def adjudicate(lock, rows):
     event = lock["event"]
-    locked_at = lock["locked_at"]
-    target = [row for row in rows if row["game"] == event["game"] and recognized(row, OFFICIAL_HOSTS)]
-    finals = [row for row in target if row["status"] == "final"]
+    target = _official_event_versions(event, rows)
     latest_target = latest(target, "issuer")
-    current = [row for row in latest_target if row["status"] == "final"]
-    final_issuers = {row["issuer"] for row in finals}
+    current = _finals(latest_target)
     result = {"official_finals": [snapshot(row) for row in current],
               "event_versions": [snapshot(row) for row in target], "actual_tip_utc": None}
     if lock["status"] == "withheld":
         return result | {"status": "withheld", "reason": lock["reason"]}
 
-    frozen = lock["inputs"]
-    prior = [row for row in rows if row["available_at"] < locked_at]
-    prior_inputs = lock_document(event, prior, locked_at)["inputs"]
-    historical_ids = {ref["version"]["game"] for ref in frozen["history"]}
-    later_history = [row for row in rows if row["available_at"] >= locked_at
-                     and row["issuer"] == HISTORY_ISSUER and recognized(row, HOSTS)
-                     and row["game"] != event["game"]]
-    revisions = [row for row in later_history if row["game"] in historical_ids
-                 or history_candidates([row], event["scheduled_tip_utc"][:10])]
-    actual = {row["actual_tip_utc"] for row in finals if row["actual_tip_utc"] is not None}
-    current_tips = {row["actual_tip_utc"] for row in current}
-    if len({row["issuer"] for row in current}) == 2 and len(current_tips) == 1:
-        result["actual_tip_utc"] = next(iter(current_tips))
-    scheduled_tip = event["scheduled_tip_utc"]
-    completion_floor = result["actual_tip_utc"] or scheduled_tip
-    if any(event_fields(row) != event or row["status"] not in {"scheduled", "final"} for row in target):
-        reason = "event_changed"
-    elif any(row["status"] != "final" and row["issuer"] in final_issuers for row in latest_target):
-        reason = "final_status_revised"
-    elif prior_inputs != frozen or revisions:
-        result["snapshot_revisions"] = [
-            ref for group in prior_inputs for ref in prior_inputs[group] if ref not in frozen[group]
-        ] + [snapshot(row) for row in revisions]
-        result["snapshot_removed"] = [
-            ref for group in frozen for ref in frozen[group] if ref not in prior_inputs[group]
-        ]
-        reason = "snapshot_revised"
-    elif any(tip <= locked_at for tip in actual):
-        reason = "actual_tip_at_or_before_lock"
-    elif any(row["available_at"] <= scheduled_tip
-             or row["completed_at"] > row["available_at"]
-             or row["completed_at"] <= max(completion_floor, row["actual_tip_utc"] or completion_floor)
-             for row in finals):
-        reason = "early_final"
-    elif len({(row["home_points"], row["away_points"]) for row in finals}) > 1 or len(actual) > 1:
-        reason = "conflicting_finals"
-    elif len({row["issuer"] for row in current}) < 2:
-        reason = "insufficient_official_issuers"
-    else:
-        margin = current[0]["home_points"] - current[0]["away_points"]
-        return result | {
-            "status": "scored_fixture", "reason": None, "actual_margin": margin,
-            "absolute_errors": {model: abs(margin - prediction)
-                                for model, prediction in lock["predictions"].items()},
-        }
-    return result | {"status": "pending", "reason": reason}
+    finals = _finals(target)
+    issuer_count = len({row["issuer"] for row in current})
+    result["actual_tip_utc"] = _confirmed_tip(current, issuer_count)
+    reason = _event_change_reason(event, target, latest_target, finals)
+    if reason:
+        return result | {"status": "pending", "reason": reason}
+    changes = _snapshot_changes(event, lock["inputs"], rows, lock["locked_at"])
+    if changes:
+        return result | changes | {"status": "pending", "reason": "snapshot_revised"}
+    reason = _final_reason(finals, lock["locked_at"], event["scheduled_tip_utc"], result["actual_tip_utc"])
+    if reason:
+        return result | {"status": "pending", "reason": reason}
+    if issuer_count < 2:
+        return result | {"status": "pending", "reason": "insufficient_official_issuers"}
+    margin = current[0]["home_points"] - current[0]["away_points"]
+    return result | {
+        "status": "scored_fixture", "reason": None, "actual_margin": margin,
+        "absolute_errors": {model: abs(margin - prediction)
+                            for model, prediction in lock["predictions"].items()},
+    }
 
 
 class ReplayLedger:

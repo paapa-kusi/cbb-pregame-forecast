@@ -4,7 +4,7 @@ import subprocess
 import sys
 import unittest
 
-from next_event_receipt import ReplayLedger, fixture, replay
+from next_event_receipt import ReplayLedger, adjudicate, fixture, replay, snapshot
 
 
 LOCK = "2026-12-06T18:00:00Z"
@@ -118,6 +118,38 @@ class NextEventReceiptTest(unittest.TestCase):
                 result = ledger.settle(self.event["game"], AFTER)["document"]
                 self.assertEqual((result["status"], result["reason"]), ("pending", reason))
                 self.assertNotIn("absolute_errors", result)
+
+    def test_competing_vetoes_preserve_reason_and_evidence_order(self):
+        lock = self.lock()
+        history, schedule = self.inputs[0], self.inputs[-1]
+        backdated = history | {"version": "backdated", "available_at": "2026-12-06T17:50:00Z"}
+        late = history | {"version": "late", "available_at": LOCK}
+        first, second = [row | {"actual_tip_utc": LOCK} for row in self.finals]
+        resumed = schedule | {"version": "resumed", "available_at": AFTER}
+        cancelled = resumed | {"version": "cancelled", "status": "cancelled"}
+        rows = [*self.inputs, late, backdated, second, first]
+
+        expected = {
+            "official_finals": [snapshot(second), snapshot(first)],
+            "event_versions": [snapshot(schedule), snapshot(second), snapshot(first)],
+            "actual_tip_utc": LOCK,
+            "snapshot_revisions": [snapshot(backdated), snapshot(late)],
+            "snapshot_removed": [snapshot(history)],
+            "status": "pending",
+            "reason": "snapshot_revised",
+        }
+        self.assertEqual(list(adjudicate(lock, rows).items()), list(expected.items()))
+        del expected["snapshot_revisions"], expected["snapshot_removed"]
+        expected["reason"] = "actual_tip_at_or_before_lock"
+        self.assertEqual(adjudicate(lock, [*self.inputs, second, first]), expected)
+
+        expected.update(official_finals=[snapshot(second)], actual_tip_utc=None)
+        expected["event_versions"].append(snapshot(resumed))
+        expected["reason"] = "final_status_revised"
+        self.assertEqual(adjudicate(lock, [*rows, resumed]), expected)
+        expected["event_versions"].append(snapshot(cancelled))
+        expected["reason"] = "event_changed"
+        self.assertEqual(adjudicate(lock, [*rows, resumed, cancelled]), expected)
 
     def test_changed_version_id_reuse_rejects_entire_ingest(self):
         self.lock()
