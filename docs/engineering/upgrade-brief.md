@@ -122,3 +122,50 @@ CPython 3.11.0 on an Intel Core i9-9880H Mac. Synthetic seed 2024, fixed bootstr
 At 50/36, bootstrap work accounted for about 53% of the separately timed run. At 100/60, efficiency prediction accounted for about 63%. Timing variation and different fixture schedules limit comparisons across sizes. There is no season-scale timing yet.
 
 Published code baseline `31aa19c`: 5,199 physical product lines (including builders and runnable audit), 3,096 test lines, 385 current documentation lines, and 425 archived documentation lines. The two fixture report hashes and the frozen receipt replay must remain unchanged during refactoring.
+
+## Efficiency indexing result
+
+The evaluator now indexes already-eligible efficiency rows by team, so the rating
+passes visit each team's games in the same order without scanning unrelated games.
+Team order, matchup orientation, ridge penalties, and all observation cutoffs
+stay fixed. Two additional physical product lines support the index.
+
+| Synthetic 64-team slate, 240 train and 100 test games | Baseline median | Indexed median |
+| --- | ---: | ---: |
+| Implementation run | 19.858 s | 2.759 s |
+| Independent review | 20.038 s | 3.226 s |
+
+Each run used three alternating timing pairs on CPython 3.12.1 and an Intel Core
+i9-9880H. The independent range was 19.223–20.184 s before and 3.186–3.307 s after.
+All three synthetic reports, including the two published goldens, matched
+byte-for-byte. Unrounded ratings matched at four cutoffs and three penalties on
+CPython 3.12 and 3.13. The wider report SHA-256 was
+`28c38dfe7563289fbfb33f47b74349b67e0505554dff35d4616334efa4b212a8`.
+
+Reproduce the wider fixture from the repository root on the baseline `8de75e6`
+and the indexed revision. The following command measures one evaluation in each
+invocation, with report serialization outside the timer.
+
+```sh
+PYTHONPATH=tests python3.12 -B - <<'PY'
+from hashlib import sha256
+import json
+from random import Random
+from time import perf_counter
+from market_eval import evaluate
+from test_market_eval import make_doc
+
+doc = make_doc(2024, 240, 100)
+rng = Random(811)
+teams = [f"W{i:02}" for i in range(64)]
+for game in doc["games"]:
+    game["home"], game["away"] = rng.sample(teams, 2)
+start = perf_counter()
+report = evaluate(doc)
+print(perf_counter() - start)
+print(sha256(json.dumps(report, sort_keys=True, separators=(",", ":")).encode()).hexdigest())
+PY
+```
+
+The timing evidence covers one generated slate and one machine. Peak memory,
+full-season runtime, and real-market accuracy were outside this measurement.
