@@ -41,6 +41,17 @@ class ForecastCliTests(unittest.TestCase):
         self.assertFalse((self.root / "__pycache__").exists())
         return actual[1]
 
+    def test_forecast_after_option_terminator_reports_usage_error(self):
+        for args in ([], ["--help"], ["dry-run", "--approved-capture", "0"]):
+            with self.subTest(args=args):
+                result = subprocess.run([sys.executable, "-B", "app.py", "--", "forecast", *args],
+                                        cwd=self.root, env=self.env, capture_output=True, timeout=15)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, b"")
+                self.assertIn(b"put forecast before --", result.stderr)
+                self.assertNotIn(b"Traceback", result.stderr)
+        self.assertFalse(self.ledger.parent.exists())
+
     def test_help_and_rejected_options_match_legacy(self):
         self.assertIn(b"--approved-official", self.assert_cli_parity("--help"))
         self.assert_cli_parity("dry-run", "--approved-capture", "0", returncode=1)
