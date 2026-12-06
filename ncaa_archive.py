@@ -18,11 +18,14 @@ from array import array
 from bisect import bisect_left, bisect_right
 from collections import Counter
 from collections.abc import Iterable
+from contextlib import nullcontext
 import csv
 from dataclasses import dataclass
 from hashlib import sha256
+from io import TextIOWrapper
 from pathlib import Path
 from typing import NamedTuple
+from zipfile import ZipFile
 
 
 class BoxScore(NamedTuple):
@@ -159,22 +162,30 @@ class _CsvRow(dict):
         return ValueError(f"{self.location}: {message}")
 
 
-def _rows(root: Path, name: str, columns: tuple[str, ...]):
-    path = root / (name + ".csv")
-    with path.open(newline="", encoding="utf-8-sig") as file:
+def _open_csv(root, name):
+    if isinstance(root, ZipFile):
+        if sum(member.filename == name for member in root.infolist()) != 1:
+            raise ValueError(f"{name}: expected one archive member")
+        return TextIOWrapper(root.open(name), encoding="utf-8-sig", newline="")
+    return (root / name).open(newline="", encoding="utf-8-sig")
+
+
+def _rows(root, name: str, columns: tuple[str, ...]):
+    filename = name + ".csv"
+    with _open_csv(root, filename) as file:
         reader = csv.DictReader(file, strict=True)
         try:
             header = reader.fieldnames or []
             missing = set(columns) - set(header)
             if missing or len(header) != len(set(header)) or not all(col.strip() for col in header):
-                raise ValueError(f"{path.name}:1: invalid header, missing columns {sorted(missing)}")
+                raise ValueError(f"{filename}:1: invalid header, missing columns {sorted(missing)}")
             for row in reader:
                 if None in row or None in row.values():
-                    raise ValueError(f"{path.name}:{reader.line_num}: row does not match header")
-                yield _CsvRow(row, path.name, reader.line_num)
+                    raise ValueError(f"{filename}:{reader.line_num}: row does not match header")
+                yield _CsvRow(row, filename, reader.line_num)
         except (csv.Error, UnicodeError):
             line = max(1, reader.reader.line_num, reader.line_num)
-            raise ValueError(f"{path.name}:{line}: malformed CSV") from None
+            raise ValueError(f"{filename}:{line}: malformed CSV") from None
 
 
 def _int(row, column: str, minimum: int = 0) -> int:
@@ -265,7 +276,8 @@ def _load_ranks(root: Path, teams: dict[int, str]) -> RankIndex:
 
 
 def load_archive(directory: str | Path) -> Archive:
-    """Load MTeams, both detailed result files and MMasseyOrdinals from directory."""
-    root = Path(directory)
-    teams = _load_teams(root)
-    return Archive(teams, _load_games(root, teams), _load_ranks(root, teams))
+    """Load official result and ranking CSV members from a directory or ZIP."""
+    path = Path(directory)
+    with (ZipFile(path) if path.is_file() else nullcontext(path)) as root:
+        teams = _load_teams(root)
+        return Archive(teams, _load_games(root, teams), _load_ranks(root, teams))

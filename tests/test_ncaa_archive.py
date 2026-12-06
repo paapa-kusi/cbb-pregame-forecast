@@ -4,6 +4,7 @@ import csv
 from pathlib import Path
 import tempfile
 import unittest
+from zipfile import ZipFile
 
 from ncaa_archive import load_archive
 
@@ -118,3 +119,12 @@ class ArchiveTests(unittest.TestCase):
             load_archive(self.root)
         self.assertIsNone(error.exception.__cause__)
         self.assertNotIn("Private fixture text", str(error.exception))
+
+    def test_loads_official_member_names_from_zip_without_extracting(self):
+        bundle = self.root / "fixture.zip"
+        with ZipFile(bundle, "w") as archive:
+            for path in self.root.glob("*.csv"):
+                archive.write(path, arcname=path.name)
+        loaded = load_archive(bundle)
+        self.assertEqual(len(loaded.games), 2)
+        self.assertEqual(loaded.ranks.pair_before(loaded.games[0], "SYS").day_num, 6)
