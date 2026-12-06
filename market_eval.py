@@ -45,7 +45,7 @@ import random
 import re
 import sys
 from bisect import bisect_left
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from hashlib import sha256
 from itertools import product
@@ -362,27 +362,29 @@ def elo_predict(known, g, k, carry):
     return (0.0 if g.neutral else edge) + rating(g.home) - rating(g.away)
 
 
-def _ridge(team, rows, lam, centre, cols, opp):
-    """Ridge-shrunk mean of (column - centre - opponent's value) over the team's rows (cols: home/away column)."""
-    num = n = 0
-    for r in rows:
-        side = 0 if r[0] == team else (1 if r[1] == team else None)
-        if side is not None:
-            num += r[cols[side]] - centre - opp[r[1 - side]]
-            n += 1
-    return num / (n + lam)
+def _ridge(team_rows, lam, centre, cols, opp):
+    """Ridge-shrunk mean of (column - centre - opponent's value) over the team's rows."""
+    num = 0
+    for row, side in team_rows:
+        num += row[cols[side]] - centre - opp[row[1 - side]]
+    return num / (len(team_rows) + lam)
 
 
 def _eff_ratings(rows, lam):
     """Ridge-shrunk offence, defence and tempo ratings per team, plus the league mean points and possessions."""
     mu = sum(x[2] + x[3] for x in rows) / (2 * len(rows))
     pm = sum(x[4] for x in rows) / len(rows)
-    teams = sorted({t for x in rows for t in x[:2]})
+    # Keep the original row order for each team's sequential ridge accumulation.
+    by_team = defaultdict(list)
+    for row in rows:
+        by_team[row[0]].append((row, 0))
+        by_team[row[1]].append((row, 1))
+    teams = sorted(by_team)
     off, dfn, tmp = (dict.fromkeys(teams, 0.0) for _ in range(3))
     for _ in range(25):
         for target, centre, cols, opp in ((off, mu, (2, 3), dfn), (dfn, mu, (3, 2), off), (tmp, pm, (4, 4), tmp)):
             for t in teams:
-                target[t] = _ridge(t, rows, lam, centre, cols, opp)
+                target[t] = _ridge(by_team[t], lam, centre, cols, opp)
     return off, dfn, tmp, mu, pm
 
 
