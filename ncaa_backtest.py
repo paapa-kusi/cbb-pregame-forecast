@@ -109,8 +109,10 @@ def _panel_coverage(games, ranks):
     groups = {year: tuple(rows) for year, rows in groupby(games, key=lambda game: game.season)}
     if any(year not in groups for year in years):
         raise ValueError("ordinal panel requires every declared season")
+    inventory = ranks.systems_in(years)
     coverage = {year: ranks.coverage(groups[year]) for year in years}
-    names = [name for name in ranks.systems if all(
+    coverage = {year: {name: counts[name] for name in inventory} for year, counts in coverage.items()}
+    names = [name for name in inventory if all(
         10 * coverage[year][name].paired >= 9 * coverage[year][name].total for year in years)]
     return coverage, names
 
@@ -137,10 +139,14 @@ def ordinal_panel(archive):
                            for year, rows in coverage.items()}}
     if len(names) < 5:
         return dict(report, withheld="fewer_than_five_systems")
+    return _fit_panel(games, archive.ranks, names, report)
+
+
+def _fit_panel(games, ranks, names, report):
     pairs = [(source, model_game(source)) for source in games]
     elo = dict(zip((game.key for _, game in pairs),
                    _elo_margins(_days([game for _, game in pairs]), 0.1, 0.75), strict=True))
-    rows = list(_score_rows((pair for pair in pairs if pair[1].season >= 2013), archive.ranks, {}, names))
+    rows = list(_score_rows((pair for pair in pairs if pair[1].season >= 2013), ranks, {}, names))
     slopes = fit_scorecard((row for row in rows if row["season"] < CALIBRATION_START), [])["ordinal"]
     if sorted(slopes) != names:
         return dict(report, withheld="missing_margin_fit")

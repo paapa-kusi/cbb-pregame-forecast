@@ -177,12 +177,13 @@ class OrdinalPanelTests(unittest.TestCase):
 
         def coverage(rows):
             year = rows[0].season
-            counts = {"POM": 90, "SAG": 89 if year == 2013 else 100,
+            counts = {"future": 0, "POM": 90, "SAG": 89 if year == 2013 else 100,
                       "MOR": 89 if year == 2025 else 100}
             return {code: RankCoverage(100, n, 100 - n) for code, n in counts.items()}
 
-        ranks = SimpleNamespace(systems=("MOR", "POM", "SAG"), coverage=coverage)
-        _, admitted = _panel_coverage(games, ranks)
+        ranks = SimpleNamespace(systems_in=lambda years: ("MOR", "POM", "SAG"), coverage=coverage)
+        counts, admitted = _panel_coverage(games, ranks)
+        self.assertTrue(all("future" not in year for year in counts.values()))
         self.assertEqual(admitted, ["POM"])
         with self.assertRaises(ValueError):
             _panel_coverage(games[1:], ranks)
