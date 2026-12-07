@@ -135,6 +135,63 @@ class ScorecardTests(unittest.TestCase):
         self.assertEqual(ats["vs_break_even"], "inconclusive")
         self.assertIsNone(market["clv"])
 
+    def test_week_intervals_preserve_points_and_share_draws(self):
+        fitted = fit_scorecard(*training())
+        held = [
+            dict(game(season, week, final=(week + 1) * (-1)**week, models={"m": 0, "zero": 0}, ranks={"A": 0}),
+                 day_num=week * 7)
+            for season in (2022, 2023)
+            for week in range(10)
+        ]
+        options = {"seasons": (2022, 2023)}
+        baseline = score_seasons(held, fitted, **options)["models"]["pooled"]
+        scored = score_seasons(held, fitted, intervals=True, **options)
+        reversed_scores = score_seasons(reversed(held), fitted, intervals=True, **options)
+        self.assertEqual(scored, reversed_scores)
+        self.assertEqual(scored["interval_method"]["block_days"], 7)
+        models = scored["models"]["pooled"]
+        self.assertEqual(models["m"]["ci_95"], models["zero"]["ci_95"])
+        for name, score in models.items():
+            score = score.copy()
+            ci = score.pop("ci_95")
+            self.assertEqual(score, baseline[name])
+            self.assertEqual(ci["n_blocks"], 20)
+            self.assertLess(ci["mae"][0], score["mae"])
+            self.assertGreater(ci["mae"][1], score["mae"])
+            self.assertEqual(ci["brier"], (.25, .25))
+            rate = ci["calibration"][2]
+            self.assertEqual(rate["n_blocks"], 20)
+            self.assertLess(rate["observed_rate"][0], .5)
+            self.assertGreater(rate["observed_rate"][1], .5)
+            self.assertIsNone(ci["calibration"][0]["observed_rate"])
+
+    def test_intervals_resample_weeks_within_seasons_and_count_games(self):
+        fitted = fit_scorecard(*training())
+        held = [
+            dict(game(season, (week, repeat), final=error, models={"m": 0}), day_num=week * 7)
+            for season, error, repetitions in ((2022, 1, 2), (2023, 9, 1))
+            for week in range(8)
+            for repeat in range(repetitions)
+        ]
+        model = score_seasons(held, fitted, seasons=(2022, 2023), intervals=True)["models"]["pooled"]["m"]
+        self.assertEqual(model["n"], 24)
+        self.assertEqual(model["mae"], 11/3)
+        self.assertEqual(model["ci_95"]["mae"], (11/3, 11/3))
+        self.assertEqual(model["ci_95"]["rmse"], (model["rmse"], model["rmse"]))
+        self.assertIsNone(model["ci_95"]["calibration"][2]["observed_rate"])
+
+    def test_week_intervals_withhold_small_samples_and_require_days(self):
+        fitted = fit_scorecard(*training())
+        held = [dict(game(2022, i, models={"new": 0}), day_num=i) for i in range(15)]
+        result = score_seasons(held, fitted, seasons=(2022,), intervals=True)
+        ci = result["models"]["pooled"]["new"]["ci_95"]
+        self.assertEqual(ci["n_blocks"], 3)
+        self.assertIsNone(ci["mae"])
+        self.assertIsNone(ci["calibration"])
+        for bad_day in (-1, True, None, 1.5):
+            with self.subTest(bad_day=bad_day), self.assertRaisesRegex(ValueError, "day_num"):
+                score_seasons([dict(held[0], day_num=bad_day)], fitted, seasons=(2022,), intervals=True)
+
     def test_duplicate_game_identity_is_rejected(self):
         fitted = fit_scorecard(*training())
         row = game(2022, 1)

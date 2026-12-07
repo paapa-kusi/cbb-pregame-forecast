@@ -8,15 +8,22 @@ and use None or omit closing_margin when an accepted game-level close is
 unavailable. Adapters own as-of eligibility and the closing-line join.
 """
 
+from bisect import bisect_right
 from collections import Counter, defaultdict
+from functools import lru_cache, partial
 from math import fsum, isfinite, log, sqrt
+from random import Random
 
-from market_eval import MIN_TRAIN_PROB, _ats_result, _sigmoid, calibration, fit_scale, wilson
+from market_eval import BOOTSTRAP_B, CAL_BINS, MIN_TRAIN_PROB, _ats_result, _sigmoid, calibration, fit_scale, wilson
 
 TRAIN_THROUGH = 2021
 HOLDOUT_SEASONS = (2022, 2023, 2024, 2025)
 BREAK_EVEN = 0.524
 PROBABILITY_FLOOR = 1e-9
+_BLOCK_DAYS = 7
+_MIN_BLOCKS = 8
+_BOOTSTRAP_SEED = 20261207
+_BIN_CUTS = tuple(b / CAL_BINS for b in range(1, CAL_BINS))
 
 
 def _rows(rows, seasons):
@@ -91,13 +98,15 @@ def fit_scorecard(ordinal_rows, calibration_rows):
     }}
 
 
-def _metrics(rows, field, name, fit=None):
+def _metrics(rows, field, name, fit=None, *, intervals=False):
     pairs = [(row[field][name], row["final_margin"]) for row in rows]
     n = len(pairs)
     scores = {
         "n": n, "mae": None, "rmse": None, "winner_accuracy": None,
         "probability_n": 0, "brier": None, "log_loss": None, "reliability": None,
     }
+    if intervals:
+        scores["ci_95"] = _week_intervals(rows, pairs, fit)
     if not n:
         return scores
     errors = [pred - final for pred, final in pairs]
@@ -122,6 +131,85 @@ def _probability_metrics(pairs, scale):
         log_loss=-fsum(log(p if won else 1 - p) for p, won in zip(clipped, wins)) / n,
         reliability=bins,
     )
+
+
+@lru_cache(maxsize=8)
+def _resample_weeks(strata):
+    """Draw equal numbers of weeks with replacement within each season."""
+    rng = Random(_BOOTSTRAP_SEED)
+    seasons = []
+    start = 0
+    for count in strata:
+        seasons.append(range(start, start + count))
+        start += count
+    return tuple(tuple(i for season in seasons for i in rng.choices(season, k=len(season)))
+                 for _ in range(BOOTSTRAP_B))
+
+
+def _intervals_of_means(draws, counts, *sums):
+    if sum(n > 0 for n in counts) < _MIN_BLOCKS:
+        return (None,) * len(sums)
+    denominators = [sum(map(counts.__getitem__, draw)) for draw in draws]
+    return tuple(_percentile_interval(draws, denominators, values) for values in sums)
+
+
+def _percentile_interval(draws, denominators, values):
+    means = sorted(sum(map(values.__getitem__, draw)) / n
+                   for draw, n in zip(draws, denominators) if n)
+    if means:
+        last = len(means) - 1
+        return means[int(.025 * last)], means[int(.975 * last)]
+
+
+def _block_probabilities(pairs, scale):
+    bins = [(0, 0)] * CAL_BINS
+    losses = []
+    for pred, actual in pairs:
+        p = _sigmoid(pred / scale)
+        won = actual > 0
+        b = bisect_right(_BIN_CUTS, p)
+        n, wins = bins[b]
+        bins[b] = (n + 1, wins + won)
+        losses.append((p - won) ** 2)
+    return fsum(losses), bins
+
+
+def _bin_interval(draws, counts, wins):
+    n_blocks = sum(n > 0 for n in counts)
+    interval = None
+    if 0 < sum(wins) < sum(counts):
+        interval = _intervals_of_means(draws, counts, wins)[0]
+    return {"n_blocks": n_blocks, "observed_rate": interval}
+
+
+def _calibration_intervals(draws, blocks):
+    return [_bin_interval(draws, *zip(*bin_totals)) for bin_totals in zip(*blocks)]
+
+
+def _margin_intervals(draws, counts, blocks):
+    errors = [[pred - actual for pred, actual in week] for week in blocks]
+    mae, mse = _intervals_of_means(draws, counts, [fsum(map(abs, week)) for week in errors],
+                                   [fsum(err * err for err in week) for week in errors])
+    return {"mae": mae, "rmse": tuple(map(sqrt, mse))}
+
+
+def _week_intervals(rows, pairs, fit):
+    blocks = defaultdict(list)
+    for row, pair in zip(rows, pairs, strict=True):
+        blocks[row["week"]].append(pair)
+    out = dict(n_blocks=len(blocks), mae=None, rmse=None, brier=None, calibration=None)
+    if len(blocks) < _MIN_BLOCKS:
+        return out
+    weeks = [blocks[key] for key in sorted(blocks)]
+    counts = list(map(len, weeks))
+    strata = tuple(count for _, count in sorted(Counter(season for season, _ in blocks).items()))
+    draws = _resample_weeks(strata)
+    out.update(_margin_intervals(draws, counts, weeks))
+    if fit is not None:
+        losses, bins = zip(*(_block_probabilities(week, fit["scale"]) for week in weeks))
+        out.update(brier=_intervals_of_means(draws, counts, losses)[0],
+                   calibration=_calibration_intervals(draws, bins))
+    return out
 
 
 def _report(groups, summarize):
@@ -150,9 +238,9 @@ def _common(groups, field, names):
     }
 
 
-def _score_predictors(groups, field, names, fits):
+def _score_predictors(groups, field, names, fits, score):
     return _report(groups, lambda rows: {
-        name: _metrics(rows, field, name, fits.get(name)) for name in names
+        name: score(rows, field, name, fits.get(name)) for name in names
     })
 
 
@@ -169,7 +257,7 @@ def _brier_rank(scores):
     return result
 
 
-def _ordinal_cohort(groups, eligible, names, excluded, fitted, models):
+def _ordinal_cohort(groups, eligible, names, excluded, fitted, models, score):
     common = _common(eligible, "rank_gaps", names)
     matched = {season: len(rows) for season, rows in common.items()}
     below_floor = [season for season, count in matched.items()
@@ -183,13 +271,13 @@ def _ordinal_cohort(groups, eligible, names, excluded, fitted, models):
         "scores": None, "model_scores": None, "brier_rank": None, "combined_brier_rank": None,
     }
     if names and not any((below_floor, missing_fit)):
-        result.update(_ordinal_scores(common, names, models, fitted["calibration"]))
+        result.update(_ordinal_scores(common, names, models, fitted["calibration"], score))
     return result
 
 
-def _ordinal_scores(common, names, models, fits):
-    scores = _score_predictors(common, "ordinal_margins", names, fits["ordinals"])
-    model_scores = _score_predictors(common, "model_margins", models, fits["models"])
+def _ordinal_scores(common, names, models, fits, score):
+    scores = _score_predictors(common, "ordinal_margins", names, fits["ordinals"], score)
+    model_scores = _score_predictors(common, "model_margins", models, fits["models"], score)
     combined = {f"ordinal:{name}": row for name, row in scores["pooled"].items()}
     combined.update({f"model:{name}": row for name, row in model_scores["pooled"].items()})
     return dict(scores=scores, model_scores=model_scores, brier_rank=_brier_rank(scores["pooled"]),
@@ -211,7 +299,7 @@ def _ats(rows, name):
             "wilson_95": interval, "break_even": BREAK_EVEN, "vs_break_even": comparison}
 
 
-def _group_rows(rows, seasons, models, systems, ordinal):
+def _group_rows(rows, seasons, models, systems, ordinal, intervals):
     groups = {season: [] for season in seasons}
     for row in _rows(rows, groups):
         close = row.get("closing_margin")
@@ -221,13 +309,19 @@ def _group_rows(rows, seasons, models, systems, ordinal):
         margins = _prediction_values(row, "model_margins")
         models.update(margins)
         systems.update(gaps)
-        groups[row["season"]].append({
+        scored = {
             "final_margin": row["final_margin"],
             "model_margins": margins,
             "rank_gaps": gaps,
             "ordinal_margins": _ordinal_predictions(gaps, ordinal),
             "close": {} if close is None else {"line": close},
-        })
+        }
+        if intervals:
+            day = row.get("day_num")
+            if type(day) is not int or day < 0:
+                raise ValueError("intervals require a nonnegative integer day_num")
+            scored["week"] = (row["season"], day // _BLOCK_DAYS)
+        groups[row["season"]].append(scored)
 
     return groups, sorted(models), sorted(systems)
 
@@ -239,7 +333,20 @@ def _coverage_exclusions(ordinal_coverage):
     }
 
 
-def score_seasons(rows, fitted, *, seasons=HOLDOUT_SEASONS, systems=(), models=()):
+def _interval_metadata(enabled):
+    if not enabled:
+        return {}
+    method = {
+        "method": "percentile bootstrap of week blocks within each season",
+        "block_days": _BLOCK_DAYS, "minimum_nonempty_blocks": _MIN_BLOCKS,
+        "resamples": BOOTSTRAP_B, "seed": _BOOTSTRAP_SEED,
+        "scope": "fixed forecasts, no adjustment for dependence across weeks",
+        "calibration_boundary": "withheld for bins with no wins or no losses",
+    }
+    return {"interval_method": method}
+
+
+def score_seasons(rows, fitted, *, seasons=HOLDOUT_SEASONS, systems=(), models=(), intervals=False):
     """Score frozen fits and emit pooled and per-season aggregates only.
 
     Supply the full eligible game universe, including games with no forecasts.
@@ -248,12 +355,16 @@ def score_seasons(rows, fitted, *, seasons=HOLDOUT_SEASONS, systems=(), models=(
     model margins. The market block intersects that set with accepted closes.
     Each ordinal cohort matches its own systems. The Brier leaderboard uses
     exact ties and competition ranking, with code order within each tie.
-    Zero margins receive half credit for winner accuracy.
+    Zero margins receive half credit for winner accuracy. Opt-in intervals
+    require day_num and hold the forecasts and training fits fixed. They
+    account for dependence within a week, with no adjustment for dependence
+    between weeks or for selecting a model after seeing evaluation results.
     """
     seasons = sorted(set(seasons))
     if not seasons or any(type(season) is not int or season <= TRAIN_THROUGH for season in seasons):
         raise ValueError("declare holdout seasons after 2021")
-    groups, names, codes = _group_rows(rows, seasons, set(models), set(systems), fitted["ordinal"])
+    groups, names, codes = _group_rows(rows, seasons, set(models), set(systems), fitted["ordinal"], intervals)
+    score = partial(_metrics, intervals=intervals)
     ordinal_coverage = _coverage(groups, "rank_gaps", codes)
     excluded = _coverage_exclusions(ordinal_coverage)
     secondary = [name for name in codes if name not in excluded]
@@ -264,16 +375,17 @@ def score_seasons(rows, fitted, *, seasons=HOLDOUT_SEASONS, systems=(), models=(
     return {
         "eligible": {season: len(group) for season, group in groups.items()},
         "coverage": {"models": _coverage(groups, "model_margins", names), "ordinals": ordinal_coverage},
-        "models": _score_predictors(model_groups, "model_margins", names, model_fits),
+        "models": _score_predictors(model_groups, "model_margins", names, model_fits, score),
         "ordinals": {
-            "all": _ordinal_cohort(groups, ordinal_groups, codes, {}, fitted, names),
-            "secondary": _ordinal_cohort(groups, ordinal_groups, secondary, excluded, fitted, names),
+            "all": _ordinal_cohort(groups, ordinal_groups, codes, {}, fitted, names, score),
+            "secondary": _ordinal_cohort(groups, ordinal_groups, secondary, excluded, fitted, names, score),
         },
         "market": {
             "coverage": _coverage(groups, "close", ["line"])["line"],
-            "scores": _score_predictors(market_groups, "model_margins", names, model_fits),
-            "closing": _report(market_groups, lambda group: _metrics(group, "close", "line")),
+            "scores": _score_predictors(market_groups, "model_margins", names, model_fits, score),
+            "closing": _report(market_groups, lambda group: score(group, "close", "line")),
             "ats": _report(market_groups, lambda group: {name: _ats(group, name) for name in names}),
             "clv": None, "clv_reason": "eligible_earlier_quote_unavailable",
         },
+        **_interval_metadata(intervals),
     }

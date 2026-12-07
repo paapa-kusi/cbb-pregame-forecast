@@ -58,11 +58,12 @@ def _score_rows(pairs, ranks, predictions):
             if pair is not None:
                 gaps[system] = rank_gap(source, pair)
         forecast = predictions.get(game.key)
-        yield {"season": game.season, "game_key": game.key, "final_margin": game.margin,
+        yield {"season": game.season, "day_num": game.day, "game_key": game.key,
+               "final_margin": game.margin,
                "model_margins": asdict(forecast) if forecast else {}, "rank_gaps": gaps}
 
 
-def retrospective(archive):
+def retrospective(archive, *, intervals=False):
     """Fit and score the declared retrospective without returning game records."""
     pairs = [(source, model_game(source)) for source in primary_games(archive.games)]
     tune = [(row, game) for row, game in pairs if game.season < CALIBRATION_START]
@@ -76,7 +77,8 @@ def retrospective(archive):
     fitted = fit_scorecard(_score_rows(tune, archive.ranks, {}),
                           _score_rows(calibration, archive.ranks, predictions))
     report = score_seasons(_score_rows(held, archive.ranks, predictions), fitted,
-                           systems=archive.ranks.systems_in(HOLDOUT_SEASONS), models=("zero", "site_edge", "elo", "efficiency"))
+                           systems=archive.ranks.systems_in(HOLDOUT_SEASONS),
+                           models=("zero", "site_edge", "elo", "efficiency"), intervals=intervals)
     report.update(
         scope="retrospective_day_ordered_archive",
         frozen_parameters=asdict(parameters),
@@ -107,13 +109,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path, help="local official ZIP or extracted CSV directory")
     parser.add_argument("--league", choices=LEAGUES, default="M", help="M for men (default), W for women")
+    parser.add_argument("--intervals", action="store_true", help="include 95% calendar-block confidence intervals")
     args = parser.parse_args()
     try:
         source = args.archive
         files = ({name: source / name for name in input_files(args.league)}
                  if source.is_dir() else {"zip": source})
         manifest = {name: _file_digest(path) for name, path in files.items()}
-        report = retrospective(load_archive(source, league=args.league))
+        report = retrospective(load_archive(source, league=args.league), intervals=args.intervals)
         if any(_file_digest(path) != manifest[name] for name, path in files.items()):
             raise ValueError("archive changed during evaluation")
         report["source"] = {"competition": "march-machine-learning-mania-2026",
