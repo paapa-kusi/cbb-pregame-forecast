@@ -1,0 +1,12 @@
+# Closing-line source recheck
+
+December 7, 2026. This is a documentation review for the 2022–2025 retrospective comparison. No datasets were acquired. The [market admission rules](../market-data.md) distinguish a designated closing spread from a quote used in a pre-tip feature. A designated close without a quote clock can enter the comparator once its identity, orientation, and usage rights are established.
+
+| Source | Finding | Decision |
+| --- | --- | --- |
+| DunkAPI | Its current timing guide designates the imported historical records as closes with no observation clock. The terms allow analysis and derived outputs and prohibit bulk redistribution. Its NCAAM archive overlaps the holdouts. The free account offers 500 monthly credits and day-level odds cost 10, giving at most 50 date requests per month before retries. | A candidate for a bounded men’s coverage pilot with a free key. No free full-holdout path or actual join coverage was verified. [Timing](https://dunkapi.com/docs/timing-and-rights) · [Terms](https://dunkapi.com/terms) · [NCAAM archive](https://dunkapi.com/data/college-basketball-odds-history) · [Pricing](https://dunkapi.com/pricing) · [Endpoint costs](https://dunkapi.com/docs) |
+| CollegeBasketballData | A downstream warehouse describes opening and closing lines. The primary API documents a provider spread and a separate opening spread but gives no close designation for the former. | Wait for the primary provider to establish the stored spread’s semantics. [Downstream warehouse](https://bluewireco.com/historical-odds) · [Primary endpoint documentation](https://api.collegebasketballdata.com/api/lines) |
+| The Odds Gap | Offers game-level spreads that it labels as closes. The free sample is one week in October 2026, outside the frozen seasons. The paid archive also starts after the holdout window. | No eligible games. [Archive and sample](https://theoddsgap.com/data/college-basketball) |
+| Ovignez historical archive | Its free sample contains 27 games and closing moneylines. The full archive is sold separately. | No qualifying closing spreads. [Publisher repository](https://github.com/ovignez-hash/ncaab-march-madness-closing-odds) |
+
+The market comparison stays empty. The new documentation changes the assessment of DunkAPI’s close designation and usage rights. It leaves free full-window access and the match to this project’s game set unverified.

@@ -167,7 +167,7 @@ def ingest_jsonl(db: str | Path, path: Path, observed_at: str | None = None):
         # Savepoint makes the batch atomic even when a persistent row conflicts.
         ledger.execute("SAVEPOINT batch")
         try:
-            ids = [observe_into_batch(ledger, observed_at=captured, row=row) for row in rows]
+            ids = [observe(ledger, observed_at=captured, commit=False, **row) for row in rows]
         except Exception:
             ledger.execute("ROLLBACK TO batch")
             ledger.execute("RELEASE batch")
@@ -175,7 +175,3 @@ def ingest_jsonl(db: str | Path, path: Path, observed_at: str | None = None):
         ledger.execute("RELEASE batch")
     return {"mode": "prospective_capture", "observed_at": captured,
             "input_count": len(rows), "observation_ids": ids}
-
-
-def observe_into_batch(conn, observed_at, row):
-    return observe(conn, observed_at=observed_at, **row, commit=False)
