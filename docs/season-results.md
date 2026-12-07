@@ -188,7 +188,7 @@ The competition supplies no women’s Massey ordinals. Neither league has a veri
 
 Source ZIP SHA-256 f22cfbdebc4be247fe7182c9d7e831aed85e60f304d77a25afb7bebc53aa7fb3. Keep the archive local under its [competition rules](https://www.kaggle.com/competitions/march-machine-learning-mania-2026/rules).
 
-Frozen men's run wall time 749.17 seconds (Python 3.13.5, a1a9639). Women's run with intervals 384.66 seconds (Python 3.13.5, 367da13). The runs overlapped and used different league sizes. The men’s interval replay took 289.26 seconds with the frozen fit and reproduced every aggregate point estimate.
+Frozen men's run wall time 749.17 seconds (Python 3.13.5, a1a9639). Women's run with intervals 384.66 seconds (Python 3.13.5, code matching 1a95a57). The runs overlapped and used different league sizes. The men’s interval replay took 289.26 seconds with the frozen fit and reproduced every aggregate point estimate.
 
 Reproduce from a clean clone with the locally downloaded approved archive.
 
