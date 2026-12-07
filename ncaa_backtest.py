@@ -1,16 +1,22 @@
 """Translate the local NCAA archive into the retrospective model contract."""
 
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
+from itertools import groupby
+from math import fsum
 from dataclasses import asdict
 from hashlib import sha256
 import json
+from statistics import mean
 from pathlib import Path
 from zipfile import BadZipFile
 
 from ncaa_archive import LEAGUES, BoxScore, Game as ArchiveGame, RankPair, input_files, load_archive
-from ncaa_scorecard import HOLDOUT_SEASONS, fit_scorecard, score_seasons
-from ncaa_walkforward import Game, fit, predict
+from ncaa_scorecard import (
+    HOLDOUT_SEASONS, _BLOCK_DAYS, _brier_rank, _intervals_of_means, _resample_weeks,
+    fit_scorecard, score_seasons,
+)
+from ncaa_walkforward import Game, _days, _elo_margins, fit, predict
 
 _LOCATION = {"H": 1, "N": 0, "A": -1}
 CALIBRATION_START = 2017
@@ -50,10 +56,11 @@ def rank_gap(game: ArchiveGame, pair: RankPair) -> int:
     return gap if game.a_team_id < game.b_team_id else -gap
 
 
-def _score_rows(pairs, ranks, predictions):
+def _score_rows(pairs, ranks, predictions, systems=None):
+    systems = ranks.systems if systems is None else systems
     for source, game in pairs:
         gaps = {}
-        for system in ranks.systems:
+        for system in systems:
             pair = ranks.pair_before(source, system)
             if pair is not None:
                 gaps[system] = rank_gap(source, pair)
@@ -97,6 +104,86 @@ def retrospective(archive, *, intervals=False):
     return report
 
 
+def _panel_coverage(games, ranks):
+    years = range(2013, HOLDOUT_SEASONS[-1] + 1)
+    groups = {year: tuple(rows) for year, rows in groupby(games, key=lambda game: game.season)}
+    if any(year not in groups for year in years):
+        raise ValueError("ordinal panel requires every declared season")
+    coverage = {year: ranks.coverage(groups[year]) for year in years}
+    names = [name for name in ranks.systems if all(
+        10 * coverage[year][name].paired >= 9 * coverage[year][name].total for year in years)]
+    return coverage, names
+
+
+def _panel_rows(rows, elo, slopes):
+    for row in rows:
+        gaps = row["rank_gaps"]
+        if len(gaps) != len(slopes):
+            continue
+        margins = {name: gaps[name] * slopes[name]["slope"] for name in slopes}
+        row["model_margins"] = {"elo": elo[row["game_key"]], "composite": mean(margins.values()),
+                                **{f"system:{name}": margin for name, margin in margins.items()}}
+        row["rank_gaps"] = {}
+        yield row
+
+
+def ordinal_panel(archive):
+    if archive.league != "M":
+        raise ValueError("ordinal panel requires the men's archive")
+    games = primary_games(archive.games)
+    coverage, names = _panel_coverage(games, archive.ranks)
+    report = {"scope": "ordinal_panel_adr", "systems": names, "matched": {},
+              "coverage": {year: {name: counts._asdict() for name, counts in rows.items()}
+                           for year, rows in coverage.items()}}
+    if len(names) < 5:
+        return dict(report, withheld="fewer_than_five_systems")
+    pairs = [(source, model_game(source)) for source in games]
+    elo = dict(zip((game.key for _, game in pairs),
+                   _elo_margins(_days([game for _, game in pairs]), 0.1, 0.75), strict=True))
+    rows = list(_score_rows((pair for pair in pairs if pair[1].season >= 2013), archive.ranks, {}, names))
+    slopes = fit_scorecard((row for row in rows if row["season"] < CALIBRATION_START), [])["ordinal"]
+    if sorted(slopes) != names:
+        return dict(report, withheld="missing_margin_fit")
+    calibrate = _panel_rows((row for row in rows if CALIBRATION_START <= row["season"] <= 2021), elo, slopes)
+    holdout = list(_panel_rows((row for row in rows if row["season"] in HOLDOUT_SEASONS), elo, slopes))
+    return _score_panel(report, calibrate, holdout)
+
+
+def _score_panel(report, calibrate, holdout):
+    matched = Counter(row["season"] for row in holdout)
+    report["matched"] = {year: matched[year] for year in HOLDOUT_SEASONS}
+    if any(matched[year] < max(100, (next(iter(report["coverage"][year].values()))["total"] + 1) // 2)
+           for year in HOLDOUT_SEASONS):
+        return dict(report, withheld="insufficient_common_games")
+    fitted = fit_scorecard([], calibrate)
+    if set(fitted["calibration"]["models"]) != set(holdout[0]["model_margins"]):
+        return dict(report, withheld="missing_calibration")
+    scores = score_seasons(holdout, fitted, intervals=True)
+    pooled = scores["models"]["pooled"]
+    return dict(report, models=scores["models"], interval_method=scores["interval_method"],
+                brier_rank=_brier_rank(pooled), paired_mae=_paired_mae(holdout, pooled))
+
+
+def _paired_mae(holdout, models):
+    weeks = defaultdict(list)
+    for row in holdout:
+        weeks[row["season"], row["day_num"] // _BLOCK_DAYS].append(row)
+    strata = Counter(year for year, _ in weeks)
+    draws = _resample_weeks(tuple(strata[year] for year in sorted(strata)))
+    blocks = [weeks[key] for key in sorted(weeks)]
+    counts = list(map(len, blocks))
+    return {name: _model_mae_gap(name, blocks, draws, counts) for name in models if name != "elo"}
+
+
+def _model_mae_gap(name, blocks, draws, counts):
+    sums = [fsum(abs(row["model_margins"][name] - row["final_margin"])
+                 - abs(row["model_margins"]["elo"] - row["final_margin"]) for row in block)
+            for block in blocks]
+    n = sum(counts)
+    return {"n": n, "mae_minus_elo": fsum(sums) / n,
+            "ci_95": _intervals_of_means(draws, counts, sums)[0]}
+
+
 def _file_digest(path):
     checksum = sha256()
     with path.open("rb") as stream:
@@ -110,13 +197,15 @@ def main():
     parser.add_argument("archive", type=Path, help="local official ZIP or extracted CSV directory")
     parser.add_argument("--league", choices=LEAGUES, default="M", help="M for men (default), W for women")
     parser.add_argument("--intervals", action="store_true", help="include 95% calendar-block confidence intervals")
+    parser.add_argument("--ordinal-panel", action="store_true", help="run the preregistered men's ordinal panel")
     args = parser.parse_args()
     try:
         source = args.archive
         files = ({name: source / name for name in input_files(args.league)}
                  if source.is_dir() else {"zip": source})
         manifest = {name: _file_digest(path) for name, path in files.items()}
-        report = retrospective(load_archive(source, league=args.league), intervals=args.intervals)
+        archive = load_archive(source, league=args.league)
+        report = ordinal_panel(archive) if args.ordinal_panel else retrospective(archive, intervals=args.intervals)
         if any(_file_digest(path) != manifest[name] for name, path in files.items()):
             raise ValueError("archive changed during evaluation")
         report["source"] = {"competition": "march-machine-learning-mania-2026",
