@@ -15,6 +15,11 @@ Report aggregate metrics only. [Kaggle rules](https://www.kaggle.com/competition
 - Inventory every ranking-system code in the archive. Use only systems with rows in the declared holdout seasons as leaderboard participants, and report their coverage. To rank systems, use one common set of games across all reported participants and state which systems were excluded and why. Require the all-system intersection to retain at least 50% of otherwise eligible games in each held-out season and at least 100 games per season. If it fails, withhold that rank. A secondary comparison may include only systems individually covering at least 90% of each held-out season, with the same 50% and 100-game intersection floor. Select systems by coverage alone. Publish per-system coverage and label the secondary denominator separately.
 - Determine source eligibility and joins independently of forecast error. Keep market lines entirely in the evaluation path. Compare margin errors and ATS on an independently reported intersection with accepted game-level closes. Withhold closing-line value when an eligible earlier market price is unavailable.
 
+## League expansion and reporting uncertainty
+
+- Give each league its own teams, games, tuned parameters, and probability calibration. Use the same held-out seasons and evaluation rules. The competition supplies men's Massey ordinals only. The women's model ladder uses its own common game set with no ordinal leaderboard.
+- Add optional descriptive 95% confidence intervals by resampling seven-day archive blocks inside each held-out season, with frozen predictions. Retain game counts in each draw, share draws for models scored on the same games, and withhold intervals where block coverage is insufficient. The method accounts for some within-week dependence. Games involving the same teams across weeks can remain dependent, and these intervals do not incorporate model selection or fit uncertainty. [Block bootstrap background](https://doi.org/10.1214/aos/1176347265)
+
 ## Acceptance
 
 1. Verify the CSV schema, join identity, coverage, and exclusive day boundary with synthetic regressions before reading the local competition archive.

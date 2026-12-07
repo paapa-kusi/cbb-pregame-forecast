@@ -140,6 +140,15 @@ class LeagueBacktestTests(unittest.TestCase):
             return subprocess.check_output([sys.executable, "-B", str(cli), str(source), *args])
 
         self.assertEqual(run(self.root), run(self.root, "--league", "M"))
+
+        for league in ("M", "W"):
+            with self.subTest(league=league):
+                report = json.loads(run(self.root, "--league", league, "--intervals"))
+                self.assertEqual(report["interval_method"]["block_days"], 7)
+                zero = report["models"]["pooled"]["zero"]
+                self.assertEqual(zero["n"], 28)
+                self.assertEqual(zero["ci_95"]["n_blocks"], 4)
+                self.assertIsNone(zero["ci_95"]["mae"])
         output = json.loads(run(self.root, "--league", "W"))
         self.assertEqual(output["league"], "W")
         self.assertEqual(output["ordinal_status"], "not_in_competition_archive")
