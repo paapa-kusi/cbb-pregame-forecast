@@ -100,3 +100,10 @@ nav a, .source-links a, .final-score a {
 .real-status p {
   margin: 0.25rem 0;
 }
+
+#season-league { min-height: 44px; margin: 0 .5rem .75rem; padding-inline: .5rem; font: inherit; }
+.season-metrics { width: 100%; max-width: 42rem; table-layout: fixed; border-collapse: collapse; margin-block: .75rem; }
+.season-metrics caption { text-align: start; font-weight: 700; padding-bottom: .5rem; }
+.season-metrics th, .season-metrics td { border-bottom: 1px solid var(--rule); padding: .5rem .2rem; overflow-wrap: anywhere; }
+.season-metrics th:first-child { width: 33%; text-align: start; }
+.season-metrics td { text-align: center; font-variant-numeric: tabular-nums; }

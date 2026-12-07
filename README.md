@@ -1,12 +1,12 @@
 # Pregame Ledger
 
-Rebuild a college basketball scouting brief from pre-tip evidence, freeze paired margin forecasts, and audit them when eligible finals arrive.
+Rebuild a college basketball scouting brief from pre-tip evidence and compare men’s and women’s margin forecasts on frozen season splits.
 
 [![CI](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/workflows/ci.yml) [![Pages](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/workflows/pages.yml/badge.svg?branch=main)](https://paapa-kusi.github.io/cbb-pregame-forecast/) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](#quickstart)
 
 ![Pregame Ledger showcase screenshot showing the synthetic McNeese–Clemson matchup and replay links](docs/images/showcase.png)
 
-Open the [hosted showcase](https://paapa-kusi.github.io/cbb-pregame-forecast/) or [the offline page](showcase/index.html) from disk. Move the cutoff in the synthetic McNeese–Clemson replay, trace the [archived Clemson–Syracuse schedule change](showcase/index.html#archive-case), or follow the [scouting story](showcase/scouting-story.html) from evidence to settlement.
+Open the [hosted showcase](https://paapa-kusi.github.io/cbb-pregame-forecast/) or [the offline page](showcase/index.html) from disk. Move the cutoff in the synthetic McNeese–Clemson replay, trace the [archived Clemson–Syracuse schedule change](showcase/index.html#archive-case), or follow the [scouting story](showcase/scouting-story.html) from evidence to settlement. The [season tables](showcase/scouting-story.html#season-results) share one league selector.
 
 ## Why
 
@@ -58,6 +58,7 @@ The four labels check source selection, including when the brief should abstain.
 | [`forecasts.py`](forecasts.py), [`cohort.py`](cohort.py), [`prospective_receipt.py`](prospective_receipt.py) | Manual forecast pairs, cohort declarations, and prospective forecast receipts |
 | [`next_event_receipt.py`](next_event_receipt.py) | Synthetic lock, withheld decision, and settlement replay |
 | [`historical.py`](historical.py), [`frozen_retrospective_audit.py`](frozen_retrospective_audit.py), [`market_eval.py`](market_eval.py) | Historical baselines, the capped retrospective audit, and chronological market evaluation |
+| [`ncaa_backtest.py`](ncaa_backtest.py) | Shared men’s and women’s season evaluation from the local competition archive |
 | [`showcase/`](showcase/), [`tests/`](tests/) | Offline pages, snapshot builders, and regression tests |
 
 ## Results
@@ -66,12 +67,14 @@ Margin errors are in points. MAE is mean absolute error. Each paired comparison 
 
 | Evidence | Sample | Measured result or availability |
 | --- | --- | --- |
+| Men’s NCAA seasons ending 2022–2025 | 22,463 matched games | Elo MAE 9.346 points, site baseline 11.191. [Metrics, intervals and calibration](docs/season-results.md#mens-division-i) |
+| Women’s NCAA seasons ending 2022–2025 | 21,560 matched games | Elo MAE 9.995 points, site baseline 14.197. [Metrics, intervals and calibration](docs/season-results.md#womens-division-i) |
 | Synthetic source-selection fixture | 4 labeled team-games | Point-in-time matched 4/4 expected labels. Date-only matched 2/4. [Fixture](fixtures/mcneese-clemson.json) |
 | Synthetic forecast receipt replay | 1 scored fixture pair and 1 withheld case | Absolute error was 2.0 for the incumbent and 0.29376 for rolling. Sparse history withheld the second decision. [Replay decisions](NEXT_EVENT_DECISIONS.md) |
 | Capped retrospective | 795 matched holdouts across 24 UTC scoring days | Rolling MAE was 11.089769 and incumbent MAE was 11.409598. [Audit aggregate](frozen_retrospective_audit.json) |
 | Manual pilot | 3 settled games | Candidate MAE was 10.8752 and baseline MAE was 8.8752. The candidate had higher error on two games, including Baylor–Memphis, where its adjustment added 3 points of error. [Outcome card](showcase/basketball-outcome.html) |
 | Paired prospective checkpoint | 89 frozen locks, 0 settled pairs | Online forecast accuracy and paired MAE are unavailable at this checkpoint. [Checkpoint findings](FINDINGS.md) |
-| Real closing-line evaluation | 0 eligible matched games | Real market MAE, against-the-spread results, and market calibration are unavailable. The approved inputs lack verified closing quote timing and full-season coverage. [Market source audit](docs/market-data.md) |
+| Real closing-line evaluation | 0 eligible matched games | Real market MAE, against-the-spread results, and market calibration are unavailable. The archive has no verified closing-spread match. [Market source audit](docs/market-data.md) |
 
 ## Development
 
@@ -87,14 +90,15 @@ The [CI workflow](.github/workflows/ci.yml) defines the validation checks, and t
 
 ## Limitations
 
-- The retrospective archive is capped and lacks historical publication timestamps. Its day-ordered results describe the matched sample.
+- The 2022–2025 evaluation uses game days as an availability proxy. The separate 795-game archive is capped.
+- The frozen men’s ordinal comparisons did not produce a rank. The full intersection was empty, and three of the 14 high-coverage systems lacked a training fit. The competition supplies no women’s ordinal benchmark. [Coverage](docs/season-results.md)
 - The manual pilot has three settled games. The paired prospective checkpoint has no settled pairs, and the synthetic checks exercise code behavior on generated inputs.
 - A receipt digest verifies the recorded content. Timing still depends on the local clock and source evidence. Scheduled tip can be the only available tip time.
 
 ## Roadmap
 
 - Settle a predeclared prospective cohort from eligible official finals and report locked, withheld, and scored coverage alongside paired errors.
-- Evaluate on untouched seasons after obtaining approved timestamped closing quotes with verified coverage and a declared closing rule.
+- Evaluate on untouched seasons after obtaining an approved, designated closing spread with a verified game match.
 
 ## License
 

@@ -18,6 +18,8 @@ ASSETS = (
     "scouting-story.css",
     "scouting-story.html",
     "scouting-story.js",
+    "season-results-data.js",
+    "season-results.js",
     "styles.css",
 )
 

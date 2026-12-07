@@ -17,6 +17,7 @@ const report = [];
 try {
   for (const name of pages) {
     const states = name === "basketball-outcome.html" ? ["default"] : ["default", "no-data"];
+    if (name === "scouting-story.html") states.push("women");
     for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]]) {
       for (const state of states) {
         const context = await browser.newContext({
@@ -40,13 +41,22 @@ try {
           page.on("request", onRequest);
           if (state === "no-data") {
             await page.addInitScript(() => {
-              for (const key of ["PREGAME_ARCHIVE", "PREGAME_PILOT", "FIELD_NOTES", "SCOUTING_DEMO", "SCOUTING_STORY"]) {
+              for (const key of ["PREGAME_ARCHIVE", "PREGAME_PILOT", "FIELD_NOTES", "SCOUTING_DEMO", "SCOUTING_STORY", "PREGAME_SEASON_RESULTS"]) {
                 Object.defineProperty(window, key, { get: () => undefined, set: () => {} });
               }
             });
           }
           await page.goto(pathToFileURL(join(showcase, name)).href);
           await page.locator("main").waitFor();
+          if (name === "scouting-story.html") {
+            const league = page.getByLabel("League", { exact: true });
+            if (state !== "default") await league.selectOption("W");
+            const label = state === "default" ? "Men’s" : "Women’s";
+            const target = state === "no-data"
+              ? page.getByRole("status").filter({ hasText: "Season results are unavailable for this league." })
+              : page.getByRole("table", { name: label + " Division I · matched games" });
+            await target.waitFor({ state: "visible", timeout: 3000 });
+          }
           const overflow = await page.evaluate(() =>
             document.documentElement.scrollWidth - document.documentElement.clientWidth
           );
