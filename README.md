@@ -68,6 +68,7 @@ Margin errors are in points. MAE is mean absolute error. Each paired comparison 
 | Evidence | Sample | Measured result or availability |
 | --- | --- | --- |
 | Men’s NCAA seasons ending 2022–2025 | 22,463 matched games | Elo MAE 9.346 points, site baseline 11.191. [Metrics, intervals and calibration](docs/season-results.md#mens-division-i) |
+| Men’s preregistered ordinal panel | 20,699 common games | Elo MAE 9.267, POM rank conversion 9.351, equal-weight panel 9.365. [All comparators and paired intervals](docs/ordinal-panel.md) |
 | Women’s NCAA seasons ending 2022–2025 | 21,560 matched games | Elo MAE 9.995 points, site baseline 14.197. [Metrics, intervals and calibration](docs/season-results.md#womens-division-i) |
 | Synthetic source-selection fixture | 4 labeled team-games | Point-in-time matched 4/4 expected labels. Date-only matched 2/4. [Fixture](fixtures/mcneese-clemson.json) |
 | Synthetic forecast receipt replay | 1 scored fixture pair and 1 withheld case | Absolute error was 2.0 for the incumbent and 0.29376 for rolling. Sparse history withheld the second decision. [Replay decisions](NEXT_EVENT_DECISIONS.md) |
