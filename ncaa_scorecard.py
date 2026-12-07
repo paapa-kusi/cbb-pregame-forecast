@@ -94,27 +94,34 @@ def fit_scorecard(ordinal_rows, calibration_rows):
 def _metrics(rows, field, name, fit=None):
     pairs = [(row[field][name], row["final_margin"]) for row in rows]
     n = len(pairs)
-    errors = [pred - final for pred, final in pairs]
-    correct = fsum(.5 if pred == 0 else (pred > 0) == (final > 0) for pred, final in pairs)
     scores = {
-        "n": n, "mae": fsum(map(abs, errors)) / n if n else None,
-        "rmse": sqrt(fsum(err * err for err in errors) / n) if n else None,
-        "winner_accuracy": correct / n if n else None,
+        "n": n, "mae": None, "rmse": None, "winner_accuracy": None,
         "probability_n": 0, "brier": None, "log_loss": None, "reliability": None,
     }
-    if n and fit is not None:
-        # Use the same capped logistic probability and log-loss floor as fit_scale.
-        probs = [_sigmoid(pred / fit["scale"]) for pred, _ in pairs]
-        wins = [final > 0 for _, final in pairs]
-        bins, _ = calibration(probs, wins)
-        clipped = [min(max(p, PROBABILITY_FLOOR), 1 - PROBABILITY_FLOOR) for p in probs]
-        scores.update(
-            probability_n=n,
-            brier=fsum((p - won) ** 2 for p, won in zip(probs, wins)) / n,
-            log_loss=-fsum(log(p if won else 1 - p) for p, won in zip(clipped, wins)) / n,
-            reliability=bins,
-        )
+    if not n:
+        return scores
+    errors = [pred - final for pred, final in pairs]
+    correct = fsum(.5 if pred == 0 else (pred > 0) == (final > 0) for pred, final in pairs)
+    scores.update(mae=fsum(map(abs, errors)) / n, rmse=sqrt(fsum(err * err for err in errors) / n),
+                  winner_accuracy=correct / n)
+    if fit is not None:
+        scores.update(_probability_metrics(pairs, fit["scale"]))
     return scores
+
+
+def _probability_metrics(pairs, scale):
+    n = len(pairs)
+    # Use the same capped logistic probability and log-loss floor as fit_scale.
+    probs = [_sigmoid(pred / scale) for pred, _ in pairs]
+    wins = [final > 0 for _, final in pairs]
+    bins, _ = calibration(probs, wins)
+    clipped = [min(max(p, PROBABILITY_FLOOR), 1 - PROBABILITY_FLOOR) for p in probs]
+    return dict(
+        probability_n=n,
+        brier=fsum((p - won) ** 2 for p, won in zip(probs, wins)) / n,
+        log_loss=-fsum(log(p if won else 1 - p) for p, won in zip(clipped, wins)) / n,
+        reliability=bins,
+    )
 
 
 def _report(groups, summarize):
@@ -162,29 +169,31 @@ def _brier_rank(scores):
     return result
 
 
-def _ordinal_cohort(groups, names, excluded, fitted, models):
-    model_groups = _common(groups, "model_margins", models) if models else groups
-    common = _common(model_groups, "rank_gaps", names)
+def _ordinal_cohort(groups, eligible, names, excluded, fitted, models):
+    common = _common(eligible, "rank_gaps", names)
     matched = {season: len(rows) for season, rows in common.items()}
     below_floor = [season for season, count in matched.items()
-                   if count < 100 or count * 2 < len(groups[season])]
+                   if count < max(100, (len(groups[season]) + 1) // 2)]
     missing_fit = [name for name in names if name not in fitted["ordinal"]]
     fits = fitted["calibration"]["ordinals"]
-    scores = model_scores = ranks = leaderboard = None
-    if names and not below_floor and not missing_fit:
-        scores = _score_predictors(common, "ordinal_margins", names, fits)
-        model_scores = _score_predictors(common, "model_margins", models, fitted["calibration"]["models"])
-        ranks = _brier_rank(scores["pooled"])
-        combined = {f"ordinal:{name}": row for name, row in scores["pooled"].items()}
-        combined.update({f"model:{name}": row for name, row in model_scores["pooled"].items()})
-        leaderboard = _brier_rank(combined)
-    return {
+    result = {
         "systems": names, "excluded": excluded, "matched": matched,
         "seasons_below_floor": below_floor, "systems_without_margin_fit": missing_fit,
         "systems_without_calibration": [name for name in names if name not in fits],
-        "scores": scores, "model_scores": model_scores, "brier_rank": ranks,
-        "combined_brier_rank": leaderboard,
+        "scores": None, "model_scores": None, "brier_rank": None, "combined_brier_rank": None,
     }
+    if names and not any((below_floor, missing_fit)):
+        result.update(_ordinal_scores(common, names, models, fitted["calibration"]))
+    return result
+
+
+def _ordinal_scores(common, names, models, fits):
+    scores = _score_predictors(common, "ordinal_margins", names, fits["ordinals"])
+    model_scores = _score_predictors(common, "model_margins", models, fits["models"])
+    combined = {f"ordinal:{name}": row for name, row in scores["pooled"].items()}
+    combined.update({f"model:{name}": row for name, row in model_scores["pooled"].items()})
+    return dict(scores=scores, model_scores=model_scores, brier_rank=_brier_rank(scores["pooled"]),
+                combined_brier_rank=_brier_rank(combined))
 
 
 def _ats(rows, name):
@@ -202,6 +211,34 @@ def _ats(rows, name):
             "wilson_95": interval, "break_even": BREAK_EVEN, "vs_break_even": comparison}
 
 
+def _group_rows(rows, seasons, models, systems, ordinal):
+    groups = {season: [] for season in seasons}
+    for row in _rows(rows, groups):
+        close = row.get("closing_margin")
+        if close is not None and not isfinite(close):
+            raise ValueError("closing_margin must be finite")
+        gaps = _prediction_values(row, "rank_gaps")
+        margins = _prediction_values(row, "model_margins")
+        models.update(margins)
+        systems.update(gaps)
+        groups[row["season"]].append({
+            "final_margin": row["final_margin"],
+            "model_margins": margins,
+            "rank_gaps": gaps,
+            "ordinal_margins": _ordinal_predictions(gaps, ordinal),
+            "close": {} if close is None else {"line": close},
+        })
+
+    return groups, sorted(models), sorted(systems)
+
+
+def _coverage_exclusions(ordinal_coverage):
+    return {
+        name: "coverage_below_90_percent" for name, counts in ordinal_coverage.items()
+        if any(count["rate"] is None or count["rate"] < .9 for count in counts.values())
+    }
+
+
 def score_seasons(rows, fitted, *, seasons=HOLDOUT_SEASONS, systems=(), models=()):
     """Score frozen fits and emit pooled and per-season aggregates only.
 
@@ -216,43 +253,21 @@ def score_seasons(rows, fitted, *, seasons=HOLDOUT_SEASONS, systems=(), models=(
     seasons = sorted(set(seasons))
     if not seasons or any(type(season) is not int or season <= TRAIN_THROUGH for season in seasons):
         raise ValueError("declare holdout seasons after 2021")
-    groups = {season: [] for season in seasons}
-    for row in _rows(rows, groups):
-        close = row.get("closing_margin")
-        if close is not None and not isfinite(close):
-            raise ValueError("closing_margin must be finite")
-        gaps = _prediction_values(row, "rank_gaps")
-        groups[row["season"]].append({
-            "final_margin": row["final_margin"],
-            "model_margins": _prediction_values(row, "model_margins"),
-            "rank_gaps": gaps,
-            "ordinal_margins": _ordinal_predictions(gaps, fitted["ordinal"]),
-            "close": {} if close is None else {"line": close},
-        })
-
-    names = set(models)
-    codes = set(systems)
-    for group in groups.values():
-        for row in group:
-            names.update(row["model_margins"])
-            codes.update(row["rank_gaps"])
-    names, codes = sorted(names), sorted(codes)
+    groups, names, codes = _group_rows(rows, seasons, set(models), set(systems), fitted["ordinal"])
     ordinal_coverage = _coverage(groups, "rank_gaps", codes)
-    excluded = {
-        name: "coverage_below_90_percent" for name, counts in ordinal_coverage.items()
-        if any(count["rate"] is None or count["rate"] < .9 for count in counts.values())
-    }
+    excluded = _coverage_exclusions(ordinal_coverage)
     secondary = [name for name in codes if name not in excluded]
     model_groups = _common(groups, "model_margins", names)
     market_groups = _common(model_groups, "close", ["line"])
+    ordinal_groups = model_groups if names else groups
     model_fits = fitted["calibration"]["models"]
     return {
         "eligible": {season: len(group) for season, group in groups.items()},
         "coverage": {"models": _coverage(groups, "model_margins", names), "ordinals": ordinal_coverage},
         "models": _score_predictors(model_groups, "model_margins", names, model_fits),
         "ordinals": {
-            "all": _ordinal_cohort(groups, codes, {}, fitted, names),
-            "secondary": _ordinal_cohort(groups, secondary, excluded, fitted, names),
+            "all": _ordinal_cohort(groups, ordinal_groups, codes, {}, fitted, names),
+            "secondary": _ordinal_cohort(groups, ordinal_groups, secondary, excluded, fitted, names),
         },
         "market": {
             "coverage": _coverage(groups, "close", ["line"])["line"],
