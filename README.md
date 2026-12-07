@@ -73,7 +73,7 @@ Margin errors are in points. MAE is mean absolute error. Each paired comparison 
 | Synthetic forecast receipt replay | 1 scored fixture pair and 1 withheld case | Absolute error was 2.0 for the incumbent and 0.29376 for rolling. Sparse history withheld the second decision. [Replay decisions](NEXT_EVENT_DECISIONS.md) |
 | Capped retrospective | 795 matched holdouts across 24 UTC scoring days | Rolling MAE was 11.089769 and incumbent MAE was 11.409598. [Audit aggregate](frozen_retrospective_audit.json) |
 | Manual pilot | 3 settled games | Candidate MAE was 10.8752 and baseline MAE was 8.8752. The candidate had higher error on two games, including Baylor–Memphis, where its adjustment added 3 points of error. [Outcome card](showcase/basketball-outcome.html) |
-| Paired prospective checkpoint | 89 frozen locks, 0 settled pairs | Online forecast accuracy and paired MAE are unavailable at this checkpoint. [Checkpoint findings](FINDINGS.md) |
+| Paired prospective checkpoint | 89 frozen locks, 1 settled pair | Florida 87–47 Vermont. Absolute margin error was 25.93 points for the incumbent and 23.66 for rolling. [Scoreboard and sources](showcase/scouting-story.html#checkpoint) |
 | Real closing-line evaluation | 0 eligible matched games | Real market MAE, against-the-spread results, and market calibration are unavailable. The archive has no verified closing-spread match. [Market source audit](docs/market-data.md) |
 
 ## Development
@@ -92,7 +92,7 @@ The [CI workflow](.github/workflows/ci.yml) defines the validation checks, and t
 
 - The 2022–2025 evaluation uses game days as an availability proxy. The separate 795-game archive is capped.
 - The frozen men’s ordinal comparisons did not produce a rank. The full intersection was empty, and three of the 14 high-coverage systems lacked a training fit. The competition supplies no women’s ordinal benchmark. [Coverage](docs/season-results.md)
-- The manual pilot has three settled games. The paired prospective checkpoint has no settled pairs, and the synthetic checks exercise code behavior on generated inputs.
+- The manual pilot has three settled games. The paired prospective checkpoint has one settled pair, and the synthetic checks exercise code behavior on generated inputs.
 - A receipt digest verifies the recorded content. Timing still depends on the local clock and source evidence. Scheduled tip can be the only available tip time.
 
 ## Roadmap

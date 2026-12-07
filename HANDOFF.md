@@ -1,11 +1,11 @@
 # Maintainer handoff
 
-Verified December 7, 2026. [Main CI](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/workflows/ci.yml) covers the tracked inputs. [GitHub Pages](https://paapa-kusi.github.io/cbb-pregame-forecast/) serves the archived and fixture showcase from the [last deployment](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/runs/47906621821). It has no current-slate forecast or running scoreboard.
+Verified December 7, 2026. [Main CI](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/workflows/ci.yml) covers the tracked inputs. [GitHub Pages](https://paapa-kusi.github.io/cbb-pregame-forecast/) serves the archived and fixture showcase from the [last deployment](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/runs/47906621821). The scoreboard is a dated snapshot. Updates require reviewed final evidence.
 
 | Path | Current contract |
 | --- | --- |
 | [Showcase](showcase/) and [briefing](briefing.py) | Static offline pages, cutoff replay and dated source evidence. Run `python3 -B app.py compare` from a fresh clone to verify the bundled fixture. |
-| [Forecast CLI](app.py) and [paired ledger](prospective_receipt.py) | Local pre-tip lock, readback, official settlement and correction handling. The future cohort approval and official artifact registry are empty. The last verified checkpoint was 89 locks and zero settled pairs. |
+| [Forecast CLI](app.py) and [paired ledger](prospective_receipt.py) | Local pre-tip lock, readback, official settlement and correction handling. The future cohort approval and official artifact registry are empty. Verified readback on December 7 showed 89 locks, one scored pair, and 88 pending. |
 | [Retrospective CLI](ncaa_backtest.py) and [protocol](docs/engineering/season-backtest-plan.md) | Reads the official local Kaggle archive. The shared CLI produced [2022–2025 results](docs/season-results.md) for 22,463 men’s and 21,560 women’s games. |
 
 ## Open work
