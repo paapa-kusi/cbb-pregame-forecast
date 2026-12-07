@@ -1,10 +1,19 @@
 from array import array
 from dataclasses import replace
+import csv
 import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
 
-from ncaa_archive import Archive, BoxScore, Game, RankIndex, RankPair
+from ncaa_archive import Archive, BoxScore, Game, RankIndex, RankPair, load_archive
 from ncaa_backtest import HOLDOUT_SEASONS, model_game, primary_games, rank_gap, retrospective
+from ncaa_walkforward import predict
+from test_ncaa_archive import RESULT_COLUMNS, result
 
 
 class BacktestBridgeTests(unittest.TestCase):
@@ -63,3 +72,87 @@ class BacktestBridgeTests(unittest.TestCase):
         extended = retrospective(Archive({}, games, RankIndex(index)))
         self.assertEqual(extended["ordinals"], report["ordinals"])
         self.assertEqual(extended["ordinal_archive_inventory"], ["fixture", "future_only"])
+
+
+class LeagueBacktestTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        with (self.root / "MMasseyOrdinals.csv").open("w", encoding="utf-8") as stream:
+            stream.write("Season,RankingDayNum,SystemName,TeamID,OrdinalRank\n")
+
+    def write_league(self, league, home_margin, changed=None):
+        games = []
+        for year in (2016, 2017, *HOLDOUT_SEASONS, 2026):
+            for day in range(1, 7):
+                for visitor in ((1002, 1003) if day == 2 else (1002,)):
+                    row = result(year, day, 1001, visitor, "H")
+                    row[3] = row[5] + (home_margin if (year, day, visitor) != changed else 70)
+                    games.append(row)
+        files = (
+            ("Teams", ("TeamID", "TeamName"), tuple((i, "Fixture") for i in (1001, 1002, 1003))),
+            ("RegularSeasonDetailedResults", RESULT_COLUMNS, games),
+            ("NCAATourneyDetailedResults", RESULT_COLUMNS, ()),
+        )
+        for stem, header, rows in files:
+            with (self.root / f"{league}{stem}.csv").open("w", newline="", encoding="utf-8") as stream:
+                writer = csv.writer(stream)
+                writer.writerow(header)
+                writer.writerows(rows)
+
+    def run_report(self, league):
+        forecasts = {}
+
+        def record(games, parameters):
+            output = predict(games, parameters)
+            forecasts.update(output)
+            return output
+
+        with patch("ncaa_backtest.predict", side_effect=record):
+            report = retrospective(load_archive(self.root, league=league))
+        return report, forecasts
+
+    def test_league_models_fit_separately_and_respect_the_same_cutoffs(self):
+        for league, home_margin in (("M", 4), ("W", 13)):
+            with self.subTest(league=league):
+                self.write_league(league, home_margin)
+                initial, earlier = self.run_report(league)
+                self.assertAlmostEqual(initial["frozen_parameters"]["site_edge"], home_margin)
+                self.assertEqual(initial["eligible"], dict.fromkeys(HOLDOUT_SEASONS, 7))
+                self.assertEqual({row["n"] for row in initial["models"]["pooled"].values()}, {28})
+
+                for changed in ((2022, 2, 1002), (2022, 5, 1002)):
+                    self.write_league(league, home_margin, changed)
+                    altered, later = self.run_report(league)
+                    self.assertEqual(altered["frozen_parameters"], initial["frozen_parameters"])
+                    cutoff = changed[:2]
+                    self.assertEqual({key: value for key, value in earlier.items() if key[:2] <= cutoff},
+                                     {key: value for key, value in later.items() if key[:2] <= cutoff})
+                    self.assertNotEqual(earlier, later)
+
+    def test_cli_preserves_default_mens_output_and_hashes_womens_members_only(self):
+        self.write_league("M", 4)
+        self.write_league("W", 13)
+        cli = Path(__file__).resolve().parents[1] / "ncaa_backtest.py"
+
+        def run(source, *args):
+            return subprocess.check_output([sys.executable, "-B", str(cli), str(source), *args])
+
+        self.assertEqual(run(self.root), run(self.root, "--league", "M"))
+        output = json.loads(run(self.root, "--league", "W"))
+        self.assertEqual(output["league"], "W")
+        self.assertEqual(output["ordinal_status"], "not_in_competition_archive")
+        self.assertEqual(output["ordinal_archive_inventory"], [])
+        self.assertIsNone(output["ordinals"]["all"]["combined_brier_rank"])
+        self.assertEqual(set(output["source"]["sha256"]),
+                         {"WTeams.csv", "WRegularSeasonDetailedResults.csv", "WNCAATourneyDetailedResults.csv"})
+
+        zipped = self.root / "fixture.zip"
+        with ZipFile(zipped, "w") as archive:
+            for member in self.root.glob("W*.csv"):
+                archive.write(member, member.name)
+        zip_report = json.loads(run(zipped, "--league", "W"))
+        self.assertEqual(set(zip_report.pop("source")["sha256"]), {"zip"})
+        output.pop("source")
+        self.assertEqual(zip_report, output)

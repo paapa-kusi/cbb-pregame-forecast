@@ -1,6 +1,7 @@
-"""Read locally supplied March Machine Learning Mania men's archive CSVs.
+"""Read locally supplied March Machine Learning Mania archive CSVs.
 
-Pass the extracted CSV directory to load_archive(). Archive.games is sorted
+Pass a ZIP or extracted CSV directory to load_archive() and choose league M or W.
+Archive.games is sorted
 by season, day and unordered team IDs. Game attributes and box scores are
 oriented to A/B, with margin in A-minus-B points and A's location H, A or N.
 Box scores and margins describe completed games. Consumers must use only
@@ -145,6 +146,21 @@ class Archive:
     teams: dict[int, str]
     games: tuple[Game, ...]
     ranks: RankIndex
+    league: str = "M"
+
+
+LEAGUES = ("M", "W")
+_RESULT_STEMS = (("RegularSeasonDetailedResults", "regular"),
+                 ("NCAATourneyDetailedResults", "tournament"))
+_RANK_STEM = "MMasseyOrdinals"
+
+
+def input_files(league: str) -> tuple[str, ...]:
+    if league not in LEAGUES:
+        raise ValueError("league must be M or W")
+    stems = ("Teams", *(stem for stem, _ in _RESULT_STEMS))
+    results = tuple(f"{league}{stem}.csv" for stem in stems)
+    return (*results, f"{_RANK_STEM}.csv") if league == "M" else results
 
 
 _BOX_COLUMNS = "FGM FGA FGM3 FGA3 FTM FTA OR DR Ast TO Stl Blk PF".split()
@@ -210,9 +226,9 @@ def _team_id(row, column, teams) -> int:
     return team_id
 
 
-def _load_teams(root: Path) -> dict[int, str]:
+def _load_teams(root: Path | ZipFile, league: str) -> dict[int, str]:
     teams = {}
-    for row in _rows(root, "MTeams", ("TeamID", "TeamName")):
+    for row in _rows(root, f"{league}Teams", ("TeamID", "TeamName")):
         team_id = _int(row, "TeamID", 1)
         name = row["TeamName"].strip()
         if not name or teams.setdefault(team_id, name) != name:
@@ -220,13 +236,10 @@ def _load_teams(root: Path) -> dict[int, str]:
     return teams
 
 
-def _load_games(root: Path, teams: dict[int, str]) -> tuple[Game, ...]:
+def _load_games(root: Path | ZipFile, teams: dict[int, str], league: str) -> tuple[Game, ...]:
     games = {}
-    for name, phase in (
-        ("MRegularSeasonDetailedResults", "regular"),
-        ("MNCAATourneyDetailedResults", "tournament"),
-    ):
-        for row in _rows(root, name, _RESULT_COLUMNS):
+    for stem, phase in _RESULT_STEMS:
+        for row in _rows(root, league + stem, _RESULT_COLUMNS):
             season = _int(row, "Season", 1)
             day = _int(row, "DayNum")
             winner = _team_id(row, "WTeamID", teams)
@@ -255,9 +268,9 @@ def _load_games(root: Path, teams: dict[int, str]) -> tuple[Game, ...]:
     return tuple(games[key] for key in sorted(games))
 
 
-def _load_ranks(root: Path, teams: dict[int, str]) -> RankIndex:
+def _load_ranks(root: Path | ZipFile, teams: dict[int, str]) -> RankIndex:
     by_series = {}
-    for row in _rows(root, "MMasseyOrdinals", _RANK_COLUMNS):
+    for row in _rows(root, _RANK_STEM, _RANK_COLUMNS):
         season = _int(row, "Season", 1)
         team = _team_id(row, "TeamID", teams)
         system = row["SystemName"].strip()
@@ -280,9 +293,13 @@ def _load_ranks(root: Path, teams: dict[int, str]) -> RankIndex:
     return RankIndex(series)
 
 
-def load_archive(directory: str | Path) -> Archive:
-    """Load official result and ranking CSV members from a directory or ZIP."""
+def load_archive(directory: str | Path, *, league: str = "M") -> Archive:
+    """Load league results; the official archive includes ranks only for men."""
+    if league not in LEAGUES:
+        raise ValueError("league must be M or W")
     path = Path(directory)
     with (ZipFile(path) if path.is_file() else nullcontext(path)) as root:
-        teams = _load_teams(root)
-        return Archive(teams, _load_games(root, teams), _load_ranks(root, teams))
+        teams = _load_teams(root, league)
+        games = _load_games(root, teams, league)
+        ranks = _load_ranks(root, teams) if league == "M" else RankIndex({})
+        return Archive(teams, games, ranks, league)

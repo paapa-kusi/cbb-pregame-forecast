@@ -8,14 +8,12 @@ import json
 from pathlib import Path
 from zipfile import BadZipFile
 
-from ncaa_archive import BoxScore, Game as ArchiveGame, RankPair, load_archive
+from ncaa_archive import LEAGUES, BoxScore, Game as ArchiveGame, RankPair, input_files, load_archive
 from ncaa_scorecard import HOLDOUT_SEASONS, fit_scorecard, score_seasons
 from ncaa_walkforward import Game, fit, predict
 
 _LOCATION = {"H": 1, "N": 0, "A": -1}
 CALIBRATION_START = 2017
-INPUT_FILES = ("MTeams.csv", "MRegularSeasonDetailedResults.csv",
-               "MNCAATourneyDetailedResults.csv", "MMasseyOrdinals.csv")
 
 
 def _possessions(box: BoxScore) -> float | None:
@@ -92,6 +90,8 @@ def retrospective(archive):
         calibration_games_by_season=dict(Counter(game.season for _, game in calibration)),
         closing_benchmark_source=None,
     )
+    if archive.league == "W":
+        report.update(league="W", ordinal_status="not_in_competition_archive")
     return report
 
 
@@ -106,17 +106,18 @@ def _file_digest(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path, help="local official ZIP or extracted CSV directory")
+    parser.add_argument("--league", choices=LEAGUES, default="M", help="M for men (default), W for women")
     args = parser.parse_args()
     try:
         source = args.archive
-        files = [source / name for name in INPUT_FILES] if source.is_dir() else [source]
-        manifest = [_file_digest(path) for path in files]
-        report = retrospective(load_archive(source))
-        if manifest != [_file_digest(path) for path in files]:
+        files = ({name: source / name for name in input_files(args.league)}
+                 if source.is_dir() else {"zip": source})
+        manifest = {name: _file_digest(path) for name, path in files.items()}
+        report = retrospective(load_archive(source, league=args.league))
+        if any(_file_digest(path) != manifest[name] for name, path in files.items()):
             raise ValueError("archive changed during evaluation")
         report["source"] = {"competition": "march-machine-learning-mania-2026",
-                            "sha256": dict(zip(INPUT_FILES if source.is_dir() else ("zip",),
-                                               manifest, strict=True))}
+                            "sha256": manifest}
         print(json.dumps(report, sort_keys=True, allow_nan=False))
     except (OSError, BadZipFile, ValueError):
         parser.exit(1, "Retrospective evaluation stopped. Check the local official archive and its coverage.\n")
