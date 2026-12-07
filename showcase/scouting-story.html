@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="scouting-story.css">
   <script src="scouting-story-data.js" defer></script>
   <script src="scouting-story.js" defer></script>
+  <script src="season-results-data.js" defer></script>
+  <script src="season-results.js" defer></script>
 </head>
 <body>
   <header class="masthead">
@@ -15,6 +17,7 @@
       <span class="wordmark">Pregame Ledger</span>
       <nav aria-label="Story sections">
         <a href="#matchup">Matchup</a>
+        <a href="#season-results">Season results</a>
         <a href="#checkpoint">Forecast checkpoint</a>
         <a href="#replay">Synthetic replay</a>
         <a href="#pilot">Manual pilot</a>
@@ -61,10 +64,36 @@
       </div>
     </section>
 
+    <section id="season-results" class="section" aria-labelledby="season-results-title">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">Retrospective · Seasons ending 2022–2025</p>
+          <h2 id="season-results-title">Season results</h2>
+        </div>
+        <p>Models in each league are compared on the same games. Lower margin error and Brier score are better.</p>
+      </div>
+      <label for="season-league">League</label>
+      <select id="season-league">
+        <option value="M">Men’s</option>
+        <option value="W">Women’s</option>
+      </select>
+      <p id="season-results-status" role="status">Season results are unavailable.</p>
+      <div id="season-results-body" hidden>
+        <table class="season-metrics">
+          <caption id="season-results-caption"></caption>
+          <thead><tr><th scope="col">Model</th><th scope="col">Games</th><th scope="col">MAE</th><th scope="col">RMSE</th><th scope="col">Brier</th></tr></thead>
+          <tbody id="season-results-rows"></tbody>
+        </table>
+        <ul class="source-links">
+          <li><a href="https://github.com/paapa-kusi/cbb-pregame-forecast/blob/main/docs/season-results.md">Coverage, confidence intervals, and calibration</a></li>
+        </ul>
+      </div>
+    </section>
+
     <section id="checkpoint" class="section" aria-labelledby="checkpoint-title">
       <div class="section-header">
         <div>
-          <p class="eyebrow">Archived prospective ledger</p>
+          <p class="eyebrow">Men’s archived prospective ledger</p>
           <h2 id="checkpoint-title">Forecast checkpoint</h2>
         </div>
         <p>December 6, 2026 at <time datetime="2026-12-06T07:57:50Z">07:57:50 UTC</time>. The ledger recorded 89 paired locks across 527 declared games.</p>
