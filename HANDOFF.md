@@ -14,4 +14,4 @@ Baseline `a1a9639`, verified December 7, 2026. [Main CI](https://github.com/paap
 2. Verify a permitted forecast-day schedule, pre-tip evidence, and an official final source. Connect the approved inputs to a public scoreboard with source timestamps, coverage, and uncertainty. Keep market fields unavailable when their source is missing. [Source audit](docs/market-data.md)
 3. Reduce complexity and remove duplicate code with exact output parity. Preserve the locked evidence, the fixture label, and the archive and prospective separation. [Baseline and gates](docs/engineering/production-acceptance.md)
 
-[Design](DESIGN.md) · [Measured findings](FINDINGS.md) · [Archived engineering evidence](docs/archive/PERFORMANCE_AND_EVIDENCE.md)
+[Design](DESIGN.md) · [Competitive comparison](docs/competitive.md) · [Measured findings](FINDINGS.md) · [Archived engineering evidence](docs/archive/PERFORMANCE_AND_EVIDENCE.md)
