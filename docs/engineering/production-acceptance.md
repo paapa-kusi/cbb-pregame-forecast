@@ -10,7 +10,7 @@ Baseline public commit `a1a9639`, measured December 7, 2026. The live site serve
 | Physical test lines | 3,096 | 3,914 |
 | Radon product blocks above 10 | 43 | 43 |
 
-Product includes root Python modules and showcase sources and builders. Tests, benchmarks, CI scripts and Markdown are outside the product count. Radon 6.0.1 covers root and showcase Python. Highest measured blocks include `cohort.declare` (44), `results_pass_audit.pilot` (38), `field.load_capture` (37), and `app.main` (34). See the [engineering brief](upgrade-brief.md) for the original counting convention and measured synthetic latency.
+Product includes root Python modules and showcase sources and builders. Tests, fixtures, generated showcase data, benchmarks, CI scripts and Markdown are outside the product count. Radon 6.0.1 covers root and showcase Python. Highest measured blocks include `cohort.declare` (44), `results_pass_audit.pilot` (38), `field.load_capture` (37), and `app.main` (34). See the [engineering brief](upgrade-brief.md) for the original counting convention and measured synthetic latency.
 
 ## Decisions and comparisons
 
