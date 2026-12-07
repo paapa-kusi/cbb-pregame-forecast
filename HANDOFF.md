@@ -1,6 +1,6 @@
 # Maintainer handoff
 
-Verified December 7, 2026. [Main CI](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/workflows/ci.yml) covers the tracked inputs. [GitHub Pages](https://paapa-kusi.github.io/cbb-pregame-forecast/) serves the archived and fixture showcase from the [last deployment](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/runs/47906621821). The scoreboard is a dated snapshot. Updates require reviewed final evidence.
+Verified December 7, 2026. [Main CI](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/workflows/ci.yml) covers the tracked inputs. [GitHub Pages](https://paapa-kusi.github.io/cbb-pregame-forecast/) serves the archived and fixture showcase. See the [Pages deployment history](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/workflows/pages.yml). The scoreboard is a dated snapshot. Updates require reviewed final evidence.
 
 | Path | Current contract |
 | --- | --- |
