@@ -128,3 +128,20 @@ class ArchiveTests(unittest.TestCase):
         loaded = load_archive(bundle)
         self.assertEqual(len(loaded.games), 2)
         self.assertEqual(loaded.ranks.pair_before(loaded.games[0], "SYS").day_num, 6)
+
+    def test_womens_results_use_the_same_parser_without_mens_rankings(self):
+        for suffix in ("Teams", "RegularSeasonDetailedResults", "NCAATourneyDetailedResults"):
+            (self.root / f"W{suffix}.csv").write_bytes((self.root / f"M{suffix}.csv").read_bytes())
+        men = load_archive(self.root)
+        (self.root / "MMasseyOrdinals.csv").write_text("must not be opened", encoding="utf-8")
+        women = load_archive(self.root, league="W")
+        self.assertEqual(women.league, "W")
+        self.assertEqual(women.games, men.games)
+        self.assertEqual(women.teams, men.teams)
+        self.assertEqual(women.ranks.systems, ())
+        self.assertEqual(women.ranks.systems_in((2025,)), ())
+        self.assertIsNone(women.ranks.pair_before(women.games[0], "SYS"))
+
+    def test_rejects_unknown_league_before_opening_csv_files(self):
+        with self.assertRaisesRegex(ValueError, "league must be M or W"):
+            load_archive(self.root, league="../W")
