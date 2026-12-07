@@ -165,3 +165,46 @@ class LeagueBacktestTests(unittest.TestCase):
         self.assertEqual(set(zip_report.pop("source")["sha256"]), {"zip"})
         output.pop("source")
         self.assertEqual(zip_report, output)
+
+
+class OrdinalPanelTests(unittest.TestCase):
+    def test_panel_admission_uses_counts_in_each_season(self):
+        from types import SimpleNamespace
+        from ncaa_archive import RankCoverage
+        from ncaa_backtest import _panel_coverage
+
+        games = [SimpleNamespace(season=year) for year in range(2013, 2026)]
+
+        def coverage(rows):
+            year = rows[0].season
+            counts = {"future": 0, "POM": 90, "SAG": 89 if year == 2013 else 100,
+                      "MOR": 89 if year == 2025 else 100}
+            return {code: RankCoverage(100, n, 100 - n) for code, n in counts.items()}
+
+        ranks = SimpleNamespace(systems_in=lambda years: ("MOR", "POM", "SAG"), coverage=coverage)
+        counts, admitted = _panel_coverage(games, ranks)
+        self.assertTrue(all("future" not in year for year in counts.values()))
+        self.assertEqual(admitted, ["POM"])
+        with self.assertRaises(ValueError):
+            _panel_coverage(games[1:], ranks)
+
+    def test_panel_scores_only_whole_intersection_and_reports_paired_gap(self):
+        from ncaa_backtest import _panel_rows, _score_panel
+
+        def game(year, day, gaps):
+            return dict(season=year, day_num=day, game_key=(year, day), final_margin=6, rank_gaps=gaps)
+
+        years = (2017, *HOLDOUT_SEASONS)
+        rows = [game(year, day, {"A": 1, "B": 2}) for year in years for day in range(100)]
+        rows.append(game(2022, 101, {"A": 1}))
+        elo = {row["game_key"]: 3 for row in rows}
+        slopes = {"A": {"slope": 4}, "B": {"slope": 4}}
+        projected = list(_panel_rows(rows, elo, slopes))
+        self.assertEqual(len(projected), 500)
+        holdout = [row for row in projected if row["season"] in HOLDOUT_SEASONS]
+        coverage = {year: {"A": {"total": 110}} for year in HOLDOUT_SEASONS}
+        report = _score_panel({"coverage": coverage}, projected[:100], holdout)
+        self.assertEqual(report["models"]["pooled"]["composite"]["mae"], 0)
+        self.assertEqual(report["paired_mae"]["composite"], {"n": 400, "mae_minus_elo": -3, "ci_95": (-3, -3)})
+        self.assertEqual(_score_panel({"coverage": coverage}, projected[:100], holdout[1:])["withheld"],
+                         "insufficient_common_games")
