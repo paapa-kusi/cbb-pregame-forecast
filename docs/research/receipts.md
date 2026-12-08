@@ -6,7 +6,7 @@ Round opened December 8, 2026. Public baseline `85fd23d`. All runs use the [pinn
 | --- | --- | --- | --- |
 | Women’s Elo advantage on a common matchup mix | Claude · Claude Opus 5.5, high effort | `thread:delegated-task:command%3Amcp%3A84032628-ac1c-4f18-a9e1-98aa713323e3%3Adelegate-task%3Ae5b9696e-2f84-467d-9a68-716adb44bf21` | Pending different-provider review |
 | Phase-conditional conformal intervals | Gemini via Antigravity · Gemini 4 Neon, high thought | `thread:delegated-task:command%3Amcp%3A84032628-ac1c-4f18-a9e1-98aa713323e3%3Adelegate-task%3A48f4fdae-c06e-423f-bd0d-37891eb49715` | Pending different-provider review |
-| Preseason conference prior | Codex · GPT-6.2 Astra, high effort | `thread:delegated-task:command%3Amcp%3A84032628-ac1c-4f18-a9e1-98aa713323e3%3Adelegate-task%3A32021c24-d263-45b4-87a3-b6849f66e209` | Pending different-provider review |
+| Preseason conference prior | Codex · GPT-6.2 Astra, high effort | `thread:delegated-task:command%3Amcp%3A84032628-ac1c-4f18-a9e1-98aa713323e3%3Adelegate-task%3A32021c24-d263-45b4-87a3-b6849f66e209` | Claude Sonnet 5.5 · `thread:delegated-task:command%3Amcp%3A84032628-ac1c-4f18-a9e1-98aa713323e3%3Adelegate-task%3Ac70d37d3-ac53-4843-baeb-b3e372cbec23` · review underway |
 
 The shared holdout is seasons ending 2022–2025. The registered controls are in the [season report](../season-results.md), [ordinal panel](../ordinal-panel.md), and [ablation report](../model-ablations.md). Research reports will record their own pre-run protocol, exact command and source digest, real aggregate results, and review verdict.
 
