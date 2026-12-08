@@ -9,3 +9,5 @@ Round opened December 8, 2026. Public baseline `85fd23d`. All runs use the [pinn
 | Preseason conference prior | Codex · GPT-6.2 Astra, high effort | `thread:delegated-task:command%3Amcp%3A84032628-ac1c-4f18-a9e1-98aa713323e3%3Adelegate-task%3A32021c24-d263-45b4-87a3-b6849f66e209` | Pending different-provider review |
 
 The shared holdout is seasons ending 2022–2025. The registered controls are in the [season report](../season-results.md), [ordinal panel](../ordinal-panel.md), and [ablation report](../model-ablations.md). Research reports will record their own pre-run protocol, exact command and source digest, real aggregate results, and review verdict.
+
+Approved competition ZIP SHA-256: `f22cfbdebc4be247fe7182c9d7e831aed85e60f304d77a25afb7bebc53aa7fb3`. Only aggregate results may leave the private input directory.
