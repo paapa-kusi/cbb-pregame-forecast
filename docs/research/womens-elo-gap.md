@@ -1,5 +1,74 @@
 # Is the women’s Elo edge a matchup-mix effect?
 
+**Answer: neither explanation wins on its own.** On the frozen 2022–2025 holdouts, Elo beats adjusted efficiency by 0.599 more MAE points in women’s games than in men’s. Both the matchup-mix (composition) term and the within-type term are clearly positive. The registered decision rule is **inconclusive**, though. In the primary analysis, composition explains **57%** of the gap, with a 95% interval of **46–66%** that crosses one half. Across the three preregistered sensitivities, the share ranges from 34% to 68%, depending on how finely the extreme tail is binned and which model defines a mismatch. What is clear is *where* the gap sits. Almost all of it comes from heavy pregame mismatches, which make up 31% of women’s holdout games and 11% of men’s. This is a descriptive association, not a causal finding.
+
+The design, code and tests below were committed in `3a624fa` before any holdout outcome was read. The registration text at the end is unchanged. Results were computed once, with no retuning.
+
+## Results
+
+Run on the approved local archive (SHA-256 `f22cfbdebc4be247fe7182c9d7e831aed85e60f304d77a25afb7bebc53aa7fb3`) on local CPU. Python 3.13.5 took 197.93 s of wall time for both leagues and all four analyses. Output is aggregate JSON only.
+
+**Reproduction gate: passed.** The replay matched the published holdout games and MAEs to three decimals:
+
+| League | Games | Elo MAE | Efficiency MAE | Mean advantage (Elo better) |
+| --- | ---: | ---: | ---: | ---: |
+| Men | 22,463 | 9.346 | 9.624 | 0.278 |
+| Women | 21,560 | 9.995 | 10.871 | 0.876 |
+| **Women − men** | | | | **0.599** |
+
+**Decomposition.** All values are MAE points. Brackets show 95% percentile intervals from 2,000 paired season-week draws, using 90 blocks. No draw had an empty support type or a nonpositive gap.
+
+| Analysis | Types on support | Off-support games (M / W) | Gap | Composition | Within-type | Composition share |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Primary:** Elo gap sextiles × venue | 18 / 18 | 0 / 0 | 0.599 [0.405, 0.816] | 0.342 [0.205, 0.501] | 0.257 [0.170, 0.348] | **0.571 [0.461, 0.664]** |
+| Sextiles, venue pooled | 6 / 6 | 0 / 0 | 0.599 [0.405, 0.816] | 0.345 [0.191, 0.523] | 0.254 [0.174, 0.338] | 0.576 [0.440, 0.685] |
+| Model-neutral strength × venue | 18 / 18 | 0 / 0 | 0.599 [0.405, 0.816] | 0.205 [0.122, 0.307] | 0.393 [0.265, 0.530] | 0.343 [0.273, 0.419] |
+| Elo gap deciles × venue | 29 / 30 | 64 / 313 | 0.586 [0.391, 0.805] | 0.399 [0.232, 0.592] | 0.188 [0.113, 0.267] | 0.680 [0.544, 0.797] |
+
+The training-only sextile cut points for the absolute Elo rating gap were 1.84, 3.85, 6.15, 9.04 and 13.31 points. The model-neutral cuts were 1.58, 3.28, 5.26, 7.71 and 11.33. One decile cell, the top decile on a neutral court, failed the 100-game floor in at least one league.
+
+**Registered verdict: inconclusive, not robust.** The primary interval includes 0.5, and the sensitivity point estimates fall on both sides of it. The composition-explains-most hypothesis is **not falsified** under the registered rule, because the upper bound is not below 0.5. It is not supported either. Season point estimates of the primary share were stable at 0.561, 0.568, 0.547 and 0.592 for 2022–2025, so the instability comes from the stratifier rather than any single season.
+
+**Where the gap sits.** These per-bin rows come from the primary sextiles with venue pooled. They are descriptive point estimates without intervals.
+
+| Elo rating-gap bin (points) | Men’s games | Women’s games | Men’s share | Women’s share | Men’s advantage | Women’s advantage |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| < 1.84 | 4,054 | 2,505 | 0.180 | 0.116 | 0.041 | 0.072 |
+| 1.84–3.85 | 4,179 | 2,690 | 0.186 | 0.125 | 0.116 | 0.103 |
+| 3.85–6.15 | 4,114 | 2,716 | 0.183 | 0.126 | 0.113 | 0.097 |
+| 6.15–9.04 | 4,041 | 3,169 | 0.180 | 0.147 | 0.203 | 0.148 |
+| 9.04–13.31 | 3,545 | 3,776 | 0.158 | 0.175 | 0.347 | 0.394 |
+| ≥ 13.31 | 2,530 | 6,704 | 0.113 | **0.311** | 1.216 | **2.419** |
+
+In the five lower bins, the per-type advantages are similar across leagues, within about 0.06 points. The top bin carries about 0.75 of women’s 0.876-point mean advantage and about 0.14 of men’s 0.278. Within that bin, women’s Elo advantage is about twice the men’s. This explains why the split is unstable. The top bin is open-ended, and women’s games inside it are more extreme. Finer deciles reassign part of the within-type term to composition. Defining mismatch by the mean of Elo and efficiency rating gaps reassigns it the other way. The interval question is therefore not “mix or within” over the whole season. It is how the two models behave in the tail of heavy pregame mismatches, and that tail is much heavier for women.
+
+## What this does not show
+
+- It does not show *why* Elo does better in lopsided games. Candidate mechanisms include efficiency’s per-season reset, its multiplicative pace scaling and blowout behavior. None was tested.
+- Every stratifier here is a model output. The primary stratifier uses Elo’s own rating gap, and the model-neutral one includes efficiency’s. Conditioning on a forecast’s magnitude can favor or penalize that forecast. Their disagreement is the main limitation, and the registered sensitivity exposed it.
+- The 2022–2025 seasons had already been used in the published ladder and ablations, so this is not an unseen-data test. Week-block intervals keep forecasts fixed. They ignore dependence across weeks and parameter-selection uncertainty.
+- Archive day numbers stand in for information timing, as in the parent backtest.
+
+## Next layer, parked
+
+1. Stratify by a mismatch measure that neither compared model produces, such as prior-season final ratings frozen at season start, and repeat the registered split.
+2. Within the ≥13.3-point tail only, split by season week. This would test whether efficiency’s early-season reset explains women’s larger tail advantage.
+3. Confirm on 2026 games once they are outside the archive-assembly season.
+
+## Reproduce
+
+```sh
+git show 3a624fa:docs/research/womens-elo-gap.md   # registration as committed before outcomes
+python3.13 -B -m unittest tests.test_womens_elo_gap -v
+python3.13 -B benchmarks/womens_elo_gap.py private-data/kaggle/march-machine-learning-mania-2026.zip > /tmp/womens-elo-gap.json
+```
+
+The checked-in aggregate output is [womens-elo-gap.json](womens-elo-gap.json).
+
+---
+
+## Registration record (verbatim from `3a624fa`)
+
 Status: **design registered, not yet run.** This section was committed before any 2022–2025 outcome was read by this analysis. Results follow in a later commit and must not change this section.
 
 ## The one idea
