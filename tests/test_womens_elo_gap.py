@@ -1,9 +1,8 @@
-from dataclasses import replace
 import unittest
 
 from benchmarks.womens_elo_gap import (
     Record, analyze, common_support, cut_points, decompose, league_records,
-    mismatch_type, season_week_draws, venue_class, verdict,
+    mean_strength, mismatch_type, season_week_draws, venue_class, verdict,
 )
 from ncaa_scorecard import HOLDOUT_SEASONS
 from ncaa_walkforward import Game, Parameters
@@ -47,6 +46,11 @@ class DecompositionTests(unittest.TestCase):
         self.assertEqual(venue_class(9.0, 0), "neutral")
         self.assertEqual(mismatch_type(record(2022, 1, -12.0, -1), (5.0, 10.0)), (2, "favorite_home"))
         self.assertEqual(mismatch_type(record(2022, 1, 5.0, 0), (5.0, 10.0)), (1, "neutral"))
+
+    def test_mean_strength_does_not_cancel_opposing_favorites(self):
+        game = Record(2022, 1, 1, 12.0, -8.0, 5.0, 6.0)
+        self.assertEqual(mean_strength(game), 10.0)
+        self.assertEqual(mismatch_type(game, (5.0, 9.0), strength=mean_strength), (2, "favorite_home"))
 
     def test_support_uses_both_leagues_counts_only(self):
         self.assertEqual(common_support({"a": 100, "b": 500, "c": 99}, {"a": 100, "b": 50, "c": 900}), ("a",))

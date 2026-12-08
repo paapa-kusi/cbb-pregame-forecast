@@ -76,7 +76,7 @@ def elo_strength(record):
 
 
 def mean_strength(record):
-    return abs(record.elo_gap + record.eff_gap) / 2
+    return (abs(record.elo_gap) + abs(record.eff_gap)) / 2
 
 
 def cut_points(values, quantiles):
