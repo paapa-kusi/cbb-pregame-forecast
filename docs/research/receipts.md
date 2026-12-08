@@ -4,7 +4,7 @@ Round opened December 8, 2026. Public baseline `85fd23d`. All runs use the [pinn
 
 | Idea | Research provider and model | Thread ID | Defense |
 | --- | --- | --- | --- |
-| Women’s Elo advantage on a common matchup mix | Claude · Claude Opus 5.5, high effort | `thread:delegated-task:command%3Amcp%3A84032628-ac1c-4f18-a9e1-98aa713323e3%3Adelegate-task%3Ae5b9696e-2f84-467d-9a68-716adb44bf21` | Pending different-provider review |
+| Women’s Elo advantage on a common matchup mix | Claude · Claude Opus 5.5, high effort | `thread:delegated-task:command%3Amcp%3A84032628-ac1c-4f18-a9e1-98aa713323e3%3Adelegate-task%3Ae5b9696e-2f84-467d-9a68-716adb44bf21` | Codex GPT-6.2 Astra · `thread:delegated-task:command%3Amcp%3A84032628-ac1c-4f18-a9e1-98aa713323e3%3Adelegate-task%3A84055164-5f5d-40cd-919d-c028627576fe` · review underway |
 | Phase-conditional conformal intervals | Gemini via Antigravity · Gemini 4 Neon, high thought | `thread:delegated-task:command%3Amcp%3A84032628-ac1c-4f18-a9e1-98aa713323e3%3Adelegate-task%3A48f4fdae-c06e-423f-bd0d-37891eb49715` | Pending different-provider review |
 | Preseason conference prior | Codex · GPT-6.2 Astra, high effort | `thread:delegated-task:command%3Amcp%3A84032628-ac1c-4f18-a9e1-98aa713323e3%3Adelegate-task%3A32021c24-d263-45b4-87a3-b6849f66e209` | Claude Sonnet 5.5 · `thread:delegated-task:command%3Amcp%3A84032628-ac1c-4f18-a9e1-98aa713323e3%3Adelegate-task%3Ac70d37d3-ac53-4843-baeb-b3e372cbec23` · confirmed. Exact real rerun, independent forecast and interval reconstruction. Disclosures recorded in the report. |
 
