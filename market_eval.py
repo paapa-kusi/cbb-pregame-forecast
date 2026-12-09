@@ -817,8 +817,8 @@ def main(argv=None):
         with open(argv[0], encoding="utf-8") as f:
             doc = json.load(f)
         out = json.dumps(evaluate(doc), indent=2, sort_keys=True)
-    except (OSError, ValueError, RecursionError) as e:  # ValidationError and JSON errors are ValueErrors
-        print(f"error: {e}", file=sys.stderr)
+    except (OSError, ValueError, RecursionError):
+        print("error: invalid or unavailable market input", file=sys.stderr)
         return 2
     print(out)
     return 0

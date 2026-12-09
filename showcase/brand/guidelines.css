@@ -75,6 +75,11 @@ a { color: inherit; text-decoration-color: var(--court-accent); text-decoration-
 /* Colour */
 .swatches { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0 0 40px; padding: 0; list-style: none; }
 .swatch { display: grid; gap: 4px; align-content: start; }
+.swatch--ink { --sw: var(--court-ink); --on: var(--court-paper); }
+.swatch--paper { --sw: var(--court-paper); --on: var(--court-ink); }
+.swatch--accent { --sw: var(--court-accent); --on: var(--court-ink); }
+.swatch--wood { --sw: var(--court-wood); --on: var(--court-ink); }
+.swatch--line { --sw: var(--court-line); --on: var(--court-paper); }
 .swatch__chip { display: flex; align-items: end; aspect-ratio: 3 / 4; padding: 14px; margin-bottom: 10px; background: var(--sw); color: var(--on); border-radius: var(--court-radius); font: 900 clamp(1.4rem, 2.6vw, 2.25rem)/.9 var(--court-display); text-transform: uppercase; }
 .swatch__chip--edge { box-shadow: inset 0 0 0 1px var(--court-line-paper); }
 .swatch code { font-weight: 700; }
@@ -166,7 +171,7 @@ a { color: inherit; text-decoration-color: var(--court-accent); text-decoration-
   .swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .swatch:first-child { grid-column: 1 / -1; }
   .swatch:first-child .swatch__chip { aspect-ratio: 3 / 1.2; }
-  .type-grid, .court-grid, .desk, .rules, .chips { grid-template-columns: 1fr; }
+  .type-grid, .court-grid, .desk, .rules, .chips { grid-template-columns: minmax(0, 1fr); }
   .hero__specs { grid-template-columns: 1fr; }
   .hero__specs div { padding: 10px 0; border-bottom: 1px solid var(--court-line); }
 }
@@ -179,6 +184,7 @@ a { color: inherit; text-decoration-color: var(--court-accent); text-decoration-
   .sec__num { grid-row: auto; margin-bottom: 8px; font-size: 3rem; }
   .sec__lede { grid-column: 1; }
   .hero__court { width: 70vw; right: -33vw; top: -12%; opacity: .17; }
+  .specimen__giant { white-space: normal; font-size: clamp(3rem, 15vw, 4.2rem); }
   .scale code { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }

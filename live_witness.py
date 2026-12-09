@@ -1,17 +1,29 @@
 """Fetch the public GitHub-server timestamp for one scheduled ledger checkpoint."""
 import argparse
+from http.client import HTTPException, HTTPSConnection
 import json
 import re
 import sys
-from urllib.request import urlopen
 
-ACTIONS = "https://api.github.com/repos/paapa-kusi/cbb-pregame-forecast/actions"
+_HOST = "api.github.com"
+_ACTIONS_PATH = "/repos/paapa-kusi/cbb-pregame-forecast/actions"
+_MAX_BODY_BYTES = 1024 * 1024
 WORKFLOW = ".github/workflows/live-ledger.yml"
 
 
 def fetch(path):
-    with urlopen(f"{ACTIONS}/{path}", timeout=15) as response:
-        return json.load(response)
+    connection = HTTPSConnection(_HOST, timeout=15)
+    try:
+        connection.request("GET", f"{_ACTIONS_PATH}/{path}", headers={"User-Agent": "pregame-ledger"})
+        with connection.getresponse() as response:
+            if response.status != 200:
+                raise ValueError("unexpected GitHub Actions API status")
+            body = response.read(_MAX_BODY_BYTES + 1)
+    finally:
+        connection.close()
+    if len(body) > _MAX_BODY_BYTES:
+        raise ValueError("GitHub Actions API response exceeded size limit")
+    return json.loads(body)
 
 
 def verify_run(run, reviewed_sha):
@@ -46,8 +58,8 @@ def main():
         parser.error("a positive run ID and full reviewed revision SHA are required")
     try:
         print(json.dumps(witness(args.run_id, args.reviewed_sha), sort_keys=True))
-    except (OSError, ValueError, TypeError, KeyError) as error:
-        print(f"Publication witness unavailable ({type(error).__name__})", file=sys.stderr)
+    except (OSError, HTTPException, ValueError, TypeError, KeyError, AttributeError, RecursionError):
+        print("Publication witness unavailable", file=sys.stderr)
         return 1
     return 0
 

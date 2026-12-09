@@ -8,6 +8,7 @@ const showcase = fileURLToPath(new URL("../../showcase/", import.meta.url));
 const output = fileURLToPath(new URL("../../build/ci-browser/", import.meta.url));
 const pages = (await readdir(showcase)).filter((name) => name.endsWith(".html")).sort();
 if (!pages.includes("index.html")) throw new Error("Missing showcase/index.html");
+pages.push("brand/index.html");
 
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({
@@ -16,9 +17,11 @@ const browser = await chromium.launch({
 const report = [];
 try {
   for (const name of pages) {
-    const states = name === "basketball-outcome.html" ? ["default"] : ["default", "no-data"];
+    const states = ["index.html", "scouting-story.html"].includes(name) ? ["default", "no-data"] : ["default"];
     if (name === "scouting-story.html") states.push("women");
-    for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]]) {
+    const viewports = [[390, 844], [768, 1024], [1440, 900]];
+    if (name === "brand/index.html") viewports.unshift([320, 844]);
+    for (const [width, height] of viewports) {
       for (const state of states) {
         const context = await browser.newContext({
           offline: true,
@@ -32,10 +35,16 @@ try {
           const failedRequests = [];
           const network = [];
           const page = await context.newPage();
-          page.on("pageerror", (error) => errors.push(error.message));
-          const onFailure = (request) => failedRequests.push(request.url());
+          await page.addInitScript(() => {
+            window.pregamePolicyViolations = [];
+            document.addEventListener("securitypolicyviolation", (event) => {
+              window.pregamePolicyViolations.push(event.violatedDirective);
+            });
+          });
+          page.on("pageerror", () => errors.push("Browser script error"));
+          const onFailure = () => failedRequests.push("Page request failed");
           const onRequest = (request) => {
-            if (/^https?:/i.test(request.url())) network.push(request.url());
+            if (/^https?:/i.test(request.url())) network.push("External request");
           };
           page.on("requestfailed", onFailure);
           page.on("request", onRequest);
@@ -57,14 +66,18 @@ try {
               : page.getByRole("table", { name: label + " Division I · matched games" });
             await target.waitFor({ state: "visible", timeout: 3000 });
           }
-          const overflow = await page.evaluate(() =>
-            document.documentElement.scrollWidth - document.documentElement.clientWidth
-          );
-          await page.screenshot({ path: join(output, `${name}-${state}-${width}.png`), fullPage: true });
+          const overflow = await page.evaluate(async () => {
+            await document.fonts.ready;
+            return document.documentElement.scrollWidth - document.documentElement.clientWidth;
+          });
+          const file = name.replaceAll("/", "_");
+          await page.screenshot({ path: join(output, `${file}-${state}-${width}.png`), fullPage: true });
+          const policyViolations = await page.evaluate(() => window.pregamePolicyViolations);
+          errors.push(...policyViolations.map((directive) => "CSP blocked " + directive));
           // axe can attempt to read local CSS via XHR. Count page asset failures only.
           page.off("requestfailed", onFailure);
           page.off("request", onRequest);
-          await page.addScriptTag({ content: axe.source });
+          await page.evaluate(axe.source);
           const { violations } = await page.evaluate(() => window.axe.run());
           report.push({
             page: name,

@@ -94,8 +94,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 else:
                     cutoff = cohort.stamp(args.before) if args.before else None
                     report = cohort.report(ledger, clock=(lambda: cutoff) if cutoff else None)
-        except (OSError, ValueError, KeyError, TypeError, AttributeError, sqlite3.Error) as error:
-            parser.error(str(error))
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError, sqlite3.Error):
+            parser.error("invalid or unavailable cohort input")
     elif args.command in {"archive", "capture", "observed", "historical", "issue", "settle", "paired"}:
         try:
             if args.command == "archive":
@@ -115,23 +115,23 @@ def main(argv: Sequence[str] | None = None) -> int:
                         report = settle(ledger, args.game)
                     else:
                         report = paired(ledger)
-        except (OSError, ValueError, TypeError, sqlite3.Error) as error:
-            parser.error(str(error))
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError, sqlite3.Error):
+            parser.error("invalid or unavailable evidence or ledger")
     elif args.command == "compare":
         report = compare()
     elif args.command in {"field", "backtest"}:
         engine = field_report if args.command == "field" else backtest
         try:
             report = engine(load_capture(args.capture))
-        except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
-            field_commands[args.command].error(f"invalid source capture: {error}")
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            field_commands[args.command].error("invalid source capture")
     else:
         try:
             cutoff = parse_utc(args.before)
-            if cutoff > parse_utc(TIPOFF_TEXT):
-                raise ValueError("cutoff must be at or before scheduled tipoff")
-        except ValueError as error:
-            brief.error(str(error))
+        except ValueError:
+            brief.error("cutoff must be a UTC timestamp")
+        if cutoff > parse_utc(TIPOFF_TEXT):
+            brief.error("cutoff must be at or before scheduled tipoff")
         with fixture_store() as store:
             report = {
                 "fixture": "synthetic",
