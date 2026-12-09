@@ -19,7 +19,9 @@ try {
   for (const name of pages) {
     const states = ["index.html", "scouting-story.html"].includes(name) ? ["default", "no-data"] : ["default"];
     if (name === "scouting-story.html") states.push("women");
-    for (const [width, height] of [[390, 844], [768, 1024], [1440, 900]]) {
+    const viewports = [[390, 844], [768, 1024], [1440, 900]];
+    if (name === "brand/index.html") viewports.unshift([320, 844]);
+    for (const [width, height] of viewports) {
       for (const state of states) {
         const context = await browser.newContext({
           offline: true,
@@ -64,9 +66,10 @@ try {
               : page.getByRole("table", { name: label + " Division I · matched games" });
             await target.waitFor({ state: "visible", timeout: 3000 });
           }
-          const overflow = await page.evaluate(() =>
-            document.documentElement.scrollWidth - document.documentElement.clientWidth
-          );
+          const overflow = await page.evaluate(async () => {
+            await document.fonts.ready;
+            return document.documentElement.scrollWidth - document.documentElement.clientWidth;
+          });
           const file = name.replaceAll("/", "_");
           await page.screenshot({ path: join(output, `${file}-${state}-${width}.png`), fullPage: true });
           const policyViolations = await page.evaluate(() => window.pregamePolicyViolations);

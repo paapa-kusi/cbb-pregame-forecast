@@ -171,7 +171,7 @@ a { color: inherit; text-decoration-color: var(--court-accent); text-decoration-
   .swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .swatch:first-child { grid-column: 1 / -1; }
   .swatch:first-child .swatch__chip { aspect-ratio: 3 / 1.2; }
-  .type-grid, .court-grid, .desk, .rules, .chips { grid-template-columns: 1fr; }
+  .type-grid, .court-grid, .desk, .rules, .chips { grid-template-columns: minmax(0, 1fr); }
   .hero__specs { grid-template-columns: 1fr; }
   .hero__specs div { padding: 10px 0; border-bottom: 1px solid var(--court-line); }
 }
@@ -184,6 +184,7 @@ a { color: inherit; text-decoration-color: var(--court-accent); text-decoration-
   .sec__num { grid-row: auto; margin-bottom: 8px; font-size: 3rem; }
   .sec__lede { grid-column: 1; }
   .hero__court { width: 70vw; right: -33vw; top: -12%; opacity: .17; }
+  .specimen__giant { white-space: normal; font-size: clamp(3rem, 15vw, 4.2rem); }
   .scale code { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
