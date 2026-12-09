@@ -1,0 +1,157 @@
+name: Nightly live ledger
+
+on:
+  schedule:
+    - cron: "17 14 * * *"
+
+permissions: {}
+
+concurrency:
+  group: live-ledger-data
+  cancel-in-progress: false
+
+jobs:
+  checkpoint:
+    if: github.event_name == 'schedule' && github.run_attempt == '1' && github.ref == 'refs/heads/main' && vars.LIVE_LEDGER_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      commit: ${{ steps.publish.outputs.commit }}
+    permissions:
+      contents: write
+    env:
+      LEDGER: docs/evidence/live/ledger.jsonl
+      DATA_REF: refs/heads/live-ledger-data
+      ZERO_OID: '0000000000000000000000000000000000000000'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check provisioning
+        id: provisioning
+        env:
+          HAS_PROVIDER_KEY: ${{ secrets.DUNKAPI_API_KEY != '' }}
+        run: |
+          if [[ "$HAS_PROVIDER_KEY" != true ]]; then
+            echo "DUNKAPI_API_KEY is required when the nightly ledger is enabled" >&2
+            exit 1
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        if: steps.provisioning.outputs.ready == 'true'
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Read the data branch
+        id: base
+        if: steps.provisioning.outputs.ready == 'true'
+        run: |
+          parent=$(git rev-parse HEAD)
+          expected=$ZERO_OID
+          if advertised=$(git ls-remote --exit-code --heads origin "$DATA_REF"); then
+            read -r expected advertised_ref <<< "$advertised"
+            test "$advertised_ref" = "$DATA_REF"
+            git fetch --no-tags --depth=1 origin "$DATA_REF"
+            parent=$(git rev-parse FETCH_HEAD)
+            test "$parent" = "$expected"
+          elif [[ $? != 2 ]]; then
+            exit 1
+          fi
+
+          scratch=$(mktemp -d "$RUNNER_TEMP/live-ledger.XXXXXX")
+          mkdir -p "$(dirname "$LEDGER")"
+          : > "$scratch/prior"
+          entry=$(git ls-tree "$parent" -- "$LEDGER")
+          if [[ -n "$entry" ]]; then
+            [[ "$entry" == '100644 blob '* ]]
+            git show "$parent:$LEDGER" > "$scratch/prior"
+            cp "$scratch/prior" "$LEDGER"
+          else
+            rm -f "$LEDGER"
+          fi
+          {
+            echo "parent=$parent"
+            echo "expected=$expected"
+            echo "scratch=$scratch"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Run the bounded nightly producer
+        if: steps.provisioning.outputs.ready == 'true'
+        env:
+          DUNKAPI_API_KEY: ${{ secrets.DUNKAPI_API_KEY }}
+        run: python3 -B live_nightly.py --ledger "$LEDGER" --run-id "$GITHUB_RUN_ID"
+
+      - name: Publish the append-only checkpoint
+        id: publish
+        if: steps.provisioning.outputs.ready == 'true'
+        env:
+          PARENT: ${{ steps.base.outputs.parent }}
+          EXPECTED: ${{ steps.base.outputs.expected }}
+          SCRATCH: ${{ steps.base.outputs.scratch }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B - <<'PY'
+          import os
+          from pathlib import Path
+
+          prior = (Path(os.environ["SCRATCH"]) / "prior").read_bytes()
+          ledger = Path(os.environ["LEDGER"])
+          if ledger.is_symlink() or (ledger.exists() and not ledger.is_file()):
+              raise SystemExit("ledger must be a regular file")
+          candidate = ledger.read_bytes() if ledger.exists() else b""
+          if not candidate.startswith(prior):
+              raise SystemExit("ledger checkpoint rewrote prior bytes")
+          if candidate != prior and (not candidate.endswith(b"\n") or
+                                     (prior and not prior.endswith(b"\n"))):
+              raise SystemExit("ledger checkpoint must append complete lines")
+          PY
+          [[ -f "$LEDGER" ]] || exit 0
+          if cmp -s "$SCRATCH/prior" "$LEDGER"; then
+            exit 0
+          fi
+
+          # Start the commit tree at the data tip and stage only the ledger.
+          export GIT_INDEX_FILE="$SCRATCH/index"
+          git read-tree "$PARENT"
+          blob=$(git hash-object -w --no-filters "$LEDGER")
+          git update-index --add --cacheinfo "100644,$blob,$LEDGER"
+          tree=$(git write-tree)
+          checkpoint=$(git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit-tree "$tree" -p "$PARENT" \
+            -m "Live ledger checkpoint (run $GITHUB_RUN_ID, attempt $GITHUB_RUN_ATTEMPT)")
+
+          # Require the exact advertised tip (zero for creation). Git also
+          # checks that tip on the server if it changes after advertisement.
+          mkdir -p "$SCRATCH/hooks"
+          cat > "$SCRATCH/hooks/pre-push" <<'HOOK'
+          #!/bin/sh
+          IFS=' ' read -r local_ref local_oid remote_ref remote_oid || exit 1
+          if [ "$remote_ref" != "$DATA_REF" ] || [ "$remote_oid" != "$EXPECTED" ]; then
+            echo "Data branch changed since preparation" >&2
+            exit 1
+          fi
+          if IFS= read -r extra; then
+            exit 1
+          fi
+          HOOK
+          chmod +x "$SCRATCH/hooks/pre-push"
+
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w 0)
+          printf "::add-mask::%s\n" "$auth"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          git -c core.hooksPath="$SCRATCH/hooks" push origin "$checkpoint:$DATA_REF"
+          printf "commit=%s\n" "$checkpoint" >> "$GITHUB_OUTPUT"
+
+  witness:
+    name: Live ledger publication ${{ needs.checkpoint.outputs.commit }}
+    needs: checkpoint
+    if: needs.checkpoint.outputs.commit != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "Checkpoint pushed in the preceding job."
