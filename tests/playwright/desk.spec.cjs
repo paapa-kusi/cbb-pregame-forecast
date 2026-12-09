@@ -1,0 +1,157 @@
+const { test, expect } = require('@playwright/test');
+const { pathToFileURL } = require('node:url');
+const path = require('node:path');
+const url = pathToFileURL(path.resolve(process.env.DESK_ROOT || 'showcase', 'scouting-story.html')).href;
+
+test('same archived matchup through the forecast and baseline', async ({page}) => {
+  await page.goto(url);
+  await expect(page.getByRole('heading', {name:'Scouting desk', exact:true})).toBeVisible();
+  await page.getByRole('link', {name:'Locked forecast',exact:true}).click();
+  await expect(page.locator('#detail article:visible')).toContainText('+16.344716');
+  await page.getByRole('link', {name:'Baseline',exact:true}).click();
+  await page.getByText('Exact locked margins and time').click();
+  await expect(page.locator('#detail article:visible')).toContainText('+14.074464');
+  await expect(page.locator('#detail article:visible')).toContainText('87–47');
+});
+
+test('frozen original and candidate viewport captures', async ({page}, info) => {
+  const {width,height} = page.viewportSize();
+  await page.route('https://**/*', route => route.abort());
+  const name = 'scouting-story-' + width + 'x' + height + '.png';
+  const { execFileSync } = require('node:child_process');
+  const { mkdirSync } = require('node:fs');
+  const before = info.outputPath('original');
+  mkdirSync(before, {recursive:true});
+  const archive = execFileSync('git', ['archive', 'debdf0b', 'showcase']);
+  execFileSync('tar', ['-x', '-C', before], {input:archive});
+  await page.goto(pathToFileURL(path.join(before,'showcase/scouting-story.html')).href);
+  await expect(page).toHaveScreenshot(['baseline',name], {maxDiffPixels:0, threshold:0});
+  await page.goto(url);
+  await expect(page).toHaveScreenshot(['verification',name], {maxDiffPixels:0, threshold:0});
+});
+
+test('search, missing receipt, history and women’s evidence', async ({page}) => {
+  await page.goto(url);
+  const query = page.getByLabel('Search matchups');
+  await query.fill('McNeese');
+  await page.locator('.game:visible').click();
+  await page.getByRole('link', {name:'Baseline',exact:true}).click();
+  await expect(page.locator('#detail article:visible')).toContainText('69–67');
+  await expect(page.locator('#detail article:visible')).toContainText('Archive only · verified lock unavailable');
+  await page.reload();
+  await expect(page.locator('#game-title')).toHaveText('McNeese vs. Clemson');
+  await page.goBack();
+  await expect(page.locator('#mcneese-brief')).toBeVisible();
+  await query.fill('absent');
+  await expect(page.locator('#empty')).toHaveText('No matching games.');
+  await page.getByRole('button',{name:'Reset filters'}).click();
+  await page.getByLabel('Archive league').selectOption('W');
+  await expect(page.locator('#empty')).toContainText('No women’s game receipts');
+  await page.getByRole('link',{name:'Evidence',exact:true}).click();
+  await expect(page.locator('#season-results-caption')).toContainText('Women’s');
+  await expect(page.locator('[data-report=W]')).toContainText('10.061');
+  await expect(page.locator('#checkpoint')).toContainText('No scored pairs');
+});
+
+test('keyboard-only navigation, accessibility and layout', async ({page}) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(url);
+  async function tabTo(target) {
+    for (let i=0; i<25; i++) {
+      await page.keyboard.press('Tab');
+      if (await target.evaluate(el=>el === document.activeElement)) {
+        expect(await target.evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
+        return;
+      }
+    }
+    throw Error('Unable to tab to control');
+  }
+  await tabTo(page.locator('[data-game=vermont]'));
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#game-title')).toBeFocused();
+  await expect(page.locator('#game-title')).toBeInViewport();
+  await tabTo(page.locator('[data-view=lock]'));
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#vermont-lock')).toContainText('+16.3');
+  await tabTo(page.locator('[data-view=baseline]'));
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#vermont-baseline')).toContainText('Florida won 87–47');
+  await page.goto(url);
+  await tabTo(page.locator('[data-game=mcneese]'));
+  await page.keyboard.press('Enter');
+  await tabTo(page.locator('[data-view=lock]'));
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#mcneese-unavailable')).toBeVisible();
+  await page.addScriptTag({content:require('axe-core').source});
+  const issues = await page.evaluate(async () => (await axe.run()).violations
+    .filter(v=>['serious','critical'].includes(v.impact)).map(v=>[v.id,v.nodes.map(n=>n.target)]));
+  expect(issues).toEqual([]);
+  expect(errors).toEqual([]);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBe(0);
+  expect(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollBehavior)).toBe('auto');
+  expect(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
+});
+
+test('brief during script load and recovery after missing data', async ({page}) => {
+  await page.route('**/season-results-data.js', route=>route.abort());
+  await page.route('**/scouting-story-data.js', route=>route.abort());
+  let resume;
+  const gate = new Promise(resolve => {resume = resolve;});
+  await page.route('**/scouting-story.js', async route => {await gate; await route.continue();});
+  const loaded = page.goto(url);
+  try {
+    await expect(page.locator('#vermont-brief')).toContainText('1,418');
+    await expect(page.locator('#season-results-status')).toHaveText('Loading season summary…');
+  }
+  finally { resume(); }
+  await loaded;
+  await page.getByRole('link',{name:'Evidence',exact:true}).click();
+  await expect(page.locator('#fixture-status')).toContainText('Reload the page to retry');
+  await expect(page.locator('#season-results-status')).toContainText('unavailable');
+  await expect(page.locator('#season-results-body')).toBeHidden();
+  await expect(page.locator('#report-link')).toBeVisible();
+  await page.locator('#report-link').click();
+  await expect(page.locator('[data-report=M]')).toContainText('9.240');
+  await page.unrouteAll();
+  await page.reload();
+  await expect(page.locator('#season-results-body')).toBeVisible();
+  await expect(page.locator('#fixture-details')).toBeVisible();
+});
+
+test('schedule-only direct link loads without a forecast', async ({page}) => {
+  await page.goto(url + '#lemoyne-lock');
+  await expect(page.locator('#detail article:visible')).toContainText('Schedule evidence only');
+  await expect(page.locator('#season-results-body')).toBeVisible();
+  await page.locator('[data-game=vermont]').click();
+  await expect(page.locator('#vermont-brief')).toBeVisible();
+});
+
+test('filtered row followed by Back restores the visible default brief and focus', async ({page}) => {
+  await page.goto(url);
+  await page.getByLabel('Search matchups').fill('McNeese');
+  await page.locator('.game:visible').click();
+  await page.goBack();
+  await expect(page.locator('#vermont-brief')).toBeVisible({timeout:1000});
+  await expect(page.locator('#game-title')).toBeFocused();
+  await expect(page.locator('#game-title')).toBeInViewport();
+  await expect(page.locator('.game[aria-current=true]')).toBeVisible();
+  await page.goForward();
+  await expect(page.locator('#mcneese-brief')).toBeVisible();
+  await expect(page.locator('#game-title')).toBeFocused();
+  await expect(page.locator('#game-title')).toBeInViewport();
+});
+
+test('ISO game date, team and league filter the archive', async ({page}) => {
+  await page.goto(url);
+  const query = page.getByLabel('Search matchups');
+  for (const term of ['2025-03-20', 'Clemson']) {
+    await query.fill(term);
+    await expect(page.locator('.game:visible')).toHaveCount(1);
+    await expect(page.locator('.game:visible')).toContainText('McNeese');
+  }
+  await page.getByLabel('Archive league').selectOption('W');
+  await expect(page.locator('.game:visible')).toHaveCount(0);
+  await page.getByRole('button',{name:'Reset filters'}).click();
+  await expect(query).toBeFocused();
+});

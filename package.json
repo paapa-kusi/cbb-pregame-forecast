@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "axe-core": "4.11.1"
+  },
+  "name": "pregame-ledger-desk",
+  "scripts": {
+    "test:desk": "playwright test -c tests/playwright/playwright.config.cjs"
+  }
+}

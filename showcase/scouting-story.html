@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>McNeese vs. Clemson | Pregame Ledger</title>
+  <title>Scouting desk | Pregame Ledger</title>
   <link rel="stylesheet" href="scouting-story.css">
   <script src="scouting-story-data.js" defer></script>
   <script src="scouting-story.js" defer></script>
@@ -15,55 +15,150 @@
   <header class="masthead">
     <div class="wrap masthead-inner">
       <span class="wordmark">Pregame Ledger</span>
-      <nav aria-label="Story sections">
-        <a href="#matchup">Matchup</a>
-        <a href="#season-results">Season results</a>
-        <a href="#checkpoint">Forecast checkpoint</a>
-        <a href="#replay">Synthetic replay</a>
-        <a href="#pilot">Manual pilot</a>
-      </nav>
+      <nav aria-label="Story sections"><a href="#matchup">Desk</a><a href="#season-results" id="evidence-link">Evidence</a></nav>
     </div>
   </header>
   <main class="wrap">
-    <section id="matchup" aria-labelledby="matchup-title">
-      <div class="hero">
-        <div>
-          <p class="eyebrow">March 20, 2025 <span aria-hidden="true">/</span> NCAA tournament first round</p>
-          <h1 id="matchup-title">McNeese <span>vs.</span> Clemson</h1>
-          <p class="venue">Amica Mutual Pavilion · Providence, Rhode Island</p>
-        </div>
-        <div class="hero-stakes">
-          <p class="eyebrow">Midwest Region</p>
-          <p>No. 12 McNeese was chasing its first NCAA tournament win. No. 5 Clemson had already set a school record with 27 wins. The winner advanced to the second round.</p>
-        </div>
+    <section id="matchup">
+      <div class="desk-title">
+        <p class="eyebrow">College basketball / Division I</p>
+        <h1>Scouting desk</h1>
       </div>
-
-      <div class="archive-grid">
-        <div class="pregame">
-          <h2>Before tipoff</h2>
-          <dl class="records">
-            <div><dt>McNeese</dt><dd>27–6</dd></div>
-            <div><dt>Clemson</dt><dd>27–6</dd></div>
-          </dl>
-          <ul class="source-links">
-            <li><a href="https://clemsontigers.com/news/2025/03/17/gamedayguide-2425-ncaa-r1">Clemson Athletics guide · March 17, 2025</a></li>
-            <li><a href="https://mcneesesports.com/news/2025/3/19/mens-basketball-mcneese-ready-for-business-against-clemson-in-ncaa-1st-round.aspx">McNeese Athletics preview · March 19, 2025</a></li>
-          </ul>
-        </div>
-        <div class="final-score">
-          <p class="eyebrow">Official final</p>
-          <h2>McNeese won <span>69–67</span></h2>
-          <a href="https://mcneesesports.com/sports/mens-basketball/stats/2024-25/clemson-university/boxscore/13117">McNeese Athletics box score · March 20, 2025</a>
-        </div>
+      <div class="workspace">
+        <aside aria-label="Archived matchups">
+          <h2>Matchup archive</h2>
+          <p class="as-of">Data as of <time datetime="2026-12-07T20:40:44Z">Dec 7, 2026 · 20:40 UTC</time><br>Archived scoreboard update</p>
+          <label for="slate">Archive league</label>
+          <select id="slate">
+            <option value="M">Men’s</option>
+            <option value="W">Women’s</option>
+          </select>
+          <label for="query">Search matchups</label>
+          <input id="query" type="search" placeholder="Team or date">
+          <div class="games">
+            <a class="game" data-date="2026-12-06" data-game="vermont" href="#vermont-brief" aria-current="true">
+            <small>Dec 6, 2026 · Men’s</small>
+            <strong>Vermont at Florida</strong>
+            <small class="row-tip">Scheduled 17:00 UTC · Florida home court</small>
+            <span>■ Final &nbsp; ◆ Forecast locked</span>
+            <b class="chosen">Selected</b></a>
+            <a class="game" data-date="2025-03-20" data-game="mcneese" href="#mcneese-brief">
+            <small>Mar 20, 2025 · Men’s</small>
+            <strong>McNeese vs. Clemson</strong>
+            <small class="row-tip">Scheduled 19:15 UTC · Providence, RI</small>
+            <span>■ Final &nbsp; ⊘ Archive only · verified lock unavailable</span>
+            <b class="chosen">Selected</b></a>
+            <a class="game" data-date="2026-12-13" data-game="lemoyne" href="#lemoyne-brief">
+            <small>Dec 13, 2026 · Men’s</small>
+            <strong>Le Moyne at Fairfield</strong>
+            <small class="row-tip">Scheduled 22:00 UTC · Fairfield home game</small>
+            <span>◷ Upcoming in Dec 3, 2026 schedule capture</span>
+            <b class="chosen">Selected</b></a>
+          </div>
+          <p id="empty" role="status"></p>
+          <button id="reset" hidden>Reset filters</button>
+        </aside>
+        <section id="detail" aria-labelledby="game-title">
+          <div class="detail-head">
+            <p id="dateline" class="eyebrow">Men’s archive / December 6, 2026</p>
+            <h2 id="game-title" tabindex="-1">Vermont at Florida</h2>
+            <p id="state">■ Final &nbsp; ◆ Forecast locked</p>
+          </div>
+          <nav aria-label="Matchup views">
+            <a data-view="brief" aria-current="page" href="#vermont-brief">Brief</a>
+            <a data-view="lock" href="#vermont-lock">Locked forecast</a>
+            <a data-view="baseline" href="#vermont-baseline">Baseline</a>
+          </nav>
+          <article id="vermont-brief">
+            <h3>Pregame brief</h3>
+            <p>Vermont at Florida · Florida home court<br>Scheduled tip December 6 at 17:00 UTC. Both forecasts used the same 1,418 eligible prior finals.</p>
+            <p class="receipt-time">Capture observed Dec 3 at <time datetime="2026-12-03T08:55:43Z">08:55:43 UTC</time> · Forecast locked Dec 6 at <time datetime="2026-12-06T07:57:50Z">07:57:50 UTC</time></p>
+            <a href="https://github.com/paapa-kusi/cbb-pregame-forecast/blob/a1a963989147f7f18e81650a604bf4ed04b7b3d9/docs/archive/PERFORMANCE_AND_EVIDENCE.md#one-safe-derived-receipt">Archived capture and lock receipt ↗</a>
+          </article>
+          <article id="vermont-lock" hidden>
+            <h3>Locked forecast</h3>
+            <dl class="facts">
+              <div>
+                <dt>Rolling rating · Florida margin</dt>
+                <dd>+16.3 points <small>(+16.344716)</small></dd>
+              </div>
+              <div>
+                <dt>Incumbent model · Florida margin</dt>
+                <dd>+14.1 points <small>(+14.074464)</small></dd>
+              </div>
+              <div>
+                <dt>Pregame lock</dt>
+                <dd><time datetime="2026-12-06T07:57:50Z">Dec 6, 2026 at 07:57:50 UTC</time></dd>
+              </div>
+              <div>
+                <dt>Win probability</dt>
+                <dd>Unavailable</dd>
+              </div>
+              <div>
+                <dt>Closing spread / prediction interval</dt>
+                <dd>Unavailable</dd>
+              </div>
+            </dl>
+            <a href="https://github.com/paapa-kusi/cbb-pregame-forecast/blob/a1a963989147f7f18e81650a604bf4ed04b7b3d9/docs/archive/PERFORMANCE_AND_EVIDENCE.md#one-safe-derived-receipt">Frozen forecast receipt ↗</a>
+          </article>
+          <article id="vermont-baseline" hidden>
+            <h3>Same-game comparison</h3>
+            <p>Florida margin in points</p>
+            <dl class="comparison">
+              <div><dt>Locked rolling forecast</dt><dd>+16.3</dd><dd>23.66 points absolute error</dd></div>
+              <div><dt>Frozen incumbent · game baseline</dt><dd>+14.1</dd><dd>25.93 points absolute error</dd></div>
+              <div><dt>Official final</dt><dd>+40.0</dd><dd>Florida won 87–47</dd></div>
+            </dl>
+            <p>The paired incumbent is this game’s baseline comparator. Season reports evaluate a separate fitted home edge.</p>
+            <details><summary>Exact locked margins and time</summary>
+              <p>Rolling +16.344716 · Incumbent +14.074464. Locked <time datetime="2026-12-06T07:57:50Z">Dec 6, 2026 at 07:57:50 UTC</time>.</p>
+            </details>
+            <p>Archived settlement · 1 scored pair.</p>
+            <a href="https://floridagators.com/news/2026/12/6/mens-basketball-klavzar-gators-make-easy-work-of-vermont-dec-6-2026">Florida Athletics final</a> · <a href="https://uvmathletics.com/news/2026/12/6/mens-basketball-falls-to-3-florida-on-sunday-afternoon.aspx">Vermont Athletics final</a>
+          </article>
+          <article id="mcneese-brief" hidden>
+            <h3>Before tipoff</h3>
+            <p>March 20, 2025 · NCAA tournament first round<br>Amica Mutual Pavilion · Providence, Rhode Island</p>
+            <dl class="facts">
+              <div>
+                <dt>McNeese</dt>
+                <dd>27–6</dd>
+              </div>
+              <div>
+                <dt>Clemson</dt>
+                <dd>27–6</dd>
+              </div>
+            </dl>
+            <p>Scheduled tip: 19:15 UTC. Date-only evidence cannot establish a UTC revision cutoff or verify a sealed forecast.</p>
+            <a href="https://clemsontigers.com/news/2025/03/17/gamedayguide-2425-ncaa-r1">Clemson guide · March 17</a> · <a href="https://mcneesesports.com/news/2025/3/19/mens-basketball-mcneese-ready-for-business-against-clemson-in-ncaa-1st-round.aspx">McNeese preview · March 19</a>
+            <p>McNeese won <span>69–67</span>. <a href="https://mcneesesports.com/sports/mens-basketball/stats/2024-25/clemson-university/boxscore/13117">Official box score</a></p>
+          </article>
+          <article id="lemoyne-brief" hidden>
+            <h3>Published schedule</h3>
+            <p>Le Moyne was scheduled to visit Fairfield on December 13, 2026 at 22:00 UTC. The December 3 capture listed this game as upcoming.</p>
+            <p>Schedule observed 2026-12-03T06:16:44Z. Forecast coverage is unverified.</p>
+            <a href="https://lemoynedolphins.com/sports/mens-basketball/schedule/2026-27?grid=true">Le Moyne Athletics schedule</a>
+          </article>
+          <article id="lemoyne-unavailable" hidden>
+            <h3>Schedule evidence only</h3>
+            <p>The published schedule supplies no verified game-level forecast or paired comparator. Margin, win probability and closing spread are unavailable.</p>
+            <a href="https://lemoynedolphins.com/sports/mens-basketball/schedule/2026-27?grid=true">Le Moyne Athletics schedule</a>
+          </article>
+          <article id="mcneese-unavailable" hidden>
+            <h3>Archive only · verified lock unavailable</h3>
+            <div id="real-forecast-status" class="real-status" role="status">
+              <h3>Real forecast evidence unavailable</h3>
+              <p>The archive above documents the McNeese–Clemson matchup and its official final. A verified original pre-tip lock tied to a settled pilot game is unavailable, so this page shows no real forecast for it.</p>
+              <p>A pilot card would need that lock plus a stable matchup identifier and the official final for the same game. A checksum can record integrity only; contemporaneous evidence is what establishes lock timing.</p>
+            </div>
+            <p>Incumbent model, rolling margin, win probability and closing spread are unavailable. McNeese won 69–67.</p>
+            <a href="https://mcneesesports.com/sports/mens-basketball/stats/2024-25/clemson-university/boxscore/13117">Official box score</a>
+          </article>
+        </section>
       </div>
-      <p class="evidence-note">Date-only evidence supports the matchup timeline, with insufficient detail to establish a UTC revision cutoff or verify a sealed forecast.</p>
-      <div id="real-forecast-status" class="real-status" role="status">
-        <h3>Real forecast evidence unavailable</h3>
-        <p>The archive above documents the McNeese–Clemson matchup and its official final. A verified original pre-tip lock tied to a settled pilot game is unavailable, so this page shows no real forecast for it.</p>
-        <p>A pilot card would need that lock plus a stable matchup identifier and the official final for the same game. A checksum can record integrity only; contemporaneous evidence is what establishes lock timing.</p>
-      </div>
+      <p class="key">Archive states &nbsp; ◷ Upcoming at capture &nbsp; ◆ Forecast locked &nbsp; ■ Final &nbsp; ⊘ Archive only · verified lock unavailable</p>
+      <p id="announcement" class="sr" role="status"></p>
     </section>
-
     <section id="season-results" class="section" aria-labelledby="season-results-title">
       <div class="section-header">
         <div>
@@ -72,24 +167,68 @@
         </div>
         <p>Models in each league are compared on the same games. Lower margin error and Brier score are better.</p>
       </div>
+      <nav aria-label="More evidence">
+        <a href="#checkpoint">Forecast checkpoint</a>
+        <a href="#replay">Synthetic replay</a>
+        <a href="#pilot">Manual pilot</a>
+      </nav>
       <label for="season-league">League</label>
       <select id="season-league">
         <option value="M">Men’s</option>
         <option value="W">Women’s</option>
       </select>
-      <p id="season-results-status" role="status">Season results are unavailable.</p>
+      <p id="season-results-status" role="status">Loading season summary…</p>
       <div id="season-results-body" hidden>
         <table class="season-metrics">
           <caption id="season-results-caption"></caption>
-          <thead><tr><th scope="col">Model</th><th scope="col">Games</th><th scope="col">MAE</th><th scope="col">RMSE</th><th scope="col">Brier</th></tr></thead>
-          <tbody id="season-results-rows"></tbody>
+          <thead>
+            <tr><th scope="col">Model</th><th scope="col">Games</th><th scope="col">MAE</th><th scope="col">RMSE</th><th scope="col">Brier</th></tr>
+          </thead>
+          <tbody id="season-results-rows">
+          </tbody>
         </table>
-        <ul class="source-links">
-          <li><a href="https://github.com/paapa-kusi/cbb-pregame-forecast/blob/main/docs/season-results.md">Coverage, confidence intervals, and calibration</a></li>
-        </ul>
       </div>
+      <p><a href="#intervals" id="report-link">View season intervals and calibration</a></p>
     </section>
-
+    <details id="evidence-reports">
+      <summary>Evidence reports and receipts</summary>
+      <section id="intervals" class="section"><h2>Season intervals and calibration</h2>
+        <div data-report="M">
+          <table class="season-metrics">
+            <caption>Margin Elo by season · points</caption>
+            <thead>
+              <tr><th>Season</th><th>Games</th><th>MAE [95% CI]</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>2022</td><td>5,412</td><td>9.240 [9.007, 9.468]</td></tr>
+              <tr><td>2023</td><td>5,669</td><td>9.290 [9.111, 9.491]</td></tr>
+              <tr><td>2024</td><td>5,674</td><td>9.428 [9.257, 9.604]</td></tr>
+              <tr><td>2025</td><td>5,708</td><td>9.422 [9.163, 9.695]</td></tr>
+            </tbody>
+          </table>
+          <p>Calibration, 40–60% Elo bin · 50.0% mean forecast and 49.3% observed wins (47.9%–50.7% interval).</p>
+        </div>
+        <div data-report="W" hidden>
+          <table class="season-metrics">
+            <caption>Margin Elo by season · points</caption>
+            <thead>
+              <tr><th>Season</th><th>Games</th><th>MAE [95% CI]</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>2022</td><td>5,127</td><td>9.911 [9.593, 10.319]</td></tr>
+              <tr><td>2023</td><td>5,441</td><td>10.040 [9.688, 10.443]</td></tr>
+              <tr><td>2024</td><td>5,481</td><td>10.061 [9.771, 10.383]</td></tr>
+              <tr><td>2025</td><td>5,511</td><td>9.963 [9.635, 10.337]</td></tr>
+            </tbody>
+          </table>
+          <p>Calibration, 40–60% Elo bin · 50.0% mean forecast and 50.5% observed wins (48.8%–52.1% interval).</p>
+        </div>
+        <p>Holdouts walk forward by game day, a proxy for availability. Descriptive 95% intervals use 2,000 seven-day block samples within seasons.</p>
+        <ul class="source-links">
+          <li>
+          <a href="https://github.com/paapa-kusi/cbb-pregame-forecast/blob/main/docs/season-results.md">Coverage, confidence intervals, and calibration</a></li>
+        </ul>
+    </section>
     <section id="checkpoint" class="section" aria-labelledby="checkpoint-title">
       <div class="section-header">
         <div>
@@ -98,6 +237,7 @@
         </div>
         <p>December 6, 2026 at <time datetime="2026-12-06T07:57:50Z">07:57:50 UTC</time>. The ledger recorded 89 paired locks across 527 declared games.</p>
       </div>
+      <p class="checkpoint-note"><strong>Dated live checkpoint · December 6, 2026 · No scored pairs.</strong> Paired error unavailable. Of 527 declared games, 89 were locked awaiting eligible finals, 2 withheld for sparse history and 436 outside the lock horizon.</p>
       <div class="replay-grid">
         <article>
           <h3>Vermont at Florida</h3>
@@ -115,10 +255,10 @@
           <h3>Paired scoreboard</h3>
           <dl>
             <div><dt>Declared games</dt><dd>527</dd></div>
-            <div><dt>Outside the lock horizon</dt><dd>436</dd></div>
-            <div><dt>Withheld for sparse history</dt><dd>2</dd></div>
-            <div><dt>Locked and pending</dt><dd>88</dd></div>
-            <div><dt>Active scored pairs</dt><dd>1</dd></div>
+            <div><dt>Outside lock horizon</dt><dd>436</dd></div>
+            <div><dt>Withheld · sparse history</dt><dd>2</dd></div>
+            <div><dt>Locked · awaiting eligible final</dt><dd>88</dd></div>
+            <div><dt>Archived scored pairs</dt><dd>1</dd></div>
           </dl>
           <p>Updated <time datetime="2026-12-07T20:40:44Z">December 7, 2026 at 20:40 UTC</time>. Absolute margin error was 25.93 points for the incumbent and 23.66 for rolling on one game. One pair gives no reliable accuracy estimate.</p>
         </article>
@@ -136,7 +276,7 @@
         </div>
         <p>Margins are signed as home minus away. Each absolute error compares a frozen estimate with the final margin from the same game.</p>
       </div>
-      <p id="fixture-status" role="status">Synthetic fixture unavailable.</p>
+      <p id="fixture-status" role="status">Loading synthetic fixture…</p>
       <div id="fixture-details" hidden>
         <h3 id="fixture-title"></h3>
         <p id="fixture-why"></p>
@@ -182,6 +322,7 @@
       </dl>
       <p>The baseline had lower error across the same three settled games. That sample provides insufficient evidence of predictive skill.</p>
     </section>
+    </details>
   </main>
 </body>
 </html>

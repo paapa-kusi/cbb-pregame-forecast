@@ -17,3 +17,4 @@ tmp*/
 *.pem
 *.key
 *.p12
+/node_modules/
