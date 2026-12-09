@@ -10,7 +10,7 @@ The script prints aggregate JSON and never emits game rows.
 
 import argparse
 from bisect import bisect_right
-from collections import Counter, defaultdict
+from collections import defaultdict
 import json
 from math import fsum
 from pathlib import Path
