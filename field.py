@@ -6,8 +6,10 @@ from collections import defaultdict
 from datetime import date, datetime
 from pathlib import Path
 from statistics import mean
-from urllib.parse import urlparse
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
+
+from observations import verify_url
 
 DATA = Path(__file__).resolve().parent / "data" / "field-notes.json"
 WINDOW = 3
@@ -21,8 +23,10 @@ def load_capture(path: Path = DATA) -> dict:
         raise ValueError("unsupported field-notes schema")
     observed = timestamp(capture["observed_at"])
     for url in capture["sources"].values():
-        parts = urlparse(url)
-        if parts.scheme != "https" or parts.netloc not in OFFICIAL_HOSTS or not parts.path:
+        if not isinstance(url, str):
+            raise ValueError("field notes require official HTTPS evidence links")
+        verify_url(url)
+        if urlsplit(url).netloc not in OFFICIAL_HOSTS:
             raise ValueError("field notes require official HTTPS evidence links")
     seen_ids = set()
     seen_games = set()

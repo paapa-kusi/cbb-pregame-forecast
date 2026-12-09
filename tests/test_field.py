@@ -52,6 +52,16 @@ class FieldReportTest(unittest.TestCase):
         self.assertEqual(changed["rolling_three"], baseline["rolling_three"])
         self.assertEqual(changed["season_to_date"], baseline["season_to_date"])
 
+    def test_capture_rejects_malformed_official_evidence_link(self):
+        capture = load_capture()
+        first_source = next(iter(capture["sources"]))
+        capture["sources"][first_source] = capture["sources"][first_source] + " "
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "capture.json"
+            path.write_text(json.dumps(capture), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                load_capture(path)
+
     def test_refresh_validates_alternate_capture(self):
         capture = load_capture()
         with tempfile.TemporaryDirectory() as temp:
