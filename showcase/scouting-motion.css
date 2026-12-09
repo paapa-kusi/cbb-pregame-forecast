@@ -1,0 +1,84 @@
+/*
+  Scouting desk motion layer — optional, decorative, no data values animate.
+
+  Opt-in contract:
+    <link rel="stylesheet" href="scouting-motion.css">   after scouting-story.css
+    <script src="scouting-motion.js" defer></script>      after scouting-story.js
+  scouting-motion.js adds `motion-ready` to <html> after the first paint, only
+  when the visitor has no reduced-motion preference. Every rule below is scoped
+  to `:root.motion-ready`, so with no JS, or before the first paint, or with
+  reduced motion, the page renders exactly as scouting-story.css draws it.
+
+  Ingredients follow emilkowalski/skills@fba220cc (animate/SKILL.md,
+  review-animations/STANDARDS.md): transform/opacity only, strong ease-out,
+  UI durations 120–240ms, hover gated to fine pointers, no keyframes on
+  rapidly re-triggered elements (transitions + @starting-style retarget).
+*/
+
+:root.motion-ready {
+  --motion-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Row selection feedback: tint follows aria-current; press confirms the tap. */
+  :root.motion-ready .game {
+    transition: background-color 150ms ease, transform 160ms var(--motion-ease-out);
+  }
+  :root.motion-ready .game:active {
+    transform: scale(0.98);
+  }
+
+  /* Decorative "Selected" mark (redundant with aria-current) slides in. */
+  :root.motion-ready .game[aria-current] .chosen {
+    transition: opacity 160ms var(--motion-ease-out), transform 160ms var(--motion-ease-out);
+  }
+  @starting-style {
+    :root.motion-ready .game[aria-current] .chosen {
+      opacity: 0;
+      transform: translateX(4px);
+    }
+  }
+
+  /* Small results entrance when a panel replaces another. Never fully hidden. */
+  :root.motion-ready #detail article {
+    transition: opacity 200ms var(--motion-ease-out), transform 200ms var(--motion-ease-out);
+  }
+  @starting-style {
+    :root.motion-ready #detail article {
+      opacity: 0.35;
+      transform: translateY(4px);
+    }
+  }
+
+  /* Baseline compare group: the decorative top rule draws in, staggered.
+     The figures themselves never move or change. At rest the ::before bar
+     covers the same 2px the border occupied, in the same colour. */
+  :root.motion-ready #vermont-baseline .comparison > div {
+    position: relative;
+    border-top-color: transparent;
+  }
+  :root.motion-ready #vermont-baseline .comparison > div::before {
+    content: "";
+    position: absolute;
+    inset: -2px 0 auto;
+    height: 2px;
+    background: var(--green);
+    transform-origin: left center;
+    transition: transform 240ms var(--motion-ease-out);
+    pointer-events: none;
+  }
+  :root.motion-ready #vermont-baseline .comparison > div:nth-child(2)::before { transition-delay: 50ms; }
+  :root.motion-ready #vermont-baseline .comparison > div:nth-child(3)::before { transition-delay: 90ms; }
+  @starting-style {
+    :root.motion-ready #vermont-baseline .comparison > div::before {
+      transform: scaleX(0);
+    }
+  }
+}
+
+/* Short hover, fine pointers only (touch fires false hovers on tap). */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  :root.motion-ready .game:not([aria-current]):hover {
+    background-color: #f4f7ea;
+  }
+}
