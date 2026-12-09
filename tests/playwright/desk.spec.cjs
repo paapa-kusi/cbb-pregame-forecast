@@ -101,7 +101,7 @@ test('keyboard-only navigation, accessibility and layout', async ({page}) => {
   await tabTo(page.locator('[data-view=lock]'));
   await page.keyboard.press('Enter');
   await expect(page.locator('#mcneese-unavailable')).toBeVisible();
-  await page.addScriptTag({content:require('axe-core').source});
+  await page.evaluate(require('axe-core').source);
   const issues = await page.evaluate(async () => (await axe.run()).violations
     .filter(v=>['serious','critical'].includes(v.impact)).map(v=>[v.id,v.nodes.map(n=>n.target)]));
   expect(issues).toEqual([]);
@@ -216,7 +216,7 @@ test('brand guide renders accessibly at both sizes', async ({page}) => {
   await page.getByRole('link',{name:'Brand',exact:true}).click();
   await expect(page.locator('main h1')).toBeVisible();
   expect(await page.locator('.bar__nav').evaluate(nav => nav.scrollWidth - nav.clientWidth)).toBe(0);
-  await page.addScriptTag({content:require('axe-core').source});
+  await page.evaluate(require('axe-core').source);
   expect(await page.evaluate(async ()=>(await axe.run()).violations.map(v=>[v.id,v.nodes.map(n=>n.target)]))).toEqual([]);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBe(0);
   const {width,height} = page.viewportSize();
@@ -225,7 +225,7 @@ test('brand guide renders accessibly at both sizes', async ({page}) => {
 
 test('evidence and archive-only views pass the accessibility scan', async ({page}) => {
   await page.goto(url);
-  await page.addScriptTag({content:require('axe-core').source});
+  await page.evaluate(require('axe-core').source);
   for (const control of ['[data-game=mcneese]', '[data-view=lock]', '#evidence-link']) {
     await page.locator(control).click();
     const issues = await page.evaluate(async ()=>(await axe.run()).violations.map(v=>[v.id,v.nodes.map(n=>n.target)]));

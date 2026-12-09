@@ -62,4 +62,4 @@ class FieldReportTest(unittest.TestCase):
             path.write_text(json.dumps(capture), encoding="utf-8")
             bad = self.cli("field", "--capture", str(path), code=2)
             self.assertEqual(bad.stdout, b"")
-            self.assertIn(b"invalid scheduled game", bad.stderr)
+            self.assertIn(b"invalid source capture", bad.stderr)
