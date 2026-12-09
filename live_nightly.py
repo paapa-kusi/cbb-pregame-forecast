@@ -18,6 +18,7 @@ from ncaa_walkforward import Game, _days, _elo_margins
 
 EASTERN = ZoneInfo("America/New_York")
 LOOKBACK_DAYS = 4
+MIN_PUBLICATION_LEAD = timedelta(minutes=90)
 SOURCE = "dunkapi_candidate"
 
 
@@ -73,7 +74,7 @@ def history_and_targets(games, locks, observed):
         day = eastern_day(tip)
         if row["status"] == "final" and day < today:
             history.append(model_game(row, day, row["home_score"], row["away_score"]))
-        elif row["status"] == "scheduled" and day == today and tip > observed and key not in locks:
+        elif row["status"] == "scheduled" and day == today and tip > observed + MIN_PUBLICATION_LEAD and key not in locks:
             targets.append((row, model_game(row, day, 0, 0)))
     return history, targets
 
@@ -129,6 +130,8 @@ def league_checkpoint(league, games, locks, settled, observed, run_id):
             paired.append(row)
     report = {"source_games": len(games), "prior_date_finals": len(history),
               "new_locks": len(locked), "new_candidate_pairs": len(paired),
+              "other_status_games": sum(row["status"] not in ("scheduled", "final")
+                                        for row, _ in games.values()),
               "pending_locks": len(pending) + len(locked) - len(paired)}
     return locked + paired, report
 

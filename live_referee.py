@@ -1,5 +1,6 @@
 """Check committed live forecast receipts against independently collected finals."""
 import argparse
+from collections import Counter
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 import json
@@ -85,10 +86,9 @@ def read_locks(rows, witnesses):
         key = event_key(row)
         published = publication(commit, date, row, witnesses)
         if row["kind"] == "lock":
-            scheduled = timestamp(row["scheduled_tip"])
-            if key in locks or max(date, published or date) >= scheduled:
-                raise ValueError("duplicate or late lock")
-            locks[key] = row, published
+            if key in locks:
+                raise ValueError("duplicate lock")
+            locks[key] = row, published, date
         elif row["kind"] == "settlement":
             if key in settlements or key not in locks:
                 raise ValueError("duplicate or unpaired settlement")
@@ -98,26 +98,51 @@ def read_locks(rows, witnesses):
     return locks, settlements
 
 
-def score_pair(lock, settled, final):
-    lock_row, lock_published = lock
-    settle_row, settle_published = settled
+def lock_reason(lock, final):
+    row, published, committed = lock
+    if max(committed, published or committed) >= timestamp(row["scheduled_tip"]):
+        return "late_scheduled_tip"
+    if published is None:
+        return "missing_lock_witness"
+    if final is not None and published >= timestamp(final["actual_tip"]):
+        return "late_actual_tip"
+    return None
+
+
+def compare_final(lock, settled, final):
     actual = timestamp(final["actual_tip"])
-    if lock_published is None or settle_published is None:
-        return None
     completed = timestamp(final["completed_at"])
-    if not actual < completed <= timestamp(settle_row["recorded_at"]):
-        raise ValueError("settlement preceded the independent final")
-    expected = rederive(lock_row, final)
-    if expected != tuple(amount(settle_row[field]) for field in ("elo_error", "home_edge_error")):
-        raise ValueError("claimed errors disagree with independent final")
-    return expected
+    if not actual < completed <= timestamp(settled["recorded_at"]):
+        return "settlement_before_final", None
+    try:
+        expected = rederive(lock, final)
+        claimed = tuple(amount(settled[field]) for field in ("elo_error", "home_edge_error"))
+    except ValueError:
+        return "invalid_final_or_pair", None
+    if expected != claimed:
+        return "revised_or_disputed_final", None
+    return "verified", expected
 
 
-def verify_actual_tips(locks, finals):
-    for key, (_, published) in locks.items():
-        final = finals.get(key)
-        if final is not None and published is not None and published >= timestamp(final["actual_tip"]):
-            raise ValueError("lock publication was at or after verified actual tip")
+def pair_outcome(lock, settled, final):
+    reason = lock_reason(lock, final)
+    if reason is not None:
+        return reason, None
+    if settled is None:
+        return "pending_settlement", None
+    settle_row, settle_published = settled
+    if settle_published is None:
+        return "missing_settlement_witness", None
+    if final is None:
+        return "missing_independent_final", None
+    return compare_final(lock[0], settle_row, final)
+
+
+def score_pair(lock, settled, final):
+    try:
+        return pair_outcome(lock, settled, final)
+    except (KeyError, TypeError, ValueError, InvalidOperation):
+        return "invalid_game_evidence", None
 
 
 def evaluate(rows, witnesses, finals):
@@ -125,22 +150,23 @@ def evaluate(rows, witnesses, finals):
     finals_by_game = {event_key(row): row for row in finals}
     if len(finals_by_game) != len(finals):
         raise ValueError("duplicate independent finals")
-    verify_actual_tips(locks, finals_by_game)
-    errors = {league: [] for league in LEAGUES}
-    for key, settled in settlements.items():
-        if key in finals_by_game:
-            pair = score_pair(locks[key], settled, finals_by_game[key])
-            if pair is not None:
-                errors[key[0]].append(pair)
-    return {league: metrics(pairs) for league, pairs in errors.items()}
+    return {league: league_metrics(league, locks, settlements, finals_by_game)
+            for league in LEAGUES}
 
 
-def metrics(pairs):
-    if not pairs:
-        return {"paired_n": 0, "elo_mae": None, "home_edge_mae": None}
-    return {"paired_n": len(pairs),
-            "elo_mae": str(sum(elo for elo, _ in pairs) / len(pairs)),
-            "home_edge_mae": str(sum(edge for _, edge in pairs) / len(pairs))}
+def league_metrics(league, locks, settlements, finals):
+    keys = [key for key in locks if key[0] == league]
+    results = [score_pair(locks[key], settlements.get(key), finals.get(key)) for key in keys]
+    reasons = Counter(reason for reason, _ in results)
+    pairs = [pair for _, pair in results if pair is not None]
+    return {"locks": len(keys), "settlement_candidates": sum(key in settlements for key in keys),
+            "independent_finals": sum(key in finals for key in keys), "status_counts": dict(reasons),
+            "paired_n": len(pairs), "elo_recipe": "4-day cold-start Elo",
+            "elo_mae": mean_error(pairs, 0), "home_edge_mae": mean_error(pairs, 1)}
+
+
+def mean_error(pairs, index):
+    return str(sum(pair[index] for pair in pairs) / len(pairs)) if pairs else None
 
 
 def load(path):
@@ -159,7 +185,9 @@ def main():
         print("Invalid live ledger or independent evidence", file=sys.stderr)
         return 2
     print(json.dumps(output, sort_keys=True))
-    return 0 if all(row["paired_n"] for row in output.values()) else 1
+    complete = all(row["paired_n"] and not row["status_counts"].get("missing_independent_final")
+                   for row in output.values())
+    return 0 if complete else 1
 
 
 if __name__ == "__main__":

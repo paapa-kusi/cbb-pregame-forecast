@@ -92,7 +92,7 @@ def _normalize(row, league, start, end):
     if home_id == away_id or row.get("league", _LEAGUES[league]) != _LEAGUES[league]:
         raise ValueError("unexpected league or identical teams")
     status, neutral = row["status"], row["neutral_site"]
-    if status not in ("scheduled", "final") or type(neutral) is not bool:
+    if not isinstance(status, str) or not status or type(neutral) is not bool:
         raise ValueError("invalid status or neutral-site flag")
     game_row = {
         "game": game, "league": league, "home": home_id, "away": away_id,

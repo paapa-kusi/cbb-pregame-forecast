@@ -1,11 +1,11 @@
 # Live ledger decisions
 
-The target is an automatically settled forecast pair for each league. The referee requires an append-only Git history, stable league and game identity, published lock evidence, and independent finals including actual tip. A verified lock predates the scheduled and actual tip. A settlement comes from a successful scheduled run after completion. The off-box audit independently recomputes the errors. An active source account, licensed final evidence and hosted run remain prerequisites for live coverage.
+The target is an automatically settled forecast pair for each league. The referee requires an append-only Git history, stable league and game identity, published lock evidence, and independent finals including actual tip. A lock candidate needs at least 90 minutes before the scheduled tip. A verified lock predates the scheduled and actual tip. Each excluded game has a status count so one late or revised result cannot hide other pairs. A settlement comes from a successful scheduled run after completion. The off-box audit independently recomputes the errors. An active source account, licensed final evidence and hosted run remain prerequisites for live coverage.
 
 | Decision | Without it |
 | --- | --- |
 | Record each new event in the first commit that introduces it. Use GitHub's separately collected schedule-run witness for when it was public. | A self-asserted commit timestamp can be backdated. |
-| Replay each league separately using existing day-batched Elo and a pregame home-edge comparator. | A market feed would add cost or licensing requirements, and a single series provides no paired MAE. |
+| Replay each league separately with day-batched Elo initialized from the preceding four Eastern dates and a home-edge comparator fitted on those same finals. | A market feed would add cost or licensing requirements, and a single series provides no paired MAE. |
 | Keep raw provider responses and independent finals private. Publish derived predictions, paired errors and the observation receipts on a dedicated data branch. | A public results file would replicate the provider's feed. |
 | Require real paired examples for both leagues before counting the headline as delivered. | One archived men's game leaves the live result and women's coverage unmeasured. |
 
