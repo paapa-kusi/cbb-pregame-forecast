@@ -38,7 +38,7 @@ From the repository root at the research revision, point the scorer at the appro
 
 ```sh
 python3.13 -B -m unittest discover -s tests -p test_early_conference_prior.py
-python3.13 -B -m benchmarks.early_conference_prior /Users/paapakusi/Projects/portfolio-publish/cbb-pregame-forecast/private-data/kaggle/march-machine-learning-mania-2026.zip
+python3.13 -B -m benchmarks.early_conference_prior private-data/kaggle/march-machine-learning-mania-2026.zip
 ```
 
 The zero-weight implementation must equal the product's Elo margin on every replayed game. Synthetic tests cover a realignment, independent and unrated peers, an elapsed-season gap, initialization, and same-day updates. No player inputs are required. The cited public description documents the design precedent and supplies no data to the model.

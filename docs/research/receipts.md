@@ -1,6 +1,6 @@
 # Research receipts
 
-Round opened December 8, 2026. Public baseline `85fd23d`. All runs use the [pinned research-depth skill](https://github.com/vtrivedy/skills/blob/0bfbf8cbc5f4f3d91c00c9a6d037879c20c8265b/skills/research-depth/SKILL.md). Research commits stay local.
+Round opened December 8, 2026. Public baseline `85fd23d`. All runs use the [pinned research-depth skill](https://github.com/vtrivedy/skills/blob/0bfbf8cbc5f4f3d91c00c9a6d037879c20c8265b/skills/research-depth/SKILL.md). The branch was held locally through the individual defenses. It is now published for review.
 
 | Idea | Research provider and model | Thread ID | Defense |
 | --- | --- | --- | --- |
@@ -11,3 +11,18 @@ Round opened December 8, 2026. Public baseline `85fd23d`. All runs use the [pinn
 The shared holdout is seasons ending 2022–2025. The registered controls are in the [season report](../season-results.md), [ordinal panel](../ordinal-panel.md), and [ablation report](../model-ablations.md). Research reports will record their own pre-run protocol, exact command and source digest, real aggregate results, and review verdict.
 
 Approved competition ZIP SHA-256: `f22cfbdebc4be247fe7182c9d7e831aed85e60f304d77a25afb7bebc53aa7fb3`. Only aggregate results may leave the private input directory.
+
+
+## Public reproduction references
+
+The source reports cite isolated research commits. The following commits on this branch carry the same research content and preserve the original author dates. Use these branch references for Git reproduction commands.
+
+| Original reference | Reference on this branch |
+| --- | --- |
+| Women’s protocol `3a624fa` | `017c9c2` |
+| Women’s result `e939515` | `8512f5d` |
+| Phase conformal `6290592` | `35ed6a9` |
+| Conference-prior protocol `fa7c547` | `ea063be` |
+| Conference-prior result `28052e7` | `e773e58` |
+
+The integrated review at `112eb60` verified all three defense resolutions and reproduced 16 research tests. The frozen aggregate files are unchanged. The correction note rounds the primary gap lower bound to 0.404 and the composition lower bound to 0.204 directly from the original JSON.
