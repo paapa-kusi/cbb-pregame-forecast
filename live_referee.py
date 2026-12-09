@@ -85,7 +85,8 @@ def read_locks(rows, witnesses):
         key = event_key(row)
         published = publication(commit, date, row, witnesses)
         if row["kind"] == "lock":
-            if key in locks or date >= timestamp(row["scheduled_tip"]):
+            scheduled = timestamp(row["scheduled_tip"])
+            if key in locks or max(date, published or date) >= scheduled:
                 raise ValueError("duplicate or late lock")
             locks[key] = row, published
         elif row["kind"] == "settlement":
@@ -103,8 +104,6 @@ def score_pair(lock, settled, final):
     actual = timestamp(final["actual_tip"])
     if lock_published is None or settle_published is None:
         return None
-    if lock_published >= min(actual, timestamp(lock_row["scheduled_tip"])):
-        raise ValueError("lock publication was at or after tip")
     completed = timestamp(final["completed_at"])
     if not actual < completed <= timestamp(settle_row["recorded_at"]):
         raise ValueError("settlement preceded the independent final")
@@ -119,6 +118,10 @@ def evaluate(rows, witnesses, finals):
     finals_by_game = {event_key(row): row for row in finals}
     if len(finals_by_game) != len(finals):
         raise ValueError("duplicate independent finals")
+    for key, (_, published) in locks.items():
+        final = finals_by_game.get(key)
+        if final is not None and published is not None and published >= timestamp(final["actual_tip"]):
+            raise ValueError("lock publication was at or after verified actual tip")
     errors = {league: [] for league in LEAGUES}
     for key, settled in settlements.items():
         if key in finals_by_game:
