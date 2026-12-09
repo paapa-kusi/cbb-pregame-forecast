@@ -5,51 +5,64 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>Scouting desk | Pregame Ledger</title>
+  <link rel="stylesheet" href="brand/brand.css">
   <link rel="stylesheet" href="scouting-story.css">
+  <link rel="stylesheet" href="scouting-motion.css">
   <script src="scouting-story-data.js" defer></script>
   <script src="scouting-story.js" defer></script>
+  <script src="scouting-motion.js" defer></script>
   <script src="season-results-data.js" defer></script>
   <script src="season-results.js" defer></script>
 </head>
 <body>
   <header class="masthead">
     <div class="wrap masthead-inner">
-      <span class="wordmark">Pregame Ledger</span>
-      <nav aria-label="Story sections"><a href="#matchup">Desk</a><a href="#season-results" id="evidence-link">Evidence</a></nav>
+      <a class="brand-lockup brand-lockup--inline" href="index.html"><img class="brand-lockup__mark" src="brand/logo.svg" alt="" width="38" height="38"><span class="brand-lockup__word"><span>Pregame</span> <span>Ledger</span></span></a>
+      <nav aria-label="Story sections"><a href="#matchup">Desk</a><a href="#season-results" id="evidence-link">Evidence</a><a href="brand/index.html">Brand</a></nav>
     </div>
   </header>
   <main class="wrap">
     <section id="matchup">
       <div class="desk-title">
-        <p class="eyebrow">College basketball / Division I</p>
-        <h1>Scouting desk</h1>
+        <div class="edition">
+          <p class="eyebrow">Division I basketball &nbsp; / &nbsp; Matchup archive</p>
+          <h1>Scouting desk</h1>
+          <p class="archive-stamp">Data as of <time datetime="2026-12-07T20:40:44Z">Dec 7, 2026 · 20:40 UTC</time></p>
+        </div>
+        <img class="court-drawing" src="brand/court.svg" alt="">
       </div>
-      <div class="workspace">
-        <aside aria-label="Archived matchups">
-          <h2>Matchup archive</h2>
-          <p class="as-of">Data as of <time datetime="2026-12-07T20:40:44Z">Dec 7, 2026 · 20:40 UTC</time><br>Archived scoreboard update</p>
-          <label for="slate">Archive league</label>
+      <div class="desk-search">
+        <label for="query">Search matchups
+          <input id="query" type="search" placeholder="Team or game date">
+        </label>
+        <label for="slate">Archive league
           <select id="slate">
             <option value="M">Men’s</option>
             <option value="W">Women’s</option>
           </select>
-          <label for="query">Search matchups</label>
-          <input id="query" type="search" placeholder="Team or date">
+        </label>
+      </div>
+      <div class="workspace">
+        <aside aria-label="Archived matchups">
+          <h2>Matchup archive</h2>
           <div class="games">
             <a class="game" data-date="2026-12-06" data-game="vermont" href="#vermont-brief" aria-current="true">
             <small>Dec 6, 2026 · Men’s</small>
+            <i class="monogram" aria-hidden="true">VT / FL</i>
             <strong>Vermont at Florida</strong>
-            <small class="row-tip">Scheduled 17:00 UTC · Florida home court</small>
+            <small class="row-tip">Locked 07:57:50 UTC · Tip 17:00 UTC · Florida home court</small>
             <span>■ Final &nbsp; ◆ Forecast locked</span>
             <b class="chosen">Selected</b></a>
             <a class="game" data-date="2025-03-20" data-game="mcneese" href="#mcneese-brief">
             <small>Mar 20, 2025 · Men’s</small>
+            <i class="monogram" aria-hidden="true">MC / CL</i>
             <strong>McNeese vs. Clemson</strong>
             <small class="row-tip">Scheduled 19:15 UTC · Providence, RI</small>
             <span>■ Final &nbsp; ⊘ Archive only · verified lock unavailable</span>
             <b class="chosen">Selected</b></a>
             <a class="game" data-date="2026-12-13" data-game="lemoyne" href="#lemoyne-brief">
             <small>Dec 13, 2026 · Men’s</small>
+            <i class="monogram" aria-hidden="true">LM / FF</i>
             <strong>Le Moyne at Fairfield</strong>
             <small class="row-tip">Scheduled 22:00 UTC · Fairfield home game</small>
             <span>◷ Upcoming in Dec 3, 2026 schedule capture</span>
@@ -146,12 +159,11 @@
           </article>
           <article id="mcneese-unavailable" hidden>
             <h3>Archive only · verified lock unavailable</h3>
-            <div id="real-forecast-status" class="real-status" role="status">
-              <h3>Real forecast evidence unavailable</h3>
-              <p>The archive above documents the McNeese–Clemson matchup and its official final. A verified original pre-tip lock tied to a settled pilot game is unavailable, so this page shows no real forecast for it.</p>
-              <p>A pilot card would need that lock plus a stable matchup identifier and the official final for the same game. A checksum can record integrity only; contemporaneous evidence is what establishes lock timing.</p>
+            <div id="real-forecast-status" role="status">
+              <p>The archive documents McNeese–Clemson and its official final. McNeese won 69–67.</p>
+              <p>The March 17 and 19 pregame guides give publication dates only. Exact UTC revision times and a verified pre-tip lock are unavailable.</p>
             </div>
-            <p>Incumbent model, rolling margin, win probability and closing spread are unavailable. McNeese won 69–67.</p>
+            <p>Rolling margin, incumbent baseline, win probability and closing spread are unavailable for this game.</p>
             <a href="https://mcneesesports.com/sports/mens-basketball/stats/2024-25/clemson-university/boxscore/13117">Official box score</a>
           </article>
         </section>

@@ -26,8 +26,18 @@ test('frozen original and candidate viewport captures', async ({page}, info) => 
   execFileSync('tar', ['-x', '-C', before], {input:archive});
   await page.goto(pathToFileURL(path.join(before,'showcase/scouting-story.html')).href);
   await expect(page).toHaveScreenshot(['baseline',name], {maxDiffPixels:0, threshold:0});
-  await page.goto(url);
+  const firstDesk = info.outputPath('iteration-one');
+  mkdirSync(firstDesk, {recursive:true});
+  execFileSync('tar', ['-x','-C',firstDesk], {input:execFileSync('git',['archive','60ff861','showcase'])});
+  await page.goto(pathToFileURL(path.join(firstDesk,'showcase/scouting-story.html')).href);
   await expect(page).toHaveScreenshot(['verification',name], {maxDiffPixels:0, threshold:0});
+  await expect(page).toHaveScreenshot(['iteration-2','before',name], {maxDiffPixels:0, threshold:0});
+  await page.route('https://ledger.test/**', route => {
+    const name = new URL(route.request().url()).pathname.slice(1);
+    return route.fulfill({path:path.join(path.dirname(require('node:url').fileURLToPath(url)),name)});
+  });
+  await page.goto('https://ledger.test/scouting-story.html');
+  await expect(page).toHaveScreenshot(['iteration-2','after',name], {maxDiffPixels:0, threshold:0});
 });
 
 test('search, missing receipt, history and women’s evidence', async ({page}) => {
@@ -154,4 +164,50 @@ test('ISO game date, team and league filter the archive', async ({page}) => {
   await expect(page.locator('.game:visible')).toHaveCount(0);
   await page.getByRole('button',{name:'Reset filters'}).click();
   await expect(query).toBeFocused();
+});
+
+test('archive search and dated court header fit the opening viewport', async ({page}) => {
+  await page.goto(url);
+  await expect(page.locator('.desk-title time')).toHaveAttribute('datetime','2026-12-07T20:40:44Z');
+  await expect(page.getByLabel('Search matchups')).toBeInViewport({ratio:1});
+  await expect(page.locator('.desk-title img')).toBeVisible();
+  await expect(page.locator('.game .monogram')).toHaveCount(3);
+  await expect(page.locator('[data-view=baseline]')).toBeInViewport({ratio:1});
+});
+
+test('motion preference changes preserve the active comparison', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto(url+'#vermont-baseline');
+  await expect(page.locator('html')).toHaveClass(/motion-ready/);
+  const panel = page.locator('#vermont-baseline');
+  await expect(panel).toContainText('Florida won 87–47');
+  await expect(panel).not.toHaveCSS('transition-duration','0s');
+  await expect(panel).toHaveCSS('transition-property','transform');
+  await expect(panel).toHaveCSS('opacity','1');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(page.locator('html')).not.toHaveClass(/motion-ready/);
+  await expect(panel).toHaveCSS('transition-duration','0s');
+  await expect(panel).toBeVisible();
+});
+
+test('brand guide renders accessibly at both sizes', async ({page}) => {
+  await page.goto(url);
+  await page.getByRole('link',{name:'Brand',exact:true}).click();
+  await expect(page.locator('main h1')).toBeVisible();
+  await page.addScriptTag({content:require('axe-core').source});
+  expect(await page.evaluate(async ()=>(await axe.run()).violations.map(v=>[v.id,v.nodes.map(n=>n.target)]))).toEqual([]);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBe(0);
+  const {width,height} = page.viewportSize();
+  await expect(page).toHaveScreenshot(['iteration-2','after','brand-'+width+'x'+height+'.png'],{maxDiffPixels:0,threshold:0});
+});
+
+test('evidence and archive-only views pass the accessibility scan', async ({page}) => {
+  await page.goto(url);
+  await page.addScriptTag({content:require('axe-core').source});
+  for (const control of ['[data-game=mcneese]', '[data-view=lock]', '#evidence-link']) {
+    await page.locator(control).click();
+    const issues = await page.evaluate(async ()=>(await axe.run()).violations.map(v=>[v.id,v.nodes.map(n=>n.target)]));
+    expect(issues).toEqual([]);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBe(0);
+  }
 });

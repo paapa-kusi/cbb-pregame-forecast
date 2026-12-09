@@ -33,3 +33,11 @@ Locked forecast shows rounded margins (+16.3 rolling and +14.1 incumbent) alongs
 Four nonblocking browser concerns remain. Filtering on desktop leaves the detail blank until a row is selected. Evidence scrolls to the reports without moving focus to the heading. Back from Evidence clears the filter text. At 390 px the full brief requires selecting the row or scrolling.
 
 The Dec. 7, 2026 20:40:44 UTC archive records one settled paired game and no women’s game receipts. The next product scope is an approved dated data feed covering schedule, pre-tip capture and eligible official finals.
+
+## Iteration 2 local handoff · December 8, 2026
+
+The desk integrates the brand assets from e077d2b and the motion layer from 060687d. The 390 × 844 opening viewport shows search, all three matchups, the selected detail heading and its three tabs. The official final and frozen forecasts use distinct treatments; McNeese's fallback links its final and explains the pregame guides' date-only provenance.
+
+All 24 packaged Playwright checks passed at 1440 × 900 and 390 × 844 with screenshot updates disabled. The source smoke passed all 18 offline cases with zero axe violations, overflow, external requests, failed assets or JavaScript errors. All 208 Python and 10 Node tests passed, and fixture and snapshot checks passed. The package contains 25 files. Initial raw weight increased 38,092 bytes. Seven-context local LCP medians changed from 308 to 232 ms on desktop and 332 to 228 ms on mobile.
+
+[Measurements, commands, screenshots and scope](docs/product/iteration-2/README.md). The coordinator's next step is independent review of the integrated local candidate.

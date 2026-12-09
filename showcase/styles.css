@@ -130,3 +130,13 @@ details p { margin: .15rem 0; max-width: 74ch; line-height: 1.65; }
 @media(max-width:545px) {
   #archive-evidence li { grid-template-columns: 1fr; gap: .15rem; }
 }
+
+.desk-entry { display:inline-flex; align-items:center; min-height:44px; font-weight:700 }
+.top { flex-wrap:wrap }
+
+:root {
+  --ink:var(--court-ink,#0e1520);
+  --text:var(--court-paper,#f4ede1);
+  --sans:var(--court-text,system-ui,sans-serif);
+}
+.hero h1 { font-family:var(--court-display,Georgia,serif); font-weight:750 }

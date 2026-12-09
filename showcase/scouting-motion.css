@@ -39,13 +39,12 @@
     }
   }
 
-  /* Small results entrance when a panel replaces another. Never fully hidden. */
+  /* Keep all text at full contrast when a panel replaces another. */
   :root.motion-ready #detail article {
-    transition: opacity 200ms var(--motion-ease-out), transform 200ms var(--motion-ease-out);
+    transition: transform 200ms var(--motion-ease-out);
   }
   @starting-style {
     :root.motion-ready #detail article {
-      opacity: 0.35;
       transform: translateY(4px);
     }
   }
@@ -79,6 +78,6 @@
 /* Short hover, fine pointers only (touch fires false hovers on tap). */
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   :root.motion-ready .game:not([aria-current]):hover {
-    background-color: #f4f7ea;
+    background-color: var(--court-paper);
   }
 }

@@ -151,12 +151,10 @@ test("unverified real game fails closed", () => {
   assert.ok(status, "static real-forecast status markup exists");
   assert.doesNotMatch(status[1], /hidden|aria-hidden/);
   const staticStatus = status[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  assert.match(staticStatus, /Real forecast evidence unavailable/i);
-  // The archive documents the matchup and official final; only the verified original lock for a settled pilot game is missing.
-  assert.match(staticStatus, /archive[^.]*documents[^.]*McNeese[^.]*Clemson[^.]*official final/i);
-  assert.match(staticStatus, /verified original pre-tip lock[^.]*settled pilot game[^.]*unavailable/i);
-  assert.match(staticStatus, /pilot card[^.]*stable matchup[^.]*official final/i);
-  assert.match(staticStatus, /checksum[^.]*integrity[^.]*contemporaneous evidence[^.]*lock timing/i);
+  assert.match(staticStatus, /McNeese[^.]*Clemson[^.]*official final/i);
+  assert.match(staticStatus, /McNeese won 69–67/i);
+  assert.match(staticStatus, /March 17 and 19[^.]*publication dates only/i);
+  assert.match(staticStatus, /UTC revision times[^.]*verified pre-tip lock[^.]*unavailable/i);
   assert.doesNotMatch(staticStatus, /final[^.]*(unavailable|unverified|not shown)/i);
 
   const good = syntheticPacket();
