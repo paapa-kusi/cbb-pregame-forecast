@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'none'; style-src 'self'; style-src-attr 'none'; img-src 'self' data:; font-src 'self'">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Pregame Ledger brand guidelines: lockup, mark, palette, type, court motif, evidence states and usage rules for the scouting desk.">
   <meta name="theme-color" content="#0E1520">
@@ -101,23 +103,23 @@
           <p class="sec__lede">Five colours, one accent. Orange marks the cutoff, the selection and focus, and nothing else. Hardwood carries court geometry. Ink and paper do the rest.</p>
         </header>
         <ul class="swatches" role="list">
-          <li class="swatch" style="--sw: var(--court-ink); --on: var(--court-paper)">
+          <li class="swatch swatch--ink">
             <span class="swatch__chip">Ink</span>
             <code>--court-ink</code><span class="hex">#0E1520</span><span class="use">Primary surface. Paper text 15.7:1.</span>
           </li>
-          <li class="swatch" style="--sw: var(--court-paper); --on: var(--court-ink)">
+          <li class="swatch swatch--paper">
             <span class="swatch__chip swatch__chip--edge">Paper</span>
             <code>--court-paper</code><span class="hex">#F4EDE1</span><span class="use">Text on ink. Light reading surface.</span>
           </li>
-          <li class="swatch" style="--sw: var(--court-accent); --on: var(--court-ink)">
+          <li class="swatch swatch--accent">
             <span class="swatch__chip">Tip-off</span>
             <code>--court-accent</code><span class="hex">#FF5B1F</span><span class="use">The single accent. 5.9:1 on ink. Never text on paper.</span>
           </li>
-          <li class="swatch" style="--sw: var(--court-wood); --on: var(--court-ink)">
+          <li class="swatch swatch--wood">
             <span class="swatch__chip">Hardwood</span>
             <code>--court-wood</code><span class="hex">#C8874A</span><span class="use">Court lines, motif, pending state. 6.1:1 on ink.</span>
           </li>
-          <li class="swatch" style="--sw: var(--court-line); --on: var(--court-paper)">
+          <li class="swatch swatch--line">
             <span class="swatch__chip">Steel</span>
             <code>--court-line</code><span class="hex">#33465C</span><span class="use">Decorative rules on ink only (1.9:1). Not for control borders.</span>
           </li>
