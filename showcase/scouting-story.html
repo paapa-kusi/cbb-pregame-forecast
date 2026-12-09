@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="dark">
   <title>Scouting desk | Pregame Ledger</title>
   <link rel="stylesheet" href="brand/brand.css">
   <link rel="stylesheet" href="scouting-story.css">
@@ -18,7 +18,7 @@
   <a class="skip-main" href="#desk-heading">Skip to main content</a>
   <header class="masthead">
     <div class="wrap masthead-inner">
-      <a class="brand-lockup brand-lockup--inline" href="index.html"><img class="brand-lockup__mark" src="brand/logo.svg" alt="" width="38" height="38"><span class="brand-lockup__word"><span>Pregame</span> <span>Ledger</span></span></a>
+      <a class="brand-lockup" href="index.html"><img class="brand-lockup__mark" src="brand/logo.svg" alt="" width="38" height="38"><span class="brand-lockup__word"><span>Pregame</span> <span>Ledger</span></span></a>
       <nav aria-label="Story sections"><a href="#matchup">Desk</a><a href="#season-results" id="evidence-link">Evidence</a><a href="brand/index.html">Brand</a></nav>
     </div>
   </header>
@@ -26,8 +26,8 @@
     <section id="matchup">
       <div class="desk-title">
         <div class="edition">
-          <p class="eyebrow">Division I basketball &nbsp; / &nbsp; Matchup archive</p>
-          <h1 id="desk-heading" tabindex="-1">Scouting desk</h1>
+          <p class="eyebrow">Sheet SD-01 · Division I matchup archive</p>
+          <h1 id="desk-heading" tabindex="-1" aria-label="Scouting desk">Called <br>before <em>tip.</em></h1>
           <p class="archive-stamp">Data as of <time datetime="2026-12-07T20:40:44Z">Dec 7, 2026 · 20:40 UTC</time></p>
         </div>
         <img class="court-drawing" src="brand/court.svg" alt="">
@@ -51,8 +51,8 @@
             <small>Dec 6, 2026 · Men’s</small>
             <i class="monogram" aria-hidden="true">VT / FL</i>
             <strong>Vermont at Florida</strong>
-            <small class="row-tip">Locked 07:57:50 UTC · Tip 17:00 UTC · Florida home court</small>
-            <span>■ Final &nbsp; ◆ Forecast locked</span>
+            <small class="row-tip">Tip 17:00 UTC · Florida home court</small>
+            <span>■ Final &nbsp; ◆ Forecast locked · 07:57:50 UTC</span>
             <b class="chosen">Selected</b></a>
             <a class="game" data-date="2025-03-20" data-game="mcneese" href="#mcneese-brief">
             <small>Mar 20, 2025 · Men’s</small>
@@ -76,7 +76,7 @@
           <div class="detail-head">
             <p id="dateline" class="eyebrow">Men’s archive / December 6, 2026</p>
             <h2 id="game-title" tabindex="-1">Vermont at Florida</h2>
-            <p id="state">■ Final &nbsp; ◆ Forecast locked</p>
+            <p id="state" class="court-chip" data-state="locked">■ Final &nbsp; ◆ Forecast locked · 07:57:50 UTC</p>
           </div>
           <nav aria-label="Matchup views">
             <a data-view="brief" aria-current="page" href="#vermont-brief">Brief</a>
@@ -175,7 +175,7 @@
     <section id="season-results" class="section" aria-labelledby="season-results-title">
       <div class="section-header">
         <div>
-          <p class="eyebrow">Retrospective · Seasons ending 2022–2025</p>
+          <p class="eyebrow">Sheet EV-01 / Backtest 2022–2025</p>
           <h2 id="season-results-title" tabindex="-1">Season results</h2>
         </div>
         <p>Models in each league are compared on the same games. Lower margin error and Brier score are better.</p>

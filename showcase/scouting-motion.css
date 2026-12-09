@@ -61,7 +61,7 @@
     position: absolute;
     inset: -2px 0 auto;
     height: 2px;
-    background: var(--green);
+    background: var(--court-accent);
     transform-origin: left center;
     transition: transform 240ms var(--motion-ease-out);
     pointer-events: none;
@@ -78,6 +78,6 @@
 /* Short hover, fine pointers only (touch fires false hovers on tap). */
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   :root.motion-ready .game:not([aria-current]):hover {
-    background-color: var(--court-paper);
+    background-color: var(--court-ink);
   }
 }

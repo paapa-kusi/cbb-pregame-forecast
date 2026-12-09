@@ -1,5 +1,13 @@
 # Maintainer handoff
 
+## December 8 · Brand implementation
+
+The desk, legacy workbench and pilot card use the BR-01 visual system. Review the [desktop desk](docs/product/iteration-3/after/scouting-story-1440x900.png), [phone desk](docs/product/iteration-3/after/scouting-story-390x844.png), [desktop comparator](docs/product/iteration-3/after/ledger-1440x900.png) and [measurement report and commands](docs/product/iteration-3/README.md). The viewport regression failed against the prior design at both widths, and passed against the package. A provisional desktop comparator clipped its error notes. The final single-line desktop title restores all three cells to the first viewport.
+
+Local verification passed 28 packaged Playwright checks, 208 Python tests, 10 Node tests, fixture validation and snapshot regeneration checks. The offline Chrome smoke covered 18 page/state/viewport combinations, with zero axe violations, horizontal overflow, external requests, failed requests or JavaScript errors. Desk screenshots match the retained original, first-desk and iteration-2 references at zero pixel tolerance. Manual color calculations and geometry are recorded in [inspection.json](docs/product/iteration-3/after/inspection.json).
+
+Next step is the coordinator’s independent visual critique. Hosted CI and live verification remain pending for this local candidate.
+
 Verified December 7, 2026. [Main CI](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/workflows/ci.yml) covers the tracked inputs. [GitHub Pages](https://paapa-kusi.github.io/cbb-pregame-forecast/) serves the archived and fixture showcase. See the [Pages deployment history](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/workflows/pages.yml). The scoreboard is a dated snapshot. Updates require reviewed final evidence.
 
 | Path | Current contract |

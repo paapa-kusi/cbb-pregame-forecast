@@ -6,8 +6,6 @@
 <title>Basketball Outcome Card</title>
 <link rel="stylesheet" href="brand/brand.css">
 <style>
-  :root{--bg:#fafaf8;--fg:#1b1d1f;--mute:#5c6166;--line:#d9d9d4;--card:#fff;--acc:#1f5a8a;--bad:#9a3412;--good:#1d6b43}
-  @media (prefers-color-scheme:dark){:root{--bg:#15171a;--fg:#e8e8e4;--mute:#a1a6ab;--line:#33373c;--card:#1d2024;--acc:#7db4e6;--bad:#f0a070;--good:#6fcf9b}}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
   main{max-width:46rem;margin:0 auto;padding:2rem 1rem 4rem}
@@ -38,17 +36,32 @@
   summary{cursor:pointer;font-weight:600;min-height:44px;align-content:center}
   code{font:.85em ui-monospace,Menlo,monospace;word-break:break-all}
   ul{padding-left:1.2rem}
-  :root {color-scheme:light;--bg:var(--court-paper,#f4ede1);--fg:var(--court-ink,#0e1520);--mute:#515650;--line:#b8b6ab;--card:#fffcf6;--acc:#773513;--bad:#94320b;--good:#195735}
+  :root {color-scheme:dark;--bg:var(--court-ink);--fg:var(--court-paper);--mute:var(--court-muted);--line:var(--court-line);--card:var(--court-panel);--acc:var(--court-accent);--bad:var(--court-wood);--good:var(--court-paper)}
+  body {background-image:linear-gradient(#33465c25 1px,transparent 1px),linear-gradient(90deg,#33465c25 1px,transparent 1px);background-size:48px 48px}
+  :focus-visible {outline:3px solid var(--court-focus);outline-offset:3px}
+  .sheet {color:var(--acc);font:750 .875rem var(--court-display);letter-spacing:.14em;text-transform:uppercase}
+  h1 {text-transform:uppercase}
   body {font-family:var(--court-text,system-ui,sans-serif)}
-  main > .brand-lockup {display:inline-flex;align-items:center;gap:.65rem;min-height:44px;font-weight:750}
+  .masthead {background:var(--bg);border-bottom:1px solid var(--line)}
+  .masthead-inner {max-width:74rem;padding:.45rem 1rem;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+  .masthead nav {display:flex;gap:.75rem}
+  .masthead nav a {display:inline-flex;align-items:center;min-height:44px;color:var(--fg);font:750 .95rem/1 var(--court-display);letter-spacing:.06em;text-transform:uppercase;text-decoration:none}
+  .masthead [aria-current] {box-shadow:inset 0 -3px var(--acc)}
+  .masthead .brand-lockup {color:var(--fg)}
   h1,h2,.stat b {font-family:var(--court-display,system-ui,sans-serif);font-weight:750}
   h1 {font-size:clamp(2.6rem,5vw,4.25rem);line-height:1;margin:1rem 0}
   .stat {border-radius:0;border-top:3px solid var(--court-wood,#c8874a)}
 </style>
 </head>
 <body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="brand-lockup" href="index.html"><img class="brand-lockup__mark" src="brand/logo.svg" alt="" width="38" height="38"><span class="brand-lockup__word"><span>Pregame</span> <span>Ledger</span></span></a>
+    <nav aria-label="Showcase"><a href="scouting-story.html">Scouting desk</a><a href="basketball-outcome.html" aria-current="page">Pilot</a><a href="brand/index.html">Brand</a></nav>
+  </div>
+</header>
 <main>
-  <a class="brand-lockup" href="scouting-story.html"><img src="brand/logo.svg" width="32" height="32" alt=""> Scouting desk</a>
+<p class="sheet">Manual pilot / Outcome card</p>
 <h1>One pilot game, scored honestly</h1>
 <p class="lede">Memphis at Baylor, Dec 5, 2026. The ledger records the candidate lock 56 hours before the scheduled tip. Against the official final, the candidate missed by 3 points more than the frozen baseline.</p>
 <p><span class="tag">Measured</span> from a single local runner; cutoff (exclusive) 2026-12-06T06:38:31Z. Nothing here is a claim of predictive skill.</p>

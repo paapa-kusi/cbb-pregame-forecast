@@ -179,6 +179,7 @@
     id("game-title").textContent = selected.querySelector("strong").textContent;
     id("dateline").textContent = selected.querySelector("small").textContent + " / Archive";
     id("state").textContent = selected.querySelector("span").textContent;
+    id("state").dataset.state = {vermont:"locked", mcneese:"archive", lemoyne:"horizon"}[game];
     for (const tab of tabs) {
       tab.href = "#" + game + "-" + tab.dataset.view;
       if (tab.dataset.view === view) tab.setAttribute("aria-current","page");

@@ -32,12 +32,19 @@ test('frozen original and candidate viewport captures', async ({page}, info) => 
   await page.goto(pathToFileURL(path.join(firstDesk,'showcase/scouting-story.html')).href);
   await expect(page).toHaveScreenshot(['verification',name], {maxDiffPixels:0, threshold:0});
   await expect(page).toHaveScreenshot(['iteration-2','before',name], {maxDiffPixels:0, threshold:0});
-  await page.route('https://ledger.test/**', route => {
-    const name = new URL(route.request().url()).pathname.slice(1);
-    return route.fulfill({path:path.join(path.dirname(require('node:url').fileURLToPath(url)),name)});
-  });
+  const pinned = info.outputPath('iteration-two');
+  mkdirSync(pinned, {recursive:true});
+  execFileSync('tar', ['-x','-C',pinned], {input:execFileSync('git',['archive','15fb1f9','showcase'])});
+  let assets = path.join(pinned,'showcase');
+  await page.route('https://ledger.test/**', route =>
+    route.fulfill({path:path.join(assets,new URL(route.request().url()).pathname)}));
   await page.goto('https://ledger.test/scouting-story.html');
-  await expect(page).toHaveScreenshot(['iteration-2','after',name], {maxDiffPixels:0, threshold:0});
+  const exact = {maxDiffPixels:0, threshold:0};
+  await expect(page).toHaveScreenshot(['iteration-2','after',name], exact);
+  await expect(page).toHaveScreenshot(['iteration-3','before',name], exact);
+  assets = path.dirname(require('node:url').fileURLToPath(url));
+  await page.reload();
+  await expect(page).toHaveScreenshot(['iteration-3','after',name], exact);
 });
 
 test('search, missing receipt, history and women’s evidence', async ({page}) => {
@@ -252,4 +259,15 @@ test('skip and evidence links focus destination headings', async ({page}) => {
   await expect(page.locator('#intervals h2')).toBeFocused();
   await page.goBack();
   await expect(page.locator('#season-results-title')).toBeFocused();
+});
+
+test('archive sheet keeps the selected matchup and league control in reach', async ({page}) => {
+  await page.goto(url);
+  await expect(page.locator('#desk-heading')).toHaveText('Called before tip.', {timeout:1000});
+  await expect(page.locator('#slate')).toBeInViewport({ratio:1});
+  await expect(page.locator('.game[aria-current]')).toBeInViewport({ratio:1});
+  await expect(page.locator('#state')).toContainText('07:57:50 UTC');
+  await page.locator('[data-game=lemoyne]').click();
+  await expect(page.locator('#state')).toContainText('Scheduled');
+  await expect(page.locator('#state')).not.toContainText('07:57:50');
 });
