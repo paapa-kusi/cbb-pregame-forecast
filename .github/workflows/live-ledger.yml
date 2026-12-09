@@ -15,6 +15,8 @@ jobs:
     if: github.event_name == 'schedule' && github.run_attempt == '1' && github.ref == 'refs/heads/main' && vars.LIVE_LEDGER_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      commit: ${{ steps.publish.outputs.commit }}
     permissions:
       contents: write
     env:
@@ -77,6 +79,7 @@ jobs:
         run: python3 -B live_nightly.py --ledger "$LEDGER" --run-id "$GITHUB_RUN_ID"
 
       - name: Publish the append-only checkpoint
+        id: publish
         if: steps.provisioning.outputs.ready == 'true'
         env:
           PARENT: ${{ steps.base.outputs.parent }}
@@ -136,3 +139,13 @@ jobs:
           export GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader"
           export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
           git -c core.hooksPath="$SCRATCH/hooks" push origin "$checkpoint:$DATA_REF"
+          printf "commit=%s\n" "$checkpoint" >> "$GITHUB_OUTPUT"
+
+  witness:
+    name: Live ledger publication ${{ needs.checkpoint.outputs.commit }}
+    needs: checkpoint
+    if: needs.checkpoint.outputs.commit != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "Checkpoint pushed in the preceding job."
