@@ -3,6 +3,7 @@ name: Nightly live ledger
 on:
   schedule:
     - cron: "17 14 * * *"
+    - cron: "17 19 9 12 *" # One-time December 9 pilot catch-up
 
 permissions: {}
 
@@ -30,8 +31,13 @@ jobs:
       - name: Check provisioning
         id: provisioning
         env:
+          LEDGER_SCHEDULE: ${{ github.event.schedule }}
           HAS_PROVIDER_KEY: ${{ secrets.DUNKAPI_API_KEY != '' }}
         run: |
+          if [[ "$LEDGER_SCHEDULE" == '17 19 9 12 *' && "$(date -u +%F)" != 2026-12-09 ]]; then
+            echo "The one-time pilot catch-up has expired"
+            exit 0
+          fi
           if [[ "$HAS_PROVIDER_KEY" != true ]]; then
             echo "DUNKAPI_API_KEY is required when the nightly ledger is enabled" >&2
             exit 1
