@@ -219,6 +219,7 @@
   function openEvidenceTarget() {
     const target = id(location.hash.slice(1));
     if (target?.closest("#evidence-reports")) id("evidence-reports").open = true;
+    if (target?.matches("section.section")) target.querySelector("h2")?.focus();
   }
   window.addEventListener("hashchange", () => {
     openEvidenceTarget();
@@ -229,6 +230,16 @@
       focusMatchup();
     }
   });
+  // Chrome applies the initial fragment scroll after deferred scripts run.
+  window.addEventListener("load", () => requestAnimationFrame(openEvidenceTarget));
+  for (const link of document.querySelectorAll('#evidence-link, #season-results a[href^="#"]')) {
+    link.addEventListener("click", event => {
+      if (link.hash === location.hash && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+        event.preventDefault();
+        openEvidenceTarget();
+      }
+    });
+  }
   openEvidenceTarget();
   report();
   render();

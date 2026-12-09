@@ -15,6 +15,7 @@
   <script src="season-results.js" defer></script>
 </head>
 <body>
+  <a class="skip-main" href="#desk-heading">Skip to main content</a>
   <header class="masthead">
     <div class="wrap masthead-inner">
       <a class="brand-lockup brand-lockup--inline" href="index.html"><img class="brand-lockup__mark" src="brand/logo.svg" alt="" width="38" height="38"><span class="brand-lockup__word"><span>Pregame</span> <span>Ledger</span></span></a>
@@ -26,14 +27,14 @@
       <div class="desk-title">
         <div class="edition">
           <p class="eyebrow">Division I basketball &nbsp; / &nbsp; Matchup archive</p>
-          <h1>Scouting desk</h1>
+          <h1 id="desk-heading" tabindex="-1">Scouting desk</h1>
           <p class="archive-stamp">Data as of <time datetime="2026-12-07T20:40:44Z">Dec 7, 2026 · 20:40 UTC</time></p>
         </div>
         <img class="court-drawing" src="brand/court.svg" alt="">
       </div>
       <div class="desk-search">
         <label for="query">Search matchups
-          <input id="query" type="search" placeholder="Team or game date">
+          <input id="query" type="search" placeholder="Team or YYYY-MM-DD">
         </label>
         <label for="slate">Archive league
           <select id="slate">
@@ -65,7 +66,7 @@
             <i class="monogram" aria-hidden="true">LM / FF</i>
             <strong>Le Moyne at Fairfield</strong>
             <small class="row-tip">Scheduled 22:00 UTC · Fairfield home game</small>
-            <span>◷ Upcoming in Dec 3, 2026 schedule capture</span>
+            <span>◷ Scheduled in Dec 3, 2026 capture</span>
             <b class="chosen">Selected</b></a>
           </div>
           <p id="empty" role="status"></p>
@@ -148,8 +149,8 @@
           </article>
           <article id="lemoyne-brief" hidden>
             <h3>Published schedule</h3>
-            <p>Le Moyne was scheduled to visit Fairfield on December 13, 2026 at 22:00 UTC. The December 3 capture listed this game as upcoming.</p>
-            <p>Schedule observed 2026-12-03T06:16:44Z. Forecast coverage is unverified.</p>
+            <p>The archived Le Moyne schedule listed a December 13, 2026 tip at 22:00 UTC at Fairfield.</p>
+            <p>Schedule captured <time datetime="2026-12-03T06:16:44Z">December 3, 2026 at 06:16:44 UTC</time>. Forecast coverage is unverified.</p>
             <a href="https://lemoynedolphins.com/sports/mens-basketball/schedule/2026-27?grid=true">Le Moyne Athletics schedule</a>
           </article>
           <article id="lemoyne-unavailable" hidden>
@@ -168,14 +169,14 @@
           </article>
         </section>
       </div>
-      <p class="key">Archive states &nbsp; ◷ Upcoming at capture &nbsp; ◆ Forecast locked &nbsp; ■ Final &nbsp; ⊘ Archive only · verified lock unavailable</p>
+      <p class="key">Archive states &nbsp; ◷ Scheduled at capture &nbsp; ◆ Forecast locked &nbsp; ■ Final &nbsp; ⊘ Archive only · verified lock unavailable</p>
       <p id="announcement" class="sr" role="status"></p>
     </section>
     <section id="season-results" class="section" aria-labelledby="season-results-title">
       <div class="section-header">
         <div>
           <p class="eyebrow">Retrospective · Seasons ending 2022–2025</p>
-          <h2 id="season-results-title">Season results</h2>
+          <h2 id="season-results-title" tabindex="-1">Season results</h2>
         </div>
         <p>Models in each league are compared on the same games. Lower margin error and Brier score are better.</p>
       </div>
@@ -204,7 +205,7 @@
     </section>
     <details id="evidence-reports">
       <summary>Evidence reports and receipts</summary>
-      <section id="intervals" class="section"><h2>Season intervals and calibration</h2>
+      <section id="intervals" class="section"><h2 tabindex="-1">Season intervals and calibration</h2>
         <div data-report="M">
           <table class="season-metrics">
             <caption>Margin Elo by season · points</caption>
@@ -245,11 +246,12 @@
       <div class="section-header">
         <div>
           <p class="eyebrow">Men’s archived prospective ledger</p>
-          <h2 id="checkpoint-title">Forecast checkpoint</h2>
+          <h2 id="checkpoint-title" tabindex="-1">Forecast checkpoint</h2>
         </div>
         <p>December 6, 2026 at <time datetime="2026-12-06T07:57:50Z">07:57:50 UTC</time>. The ledger recorded 89 paired locks across 527 declared games.</p>
       </div>
-      <p class="checkpoint-note"><strong>Dated live checkpoint · December 6, 2026 · No scored pairs.</strong> Paired error unavailable. Of 527 declared games, 89 were locked awaiting eligible finals, 2 withheld for sparse history and 436 outside the lock horizon.</p>
+      <p class="checkpoint-note"><strong>Pre-settlement checkpoint · December 6, 2026 · 0 scored, 89 pending.</strong> Paired error unavailable. Of 527 declared games, 89 were locked awaiting eligible finals, 2 withheld for sparse history and 436 outside the lock horizon.</p>
+      <h3>Post-settlement archive · December 7, 2026 · 1 scored, 88 pending</h3>
       <div class="replay-grid">
         <article>
           <h3>Vermont at Florida</h3>
@@ -284,7 +286,7 @@
       <div class="section-header">
         <div>
           <p class="eyebrow">Fictional games and receipts</p>
-          <h2 id="replay-title">Synthetic replay</h2>
+          <h2 id="replay-title" tabindex="-1">Synthetic replay</h2>
         </div>
         <p>Margins are signed as home minus away. Each absolute error compares a frozen estimate with the final margin from the same game.</p>
       </div>
@@ -324,7 +326,7 @@
       <div class="section-header">
         <div>
           <p class="eyebrow">Supplied result</p>
-          <h2 id="pilot-title">Manual pilot</h2>
+          <h2 id="pilot-title" tabindex="-1">Manual pilot</h2>
         </div>
         <p>Margin mean absolute error, in points. Lower is better.</p>
       </div>

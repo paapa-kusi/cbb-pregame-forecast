@@ -60,7 +60,8 @@ test('search, missing receipt, history and women’s evidence', async ({page}) =
   await page.getByRole('link',{name:'Evidence',exact:true}).click();
   await expect(page.locator('#season-results-caption')).toContainText('Women’s');
   await expect(page.locator('[data-report=W]')).toContainText('10.061');
-  await expect(page.locator('#checkpoint')).toContainText('No scored pairs');
+  await expect(page.locator('#checkpoint')).toContainText('December 6, 2026 · 0 scored, 89 pending');
+  await expect(page.locator('#checkpoint')).toContainText('December 7, 2026 · 1 scored, 88 pending');
 });
 
 test('keyboard-only navigation, accessibility and layout', async ({page}) => {
@@ -130,6 +131,8 @@ test('brief during script load and recovery after missing data', async ({page}) 
 });
 
 test('schedule-only direct link loads without a forecast', async ({page}) => {
+  await page.goto(url + '#lemoyne-brief');
+  await expect(page.locator('#lemoyne-brief time')).toHaveText('December 3, 2026 at 06:16:44 UTC');
   await page.goto(url + '#lemoyne-lock');
   await expect(page.locator('#detail article:visible')).toContainText('Schedule evidence only');
   await expect(page.locator('#season-results-body')).toBeVisible();
@@ -173,6 +176,17 @@ test('archive search and dated court header fit the opening viewport', async ({p
   await expect(page.locator('.desk-title img')).toBeVisible();
   await expect(page.locator('.game .monogram')).toHaveCount(3);
   await expect(page.locator('[data-view=baseline]')).toBeInViewport({ratio:1});
+  if (page.viewportSize().width === 1440) {
+    await expect(page.locator('#vermont-brief a')).toBeInViewport({ratio:1});
+    await page.locator('[data-view=baseline]').click();
+    const tops = await page.locator('.comparison dd:first-of-type').evaluateAll(
+      values => values.map(value => value.getBoundingClientRect().top)
+    );
+    expect(new Set(tops).size).toBe(1);
+    for (const note of await page.locator('.comparison dd:last-child').all()) {
+      await expect(note).toBeInViewport({ratio:1});
+    }
+  }
 });
 
 test('motion preference changes preserve the active comparison', async ({page}) => {
@@ -194,6 +208,7 @@ test('brand guide renders accessibly at both sizes', async ({page}) => {
   await page.goto(url);
   await page.getByRole('link',{name:'Brand',exact:true}).click();
   await expect(page.locator('main h1')).toBeVisible();
+  expect(await page.locator('.bar__nav').evaluate(nav => nav.scrollWidth - nav.clientWidth)).toBe(0);
   await page.addScriptTag({content:require('axe-core').source});
   expect(await page.evaluate(async ()=>(await axe.run()).violations.map(v=>[v.id,v.nodes.map(n=>n.target)]))).toEqual([]);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBe(0);
@@ -210,4 +225,31 @@ test('evidence and archive-only views pass the accessibility scan', async ({page
     expect(issues).toEqual([]);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBe(0);
   }
+});
+
+test('skip and evidence links focus destination headings', async ({page}) => {
+  await page.route('https://ledger.test/**', route => route.fulfill({
+    path: path.join(path.dirname(require('node:url').fileURLToPath(url)), new URL(route.request().url()).pathname)
+  }));
+  await page.goto('https://ledger.test/scouting-story.html');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', {name:'Skip to main content'})).toBeFocused({timeout:1000});
+  await page.keyboard.press('Enter');
+  await expect(page.locator('main h1')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#query')).toBeFocused();
+  await page.locator('#evidence-link').click();
+  await expect(page.locator('#season-results-title')).toBeFocused();
+  await page.locator('a[href="#checkpoint"]').click();
+  await expect(page.locator('#checkpoint-title')).toBeFocused();
+  await page.goBack();
+  await expect(page.locator('#season-results-title')).toBeFocused();
+  await page.reload();
+  await expect(page.locator('#season-results-title')).toBeFocused();
+  await page.locator('#evidence-link').click();
+  await expect(page.locator('#season-results-title')).toBeFocused();
+  await page.locator('#report-link').click();
+  await expect(page.locator('#intervals h2')).toBeFocused();
+  await page.goBack();
+  await expect(page.locator('#season-results-title')).toBeFocused();
 });
