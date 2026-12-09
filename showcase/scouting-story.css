@@ -209,9 +209,7 @@ body {
 .masthead { background:var(--ink); color:var(--court-paper) }
 #reset { font:inherit; min-height:44px; width:100% }
 nav a { font:750 .96rem/1 var(--court-display); letter-spacing:.07em; text-transform:uppercase; text-decoration:none }
-.masthead nav a:first-child, nav a:hover { box-shadow:inset 0 -3px var(--court-accent) }
-body:has(.section:target, #evidence-reports :target) .masthead nav a:first-child { box-shadow:none }
-body:has(.section:target, #evidence-reports :target) #evidence-link { box-shadow:inset 0 -3px var(--court-accent) }
+.masthead nav [aria-current], nav a:hover { box-shadow:inset 0 -3px var(--court-accent) }
 .eyebrow,.section-header .eyebrow { text-transform:uppercase; font:750 .85rem/1.2 var(--court-display); letter-spacing:.14em; color:var(--court-accent) }
 .desk-title { border:0; margin-top:0; padding-inline:0; border-bottom:1px solid var(--rule) }
 .desk-title h1 { line-height:.84; font-weight:900; letter-spacing:-.005em }
@@ -231,6 +229,7 @@ h1 em { font-style:normal; color:var(--court-accent) }
 :focus-visible,.masthead :focus-visible,.desk-search :focus-visible,.detail-head :focus-visible { outline:3px solid var(--court-focus); outline-offset:2px }
 @media(max-width:43rem) {
   .desk-title h1 { font-size:clamp(3rem,14vw,5rem) }
+  #season-results .section-header { border-bottom-color:var(--court-wood) }
   .desk-title { padding-inline:.25rem }
   .court-drawing { right:-9%; width:50% }
 }

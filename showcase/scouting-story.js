@@ -198,6 +198,7 @@
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       if (location.hash !== control.hash) history.pushState({search: query.value, league: league.value}, "", control.hash);
+      updateSectionNav();
       render();
       if (control.dataset.game) focusMatchup();
     });
@@ -217,7 +218,16 @@
     id("season-league").dispatchEvent(new Event("change"));
   });
   id("season-league").addEventListener("change", report);
+  function updateSectionNav() {
+    const evidence = id(location.hash.slice(1))?.closest("#season-results, #evidence-reports");
+    const current = evidence ? "evidence-link" : "desk-link";
+    for (const name of ["desk-link", "evidence-link"]) {
+      if (name === current) id(name).setAttribute("aria-current", "location");
+      else id(name).removeAttribute("aria-current");
+    }
+  }
   function openEvidenceTarget() {
+    updateSectionNav();
     const target = id(location.hash.slice(1));
     if (target?.closest("#evidence-reports")) id("evidence-reports").open = true;
     if (target?.matches("section.section")) target.querySelector("h2")?.focus();

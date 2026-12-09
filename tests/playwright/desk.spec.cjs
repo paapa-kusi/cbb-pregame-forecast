@@ -271,3 +271,26 @@ test('archive sheet keeps the selected matchup and league control in reach', asy
   await expect(page.locator('#state')).toContainText('Scheduled');
   await expect(page.locator('#state')).not.toContainText('07:57:50');
 });
+
+test('field notes navigation reserves orange for the current underline', async ({page}) => {
+  await page.goto(new URL('index.html', url).href);
+  const links = page.locator('.top nav a');
+  for (const link of await links.all()) {
+    await expect(link).toHaveCSS('color', 'rgb(244, 237, 225)', {timeout:1000});
+    await expect(link).toHaveCSS('box-shadow', await link.getAttribute('aria-current')
+      ? 'rgb(255, 91, 31) 0px -3px 0px 0px inset' : 'none');
+  }
+});
+
+test('section navigation follows Evidence deep links and Back', async ({page}) => {
+  const current = page.locator('.masthead nav [aria-current="location"]');
+  await page.goto(url + '#intervals');
+  await expect(current).toHaveText('Evidence', {timeout:1000});
+  await expect(page.locator('#intervals h2')).toBeFocused();
+  await page.locator('.masthead a[href="#matchup"]').click();
+  await expect(current).toHaveText('Desk');
+  await page.goBack();
+  await expect(current).toHaveText('Evidence');
+  await expect(current).toHaveCSS('box-shadow', 'rgb(255, 91, 31) 0px -3px 0px 0px inset');
+  await expect(page.locator('#intervals h2')).toBeFocused();
+});
