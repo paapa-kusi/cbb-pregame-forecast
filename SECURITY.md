@@ -6,7 +6,7 @@ Use GitHub's private vulnerability reporting when the repository offers it. Unti
 
 ## Audit
 
-Reviewed public `main` at `4981f1b` on December 9, 2026. **FIXED** refers to the changes in this audit PR. Findings and checks cover this repository, its staging pipeline, and the named GitHub settings. The nightly provider workflow was inactive during the audit.
+Reviewed public `main` at `4981f1b` on December 9, 2026. **FIXED** refers to changes in [PR #34](https://github.com/paapa-kusi/cbb-pregame-forecast/pull/34). Findings and checks cover this repository, its staging pipeline, and the named GitHub settings. The nightly provider workflow was inactive during the audit.
 
 | Item | Verdict | Evidence |
 | --- | --- | --- |
