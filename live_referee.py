@@ -113,15 +113,19 @@ def score_pair(lock, settled, final):
     return expected
 
 
+def verify_actual_tips(locks, finals):
+    for key, (_, published) in locks.items():
+        final = finals.get(key)
+        if final is not None and published is not None and published >= timestamp(final["actual_tip"]):
+            raise ValueError("lock publication was at or after verified actual tip")
+
+
 def evaluate(rows, witnesses, finals):
     locks, settlements = read_locks(rows, witnesses)
     finals_by_game = {event_key(row): row for row in finals}
     if len(finals_by_game) != len(finals):
         raise ValueError("duplicate independent finals")
-    for key, (_, published) in locks.items():
-        final = finals_by_game.get(key)
-        if final is not None and published is not None and published >= timestamp(final["actual_tip"]):
-            raise ValueError("lock publication was at or after verified actual tip")
+    verify_actual_tips(locks, finals_by_game)
     errors = {league: [] for league in LEAGUES}
     for key, settled in settlements.items():
         if key in finals_by_game:
