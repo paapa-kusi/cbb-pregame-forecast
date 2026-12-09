@@ -9,7 +9,7 @@ The target is an automatically settled forecast pair for each league. The refere
 | Keep raw provider responses and independent finals private. Publish derived predictions, paired errors and the observation receipts on a dedicated data branch. | A public results file would replicate the provider's feed. |
 | Require real paired examples for both leagues before counting the headline as delivered. | One archived men's game leaves the live result and women's coverage unmeasured. |
 
-The off-box verifier takes an array of witnesses keyed by exact checkpoint commit SHA. Each witness includes `event` (schedule), `run_id` and `published_at` using the successful scheduled run's GitHub-server completion time after the push. Independently establish the run-to-commit binding before supplying a witness. The finals array contains league, stable game ID, home and away IDs, scores, actual tip and completion time. Keep both inputs outside the worker checkout.
+The off-box verifier takes an array of witnesses keyed by exact checkpoint commit SHA. Each witness includes `event` (schedule), `run_id` and `published_at` using GitHub's completion time for the witness job after the push. The job name includes the exact published commit. Run `python3 -B live_witness.py RUN_ID --reviewed-sha SHA` per trusted workflow run and collect the outputs in the witnesses array. The referee and collector use string run IDs. The finals array contains league, stable game ID, home and away IDs, scores, actual tip and completion time. Keep both inputs outside the worker checkout.
 
 ```sh
 python3 -B live_referee.py --ref origin/live-ledger-data --witnesses /path/to/witnesses.json --finals /path/to/finals.json
