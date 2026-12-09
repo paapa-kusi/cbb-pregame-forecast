@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="t">
+  <title id="t">Pregame Ledger mark</title>
+  <rect width="64" height="64" rx="12" fill="#0E1520"/>
+  <g fill="none" stroke-linecap="butt" stroke-linejoin="miter">
+    <path d="M14 11V50H52" stroke="#F4EDE1" stroke-width="7"/>
+    <path d="M27 50V12H35a9.5 9.5 0 0 1 0 19H27" stroke="#F4EDE1" stroke-width="7"/>
+    <path d="M45 39V58" stroke="#FF5B1F" stroke-width="5"/>
+  </g>
+</svg>
