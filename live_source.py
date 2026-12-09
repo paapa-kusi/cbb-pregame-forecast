@@ -14,7 +14,7 @@ _HOST = "mcp.dunkapi.com"
 _PATH = "/v1/list_games"
 _LEAGUES = {"M": "ncaam", "W": "ncaaw"}
 _PAGE_SIZE = 200
-_REQUEST_BUDGET = 6
+_REQUEST_BUDGET = 3
 _MAX_BODY_BYTES = 2 * 1024 * 1024
 _EASTERN = ZoneInfo("America/New_York")
 
@@ -68,77 +68,82 @@ def _request_page(key, params):
         raise ValueError("invalid DunkAPI list_games JSON") from None
 
 
-def _normalize(row, league, start, end):
-    game = str(_id(row["game_id"]))
-    home, away = row["home"], row["away"]
-    home_id, away_id = _id(home["team_id"]), _id(away["team_id"])
-    if home_id == away_id:
-        raise ValueError("home and away must be distinct")
-    if row.get("league", _LEAGUES[league]) != _LEAGUES[league]:
-        raise ValueError("unexpected game league")
+def _final_scores(home, away):
+    home_score, away_score = home["score"], away["score"]
+    if any(type(score) is not int or score < 0 for score in (home_score, away_score)):
+        raise ValueError("invalid final scores")
+    if home_score == away_score:
+        raise ValueError("tied final")
+    return {"home_score": home_score, "away_score": away_score}
+
+
+def _checked_tip(row, start, end):
     tip = _tip(row["starts_at"])
     local_day = tip.astimezone(_EASTERN).date()
     if _date(row["date"]) != local_day or not start <= local_day <= end:
         raise ValueError("game date outside requested Eastern dates or inconsistent with tip")
+    return tip.isoformat().replace("+00:00", "Z")
+
+
+def _normalize(row, league, start, end):
+    game = str(_id(row["game_id"]))
+    home, away = row["home"], row["away"]
+    home_id, away_id = _id(home["team_id"]), _id(away["team_id"])
+    if home_id == away_id or row.get("league", _LEAGUES[league]) != _LEAGUES[league]:
+        raise ValueError("unexpected league or identical teams")
     status, neutral = row["status"], row["neutral_site"]
     if status not in ("scheduled", "final") or type(neutral) is not bool:
         raise ValueError("invalid status or neutral-site flag")
     game_row = {
         "game": game, "league": league, "home": home_id, "away": away_id,
-        "scheduled_tip": tip.isoformat().replace("+00:00", "Z"),
+        "scheduled_tip": _checked_tip(row, start, end),
         "status": status, "neutral": neutral,
     }
     if status == "final":
-        home_score, away_score = home["score"], away["score"]
-        if any(type(score) is not int or score < 0 for score in (home_score, away_score)):
-            raise ValueError("invalid final scores")
-        if home_score == away_score:
-            raise ValueError("tied final")
-        game_row.update(home_score=home_score, away_score=away_score)
+        game_row.update(_final_scores(home, away))
     return game_row
 
 
-def fetch_games(key, league, start, end):
-    """Fetch one league (M/W) over inclusive Eastern calendar dates.
+def _parse_page(payload, offset):
+    if "error" in payload:
+        raise ValueError("provider error envelope")
+    page = payload["data"]
+    rows, count, next_offset = page["games"], page["count"], page["next_offset"]
+    if type(rows) is not list or type(count) is not int or count != len(rows):
+        raise ValueError("invalid game page")
+    if count > _PAGE_SIZE:
+        raise ValueError("oversized game page")
+    if next_offset is not None and (
+        type(next_offset) is not int or not count or next_offset != offset + count
+    ):
+        raise ValueError("invalid page offset")
+    return rows, next_offset
 
-    Return complete pages as normalized rows in provider order. Raise on a
-    malformed response or an unfinished range at the six-request limit.
-    """
+
+def fetch_games(key, league, start, end):
+    """Fetch one league over inclusive Eastern dates, with at most three requests."""
     if not isinstance(key, str) or not re.fullmatch(r"[!-~]+", key):
         raise ValueError("invalid DunkAPI API key")
-    if league not in ("M", "W"):
+    if league not in _LEAGUES:
         raise ValueError("league must be M or W")
     start, end = _date(start), _date(end)
     if start > end:
         raise ValueError("start must be on or before end")
-
-    params = {
-        "league": _LEAGUES[league], "from": start.isoformat(), "to": end.isoformat(),
-        "limit": _PAGE_SIZE, "offset": 0,
-    }
-    games, seen = [], set()
+    params = {"league": _LEAGUES[league], "from": start.isoformat(), "to": end.isoformat(),
+              "limit": _PAGE_SIZE, "offset": 0}
+    games = {}
     for _ in range(_REQUEST_BUDGET):
         payload = _request_page(key, params)
         try:
-            if "error" in payload:
-                raise ValueError("provider error envelope")
-            page = payload["data"]
-            rows, count, next_offset = page["games"], page["count"], page["next_offset"]
-            if type(rows) is not list or type(count) is not int or count != len(rows):
-                raise ValueError("invalid game page")
-            if count > _PAGE_SIZE:
-                raise ValueError("oversized game page")
+            rows, next_offset = _parse_page(payload, params["offset"])
             for row in rows:
-                game_row = _normalize(row, league, start, end)
-                if game_row["game"] in seen:
+                game = _normalize(row, league, start, end)
+                if game["game"] in games:
                     raise ValueError("duplicate game")
-                seen.add(game_row["game"])
-                games.append(game_row)
-            if next_offset is None:
-                return games
-            if type(next_offset) is not int or not count or next_offset != params["offset"] + count:
-                raise ValueError("invalid page offset")
+                games[game["game"]] = game
         except (KeyError, TypeError, ValueError, OverflowError, AttributeError):
             raise ValueError("invalid DunkAPI list_games payload") from None
+        if next_offset is None:
+            return list(games.values())
         params["offset"] = next_offset
-    raise RuntimeError("DunkAPI list_games exceeded six-request budget; narrow the dates")
+    raise RuntimeError("DunkAPI list_games exceeded three-request budget; narrow the dates")
