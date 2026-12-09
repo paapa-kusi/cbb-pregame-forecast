@@ -1,0 +1,63 @@
+{
+  "browser": "158.0.8127.108",
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900,
+      "resources": {
+        "scouting-story.html": 19119,
+        "brand/brand.css": 6984,
+        "scouting-story.css": 15144,
+        "scouting-motion.css": 3153,
+        "brand/court.svg": 1107,
+        "scouting-story-data.js": 1914,
+        "scouting-story.js": 10402,
+        "scouting-motion.js": 945,
+        "season-results-data.js": 1141,
+        "season-results.js": 1610,
+        "brand/logo.svg": 501,
+        "brand/fonts/big-shoulders-display-subset.woff": 18876
+      },
+      "bytes": 80896,
+      "samples": [
+        200,
+        184,
+        184,
+        180,
+        180,
+        184,
+        152
+      ],
+      "medianMs": 184
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "resources": {
+        "scouting-story.html": 19119,
+        "brand/brand.css": 6984,
+        "scouting-story.css": 15144,
+        "scouting-motion.css": 3153,
+        "brand/court.svg": 1107,
+        "scouting-story-data.js": 1914,
+        "scouting-story.js": 10402,
+        "scouting-motion.js": 945,
+        "season-results-data.js": 1141,
+        "season-results.js": 1610,
+        "brand/logo.svg": 501,
+        "brand/fonts/big-shoulders-display-subset.woff": 18876
+      },
+      "bytes": 80896,
+      "samples": [
+        184,
+        176,
+        156,
+        180,
+        180,
+        180,
+        176
+      ],
+      "medianMs": 180
+    }
+  ]
+}

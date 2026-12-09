@@ -1,0 +1,51 @@
+{
+  "browser": "158.0.8127.108",
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900,
+      "resources": {
+        "scouting-story.html": 18359,
+        "scouting-story.css": 8637,
+        "scouting-story-data.js": 1914,
+        "scouting-story.js": 9822,
+        "season-results-data.js": 1141,
+        "season-results.js": 1610
+      },
+      "bytes": 41483,
+      "samples": [
+        372,
+        304,
+        260,
+        308,
+        336,
+        252,
+        452
+      ],
+      "medianMs": 308
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "resources": {
+        "scouting-story.html": 18359,
+        "scouting-story.css": 8637,
+        "scouting-story-data.js": 1914,
+        "scouting-story.js": 9822,
+        "season-results-data.js": 1141,
+        "season-results.js": 1610
+      },
+      "bytes": 41483,
+      "samples": [
+        200,
+        228,
+        332,
+        672,
+        292,
+        908,
+        352
+      ],
+      "medianMs": 332
+    }
+  ]
+}

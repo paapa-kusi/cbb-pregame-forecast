@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Pregame Ledger brand guidelines: lockup, mark, palette, type, court motif, evidence states and usage rules for the scouting desk.">
+  <meta name="theme-color" content="#0E1520">
+  <title>Pregame Ledger · Brand</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="brand.css">
+  <link rel="stylesheet" href="guidelines.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the guidelines</a>
+  <header class="bar">
+    <div class="shell bar__row">
+      <a class="brand-lockup" href="../scouting-story.html" aria-label="Pregame Ledger scouting desk">
+        <img class="brand-lockup__mark" src="logo.svg" alt="" width="40" height="40">
+        <span class="brand-lockup__word"><span>Pregame</span><span>Ledger</span></span>
+      </a>
+      <nav aria-label="Guideline sections">
+        <ul class="bar__nav">
+          <li><a href="#logo">Logo</a></li>
+          <li><a href="#color">Colour</a></li>
+          <li><a href="#type">Type</a></li>
+          <li><a href="#court">Court</a></li>
+          <li><a href="#states">States</a></li>
+          <li><a href="#rules">Do / Don’t</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <span class="court-motif hero__court" aria-hidden="true"></span>
+      <div class="shell hero__grid">
+        <p class="sheet">Sheet BR-01 <span aria-hidden="true">·</span> Brand standard v1 <span aria-hidden="true">·</span> Issued 2026-12-08</p>
+        <h1 id="hero-title" class="hero__title">Called<br>before <em>tip.</em></h1>
+        <p class="hero__lede">The scouting desk speaks like a broadcast and reads like a ledger. Every page shows what was known before tip, when it was known and what was missing. These sheets fix the mark, colours, type and court system used to say that.</p>
+        <dl class="hero__specs">
+          <div><dt>Mood</dt><dd>Broadcast desk × sports magazine</dd></div>
+          <div><dt>Display</dt><dd>Big Shoulders Display, OFL</dd></div>
+          <div><dt>Accent</dt><dd>Tip-off orange #FF5B1F</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section id="logo" class="sec" aria-labelledby="logo-title">
+      <div class="shell">
+        <header class="sec__head">
+          <p class="sec__num">01</p>
+          <h2 id="logo-title">Lockup &amp; mark</h2>
+          <p class="sec__lede">The mark draws the corner of a half court. Sideline and baseline form the <b>L</b>. The lane and free-throw arc form the <b>P</b>. The orange tick crossing the baseline is the exclusive cutoff, the moment after which no evidence counts.</p>
+        </header>
+        <div class="logo-grid">
+          <figure class="plate plate--ink plate--hero">
+            <span class="brand-lockup brand-lockup--xl" role="img" aria-label="Pregame Ledger primary lockup">
+              <img class="brand-lockup__mark" src="logo.svg" alt="" width="40" height="40">
+              <span class="brand-lockup__word"><span>Pregame</span><span>Ledger</span></span>
+            </span>
+            <figcaption>Primary lockup on ink. Clear space equals the mark’s tile radius × 2 on every side.</figcaption>
+          </figure>
+          <figure class="plate plate--paper">
+            <span class="brand-lockup brand-lockup--inline">
+              <img class="brand-lockup__mark" src="logo.svg" alt="" width="40" height="40">
+              <span class="brand-lockup__word"><span>Pregame</span><span>Ledger</span></span>
+            </span>
+            <figcaption>Inline lockup for headers under 56 px tall.</figcaption>
+          </figure>
+          <figure class="plate plate--grid">
+            <svg class="construct" viewBox="0 0 64 64" role="img" aria-labelledby="construct-t">
+              <title id="construct-t">Mark construction: sideline and baseline, lane with free-throw arc, cutoff tick</title>
+              <g class="construct__grid" aria-hidden="true">
+                <path d="M0 8H64M0 16H64M0 24H64M0 32H64M0 40H64M0 48H64M0 56H64M8 0V64M16 0V64M24 0V64M32 0V64M40 0V64M48 0V64M56 0V64"/>
+              </g>
+              <path d="M14 11V50H52" class="construct__l"/>
+              <path d="M27 50V12H35a9.5 9.5 0 0 1 0 19H27" class="construct__p"/>
+              <path d="M45 39V58" class="construct__tick"/>
+            </svg>
+            <figcaption>Construction on an 8-unit grid. Strokes 7/64, tick 5/64.</figcaption>
+          </figure>
+          <figure class="plate plate--ink plate--sizes">
+            <div class="sizes">
+              <img src="logo.svg" alt="" width="64" height="64">
+              <img src="logo.svg" alt="" width="40" height="40">
+              <img src="logo.svg" alt="" width="24" height="24">
+              <img src="logo.svg" alt="" width="16" height="16">
+            </div>
+            <figcaption>Mark sizes: 64, 40, 24 and 16 px. Below 16 px, use the wordmark only.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="color" class="sec sec--paper" aria-labelledby="color-title">
+      <div class="shell">
+        <header class="sec__head">
+          <p class="sec__num">02</p>
+          <h2 id="color-title">Colour</h2>
+          <p class="sec__lede">Five colours, one accent. Orange marks the cutoff, the selection and focus, and nothing else. Hardwood carries court geometry. Ink and paper do the rest.</p>
+        </header>
+        <ul class="swatches" role="list">
+          <li class="swatch" style="--sw: var(--court-ink); --on: var(--court-paper)">
+            <span class="swatch__chip">Ink</span>
+            <code>--court-ink</code><span class="hex">#0E1520</span><span class="use">Primary surface. Paper text 15.7:1.</span>
+          </li>
+          <li class="swatch" style="--sw: var(--court-paper); --on: var(--court-ink)">
+            <span class="swatch__chip swatch__chip--edge">Paper</span>
+            <code>--court-paper</code><span class="hex">#F4EDE1</span><span class="use">Text on ink. Light reading surface.</span>
+          </li>
+          <li class="swatch" style="--sw: var(--court-accent); --on: var(--court-ink)">
+            <span class="swatch__chip">Tip-off</span>
+            <code>--court-accent</code><span class="hex">#FF5B1F</span><span class="use">The single accent. 5.9:1 on ink. Never text on paper.</span>
+          </li>
+          <li class="swatch" style="--sw: var(--court-wood); --on: var(--court-ink)">
+            <span class="swatch__chip">Hardwood</span>
+            <code>--court-wood</code><span class="hex">#C8874A</span><span class="use">Court lines, motif, pending state. 6.1:1 on ink.</span>
+          </li>
+          <li class="swatch" style="--sw: var(--court-line); --on: var(--court-paper)">
+            <span class="swatch__chip">Steel</span>
+            <code>--court-line</code><span class="hex">#33465C</span><span class="use">Decorative rules on ink only (1.9:1). Not for control borders.</span>
+          </li>
+        </ul>
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="pairs-cap">
+          <table class="pairs">
+            <caption id="pairs-cap">Derived roles and measured WCAG contrast</caption>
+            <thead><tr><th scope="col">Token</th><th scope="col">Hex</th><th scope="col">Use</th><th scope="col">Contrast</th></tr></thead>
+            <tbody>
+              <tr><td><code>--court-panel</code></td><td>#172231</td><td>Raised surface on ink</td><td>Paper 13.8:1</td></tr>
+              <tr><td><code>--court-muted</code></td><td>#93A0B2</td><td>Secondary text on ink</td><td>6.9:1 ink, 6.0:1 panel</td></tr>
+              <tr><td><code>--court-line-strong</code></td><td>#647C99</td><td>Control borders, archive state</td><td>4.3:1 ink, 3.7:1 panel</td></tr>
+              <tr><td><code>--court-accent-deep</code></td><td>#B23A0A</td><td>Accent text and focus on paper</td><td>5.2:1 paper</td></tr>
+              <tr><td><code>--court-muted-paper</code></td><td>#566173</td><td>Secondary text on paper</td><td>5.4:1 paper</td></tr>
+              <tr><td><code>--court-line-paper</code></td><td>#8C8172</td><td>Control borders on paper</td><td>3.3:1 paper</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="type" class="sec" aria-labelledby="type-title">
+      <div class="shell">
+        <header class="sec__head">
+          <p class="sec__num">03</p>
+          <h2 id="type-title">Type</h2>
+          <p class="sec__lede">Two families. A condensed display cut sets the headline and the scoreboard. The system text stack carries every sentence, label and number.</p>
+        </header>
+        <div class="type-grid">
+          <div class="specimen">
+            <p class="specimen__label">Display · <code>--court-display</code> · 500–900</p>
+            <p class="specimen__giant" aria-hidden="true">Aa 87–47</p>
+            <p class="specimen__row w5">Vermont at Florida · 500</p>
+            <p class="specimen__row w7">Locked before tip · 700</p>
+            <p class="specimen__row w9">Final +40.0 · 900</p>
+            <p class="specimen__note">Big Shoulders Display by Patric King. SIL Open Font License 1.1. Subset to Basic Latin plus · × – — ‘ ’ “ ” • … ← → −. Uppercase or title case, tracking +0.02em, never below 18 px.</p>
+          </div>
+          <div class="specimen specimen--text">
+            <p class="specimen__label">Text · <code>--court-text</code> · system stack</p>
+            <p class="specimen__para">Both forecasts used the same 1,418 eligible prior finals. The scheduled tip was 17:00 UTC; the actual tip remains unverified at the checkpoint.</p>
+            <table class="numerals">
+              <caption>Tabular numerals align forecast columns</caption>
+              <thead><tr><th scope="col">Forecast</th><th scope="col">Margin</th><th scope="col">Abs. error</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Rolling</th><td>+16.3</td><td>23.66</td></tr>
+                <tr><th scope="row">Incumbent</th><td>+14.1</td><td>25.93</td></tr>
+                <tr><th scope="row">Official final</th><td>+40.0</td><td>—</td></tr>
+              </tbody>
+            </table>
+            <p class="specimen__note">Archived example: Vermont at Florida, settled Dec. 6, 2026, Florida margin in points. 16 px minimum body, 1.55 line height, <code>font-variant-numeric: tabular-nums</code> for every figure column.</p>
+          </div>
+        </div>
+        <ol class="scale" aria-label="Type scale">
+          <li><span class="s4">Ledger</span><code>--court-step-4</code></li>
+          <li><span class="s3">Ledger</span><code>--court-step-3</code></li>
+          <li><span class="s2">Ledger</span><code>--court-step-2</code></li>
+          <li><span class="s1">Ledger desk</span><code>--court-step-1</code></li>
+          <li><span class="s0">Ledger desk body</span><code>--court-step-0</code></li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="court" class="sec sec--court" aria-labelledby="court-title">
+      <div class="shell court-grid">
+        <header class="sec__head">
+          <p class="sec__num">04</p>
+          <h2 id="court-title">Court geometry</h2>
+          <p class="sec__lede">A measured NCAA half court, one unit per tenth of a foot: 12 ft lane, 6 ft free-throw circle, 22 ft 1.75 in three-point arc. It works as a drafting grid behind panels, never behind body text at full strength.</p>
+          <ul class="court-notes">
+            <li><b>Hero / empty state:</b> hardwood at 22–35% opacity.</li>
+            <li><b>Behind data panels:</b> steel at 100%, or hardwood under 12%.</li>
+            <li><b>Tinting:</b> use <code>.court-motif</code> and set <code>color</code>; the SVG is a mask.</li>
+          </ul>
+        </header>
+        <figure class="court-plate">
+          <img src="court.svg" alt="Half-court line drawing: baseline, lane, free-throw circle, restricted arc, three-point arc and centre-circle half." width="500" height="470">
+          <figcaption>
+            <span>Baseline</span><span>Lane 12 × 19 ft</span><span>3PT r 22′ 1.75″</span><span>Half-court</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="states" class="sec sec--paper" aria-labelledby="states-title">
+      <div class="shell">
+        <header class="sec__head">
+          <p class="sec__num">05</p>
+          <h2 id="states-title">Evidence states &amp; leagues</h2>
+          <p class="sec__lede">Every forecast row names its state in words. The bar adds a second cue: solid when a lock exists, dashed when the forecast is unavailable, hollow when only archived sources exist. Orange is not a state colour. Pages say when data is from, as dated facts, not “tonight”.</p>
+        </header>
+        <div class="desk" aria-label="Example desk panel">
+          <div class="desk__search">
+            <label for="demo-search">Find a matchup in the archive <span class="desk__spec">(specimen)</span></label>
+            <div class="desk__field">
+              <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l4.5 4.5" stroke="currentColor" stroke-width="2"/></svg>
+              <input id="demo-search" type="search" value="Vermont" readonly aria-describedby="demo-asof">
+            </div>
+            <p class="desk__asof" id="demo-asof">Data as of Dec. 7, 2026 · 20:40 UTC archive</p>
+          </div>
+          <article class="desk__card" aria-labelledby="desk-game">
+            <span class="court-motif desk__court" aria-hidden="true"></span>
+            <p class="desk__meta"><span class="court-league" data-league="mens"><span>Men’s</span></span> CBBD 373077 · Sun Dec. 6, 2026</p>
+            <h3 id="desk-game" class="desk__game">Vermont <span>at</span> Florida</h3>
+            <p><span class="court-chip" data-state="settled">Settled · official final 87–47</span></p>
+            <dl class="desk__nums">
+              <div><dt>Rolling</dt><dd>+16.3</dd></div>
+              <div><dt>Incumbent</dt><dd>+14.1</dd></div>
+              <div class="is-final"><dt>Final</dt><dd>+40.0</dd></div>
+            </dl>
+            <p class="desk__lock"><span class="tick" aria-hidden="true"></span>Locked 2026-12-06 07:57:50 UTC</p>
+          </article>
+        </div>
+        <ul class="chips" role="list">
+          <li><span class="court-chip court-chip--paper" data-state="locked">Locked · awaiting eligible final</span><span>Hardwood bar. A lock exists; omit final and error.</span></li>
+          <li><span class="court-chip court-chip--paper" data-state="settled">Settled · official final</span><span>Solid ink bar. Final and errors shown.</span></li>
+          <li><span class="court-chip court-chip--paper" data-state="withheld">Withheld · sparse history</span><span>Dashed bar. Forecast and baseline unavailable.</span></li>
+          <li><span class="court-chip court-chip--paper" data-state="horizon">Outside lock horizon</span><span>Dashed bar. Forecast and baseline unavailable.</span></li>
+          <li><span class="court-chip court-chip--paper" data-state="archive">Archive only · verified lock unavailable</span><span>Hollow bar. Dated sources, no lock.</span></li>
+          <li><span class="league-pair"><span class="court-league" data-league="mens"><span>Men’s</span></span><span class="court-league" data-league="womens">Women’s</span></span><span>League tag. Solid and outline, same colour. Never a gendered hue.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="rules" class="sec" aria-labelledby="rules-title">
+      <div class="shell">
+        <header class="sec__head">
+          <p class="sec__num">06</p>
+          <h2 id="rules-title">Do / Don’t</h2>
+        </header>
+        <div class="rules">
+          <div class="rule rule--do">
+            <h3><span aria-hidden="true">✓</span> Do</h3>
+            <ul>
+              <li>Spend orange on one thing per view: the cutoff, the selected row or focus.</li>
+              <li>Set matchups and finals in the display face, sentences in the text stack.</li>
+              <li>Date every snapshot: “Data as of Dec. 7, 2026”.</li>
+              <li>Name every state in words, with the bar as a second cue.</li>
+              <li>Keep the mark on ink or paper with clear space of two tile radii.</li>
+            </ul>
+          </div>
+          <div class="rule rule--dont">
+            <h3><span aria-hidden="true">✕</span> Don’t</h3>
+            <ul>
+              <li>Write “tonight”, “live” or “today” over archived data.</li>
+              <li>Use orange text on paper. Use <code>--court-accent-deep</code>.</li>
+              <li>Colour-code men’s and women’s leagues by hue.</li>
+              <li>Stretch, recolour, outline or rotate the mark, or move the cutoff tick.</li>
+              <li>Set paragraphs in the condensed display face.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="shell foot__row">
+      <p>Pregame Ledger brand standard v1 · 2026-12-08 · Handoff notes in <code>docs/brand/guidelines.md</code></p>
+      <p>Display type: Big Shoulders Display © The Big Shoulders Project Authors, <a href="fonts/OFL.txt">SIL OFL 1.1</a></p>
+      <p><a href="../scouting-story.html">Back to the scouting desk</a></p>
+    </div>
+  </footer>
+</body>
+</html>

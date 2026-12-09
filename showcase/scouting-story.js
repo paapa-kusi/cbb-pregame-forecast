@@ -3,7 +3,7 @@
   const byId = id => document.getElementById(id);
 
   if (story?.fixture !== true || !story.game || !story.funnel || !story.paired) {
-    byId("fixture-status").textContent = "Synthetic fixture unavailable.";
+    byId("fixture-status").textContent = "Synthetic fixture unavailable. Reload the page to retry.";
     return;
   }
 
@@ -139,4 +139,119 @@
 
   byId("fixture-details").hidden = false;
   byId("fixture-status").textContent = "";
+})();
+
+(() => {
+  const id = name => document.getElementById(name);
+  const query = id("query");
+  if (!query?.addEventListener) return;
+  const rows = [...document.querySelectorAll(".game")];
+  const tabs = [...document.querySelectorAll("[data-view]")];
+  const league = id("slate");
+  let game = "vermont";
+  let view = "brief";
+
+  function filter() {
+    const search = query.value.trim().toLowerCase();
+    for (const row of rows) {
+      row.hidden = league.value === "W" || !(row.dataset.date + " " + row.textContent.toLowerCase()).includes(search);
+    }
+    const empty = rows.every(row => row.hidden);
+    id("empty").textContent = empty ? (league.value === "W"
+      ? "No women’s game receipts in this archive. Season results are available in Evidence."
+      : "No matching games.") : "";
+    id("reset").hidden = !empty;
+    id("detail").hidden = !rows.some(row => !row.hidden && row.dataset.game === game);
+  }
+  function render() {
+    const route = /^#(vermont|mcneese|lemoyne)-(brief|lock|baseline)$/.exec(location.hash);
+    if (route) {
+      [, game, view] = route;
+    } else if (!location.hash || location.hash === "#matchup") {
+      game = "vermont";
+      view = "brief";
+    }
+    for (const row of rows) {
+      if (row.dataset.game === game) row.setAttribute("aria-current","true");
+      else row.removeAttribute("aria-current");
+    }
+    const selected = rows.find(row => row.dataset.game === game);
+    id("game-title").textContent = selected.querySelector("strong").textContent;
+    id("dateline").textContent = selected.querySelector("small").textContent + " / Archive";
+    id("state").textContent = selected.querySelector("span").textContent;
+    id("state").dataset.state = {vermont:"locked", mcneese:"archive", lemoyne:"horizon"}[game];
+    for (const tab of tabs) {
+      tab.href = "#" + game + "-" + tab.dataset.view;
+      if (tab.dataset.view === view) tab.setAttribute("aria-current","page");
+      else tab.removeAttribute("aria-current");
+    }
+    const panel = game !== "vermont" && view !== "brief" ? game + "-unavailable" : game + "-" + view;
+    for (const article of id("detail").querySelectorAll("article")) article.hidden = article.id !== panel;
+    id("announcement").textContent = id("game-title").textContent + ", " + tabs.find(tab => tab.dataset.view === view).textContent;
+    filter();
+  }
+  function report() {
+    for (const panel of document.querySelectorAll("[data-report]")) panel.hidden = panel.dataset.report !== id("season-league").value;
+  }
+  for (const control of [...rows, ...tabs]) {
+    control.addEventListener("click", event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (location.hash !== control.hash) history.pushState({search: query.value, league: league.value}, "", control.hash);
+      updateSectionNav();
+      render();
+      if (control.dataset.game) focusMatchup();
+    });
+  }
+  function focusMatchup() {
+    id("game-title").focus({preventScroll:true});
+    id("detail").scrollIntoView({block:"nearest"});
+  }
+  league.addEventListener("change", filter);
+  query.addEventListener("input", filter);
+  id("reset").addEventListener("click", () => {
+    query.value = ""; league.value = "M"; filter(); query.focus();
+  });
+  id("evidence-link").addEventListener("click", () => {
+    id("evidence-reports").open = true;
+    id("season-league").value = league.value;
+    id("season-league").dispatchEvent(new Event("change"));
+  });
+  id("season-league").addEventListener("change", report);
+  function updateSectionNav() {
+    const evidence = id(location.hash.slice(1))?.closest("#season-results, #evidence-reports");
+    const current = evidence ? "evidence-link" : "desk-link";
+    for (const name of ["desk-link", "evidence-link"]) {
+      if (name === current) id(name).setAttribute("aria-current", "location");
+      else id(name).removeAttribute("aria-current");
+    }
+  }
+  function openEvidenceTarget() {
+    updateSectionNav();
+    const target = id(location.hash.slice(1));
+    if (target?.closest("#evidence-reports")) id("evidence-reports").open = true;
+    if (target?.matches("section.section")) target.querySelector("h2")?.focus();
+  }
+  window.addEventListener("hashchange", () => {
+    openEvidenceTarget();
+    if (!location.hash || location.hash === "#matchup" || rows.some(row => location.hash.startsWith("#" + row.dataset.game + "-"))) {
+      query.value = history.state?.search || "";
+      league.value = history.state?.league || "M";
+      render();
+      focusMatchup();
+    }
+  });
+  // Chrome applies the initial fragment scroll after deferred scripts run.
+  window.addEventListener("load", () => requestAnimationFrame(openEvidenceTarget));
+  for (const link of document.querySelectorAll('#evidence-link, #season-results a[href^="#"]')) {
+    link.addEventListener("click", event => {
+      if (link.hash === location.hash && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+        event.preventDefault();
+        openEvidenceTarget();
+      }
+    });
+  }
+  openEvidenceTarget();
+  report();
+  render();
 })();
