@@ -39,10 +39,10 @@ try {
               window.pregamePolicyViolations.push(event.violatedDirective);
             });
           });
-          page.on("pageerror", (error) => errors.push(error.message));
-          const onFailure = (request) => failedRequests.push(request.url());
+          page.on("pageerror", () => errors.push("Browser script error"));
+          const onFailure = () => failedRequests.push("Page request failed");
           const onRequest = (request) => {
-            if (/^https?:/i.test(request.url())) network.push(request.url());
+            if (/^https?:/i.test(request.url())) network.push("External request");
           };
           page.on("requestfailed", onFailure);
           page.on("request", onRequest);
