@@ -171,9 +171,9 @@ The two tunes ran at the same time, and their reports were written to `model_par
 - The tests in `tests/test_efficiency_model.py` need numpy. `.github/ci/requirements.txt` does not install it, so CI skips them until numpy is added.
 - σ is a single league-wide Normal scale with early-season inflation. It does not model heteroscedasticity by matchup.
 
-## Shipped configuration and live-feed check (v5.1 +  0)
+## Shipped configuration and live-feed check (v5.1 + prior_decay_tau 0)
 
- ships v5.1 (conference-regressed prior, median map) with one change made after tuning:  was set to 0 for both leagues. The first walk-forward on the site's own ESPN history (seasons 2025–2026, the live lock rules, frozen parameters) scored women's v5.1 worse than v5 (9.864 vs 9.756). Ablating one setting at a time on that feed isolated ; the median map and conference prior were not the cause. With it at 0, women's feed MAE is 9.732 and men's 9.182 (from 9.214), while the Kaggle test result is unchanged within 0.001. That single change was chosen on the feed, so it is a selection on 2025–2026 data. The live ledger is the clean holdout.
+`model_params.json` ships v5.1 (conference-regressed prior, median map) with one change made after tuning: `prior_decay_tau` was set to 0 for both leagues. The first walk-forward on the site's own ESPN history (seasons 2025–2026, the live lock rules, frozen parameters) scored women's v5.1 worse than v5 (9.864 vs 9.756). Ablating one setting at a time on that feed isolated `prior_decay_tau`; the median map and conference prior were not the cause. With it at 0, women's feed MAE is 9.732 and men's 9.182 (from 9.214), while the Kaggle test result is unchanged within 0.001. That single change was chosen on the feed, so it is a selection on 2025–2026 data. The live ledger is the clean holdout.
 
 | Shipped model | Kaggle 2022–2025 MAE (n) | RMSE | Brier | Elo MAE | ESPN feed 2025–2026 MAE (n) | Feed Elo MAE |
 | --- | --- | ---: | ---: | ---: | --- | ---: |
