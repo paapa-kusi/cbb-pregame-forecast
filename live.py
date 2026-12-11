@@ -30,7 +30,7 @@ LEAGUES = ("M", "W")
 LEDGER = Path("docs/evidence/live/ledger.jsonl")
 SITE = Path("docs/evidence/live/site.json")
 PARAMS = Path(__file__).with_name("model_params.json")
-MODEL_ID = "efficiency-v5"   # bump when model_params.json changes after launch
+MODEL_ID = "efficiency-v5.1"   # bump when model_params.json changes after launch
 LOCK_WINDOW = timedelta(hours=18)    # wider than worst-case cron jitter
 MIN_LEAD = timedelta(minutes=10)     # a lock must be able to land before tip
 VOID_AFTER = timedelta(days=5)

@@ -25,7 +25,7 @@
     -0.439618
    ],
    "newcomer": -8.0,
-   "prior_decay_tau": 400.0,
+   "prior_decay_tau": 0.0,
    "rest": false,
    "sigma": 9.25,
    "sigma_early": 0.2,
@@ -75,7 +75,8 @@
    "train_mae_median_map_loso": 8.724,
    "train_total_mae": 13.5831,
    "tuned_on_seasons": "2013-2021",
-   "tuning_games": 47386
+   "tuning_games": 47386,
+   "feed_override": "prior_decay_tau 400 -> 0 after the live-feed walk-forward (ESPN 2025-2026) showed men's MAE 9.214 -> 9.182; see docs/model-v5.md. Not produced by --tune."
   }
  },
  "W": {
@@ -104,7 +105,7 @@
     0.070151
    ],
    "newcomer": -8.0,
-   "prior_decay_tau": 200.0,
+   "prior_decay_tau": 0.0,
    "rest": false,
    "sigma": 10.5,
    "sigma_early": 0.3,
@@ -154,7 +155,8 @@
    "train_mae_median_map_loso": 9.4846,
    "train_total_mae": 13.2623,
    "tuned_on_seasons": "2013-2021",
-   "tuning_games": 45749
+   "tuning_games": 45749,
+   "feed_override": "prior_decay_tau 200 -> 0 after the live-feed walk-forward (ESPN 2025-2026) showed 9.864 -> 9.732 women's MAE; see docs/model-v5.md. Not produced by --tune."
   }
  }
 }

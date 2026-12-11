@@ -76,10 +76,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--seasons", type=int, nargs="+", required=True)
+    parser.add_argument("--league", choices=live.LEAGUES, action="append", help="default: both")
+    parser.add_argument("--set", action="append", default=[], metavar="KEY=JSON",
+                        help="ablation only: override a parameter, e.g. --set median_map=null")
     args = parser.parse_args()
     params = json.loads(em.PARAMS_PATH.read_text())
-    print(json.dumps({league: evaluate(args.data, league, set(args.seasons), params[league]["params"])
-                      for league in live.LEAGUES}, indent=1))
+    out = {}
+    for league in args.league or live.LEAGUES:
+        chosen = dict(params[league]["params"])
+        chosen.update({k: json.loads(v) for k, v in (item.split("=", 1) for item in args.set)})
+        out[league] = evaluate(args.data, league, set(args.seasons), chosen)
+    print(json.dumps(out, indent=1))
 
 
 if __name__ == "__main__":
