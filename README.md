@@ -4,7 +4,7 @@ College basketball forecasts committed to a public ledger before tip-off, then g
 
 [![CI](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/workflows/ci.yml) [![Pages](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/workflows/pages.yml/badge.svg?branch=main)](https://paapa-kusi.github.io/cbb-pregame-forecast/) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](#quickstart)
 
-Open the [live site](https://paapa-kusi.github.io/cbb-pregame-forecast/): season record, today's slate with model vs Vegas spreads, and recent settled results. The older evidence experiments live under [earlier experiments](showcase/workbench.html).
+Open the [live site](https://paapa-kusi.github.io/cbb-pregame-forecast/): season record, today's slate with model vs Vegas spreads, and recent settled results. The earlier evidence experiments are kept in the repo under `showcase/workbench.html`.
 
 ## How it works
 
@@ -17,7 +17,7 @@ every morning  settle  past 72 h of finals -> grade model and Vegas on the same 
 
 - **Model.** [`efficiency_model.py`](efficiency_model.py): opponent-adjusted ridge ratings from scores only, home court, margin cap, tempo scaling, recency weighting and last seasons' ratings as the prior. The nightly job and the backtest call the same `fit_predict` with the frozen [`model_params.json`](model_params.json). [Results and protocol](docs/model-v5.md).
 - **Ledger.** [`live.py`](live.py) appends to `docs/evidence/live/ledger.jsonl` on the `live-ledger-data` branch. A forecast counts only if the commit that carries it is timestamped before tip, compared in whole seconds. Games that are postponed or never resolve get a `void` row; nothing stays pending.
-- **Vegas.** Men's spreads come from ESPN's scoreboard (DraftKings). Women's games have no ESPN line; an optional Odds API poll covers the few that have one. When no line exists the comparison says so rather than guessing.
+- **Vegas.** Men's spreads come from ESPN's scoreboard (DraftKings). Few women's games carry an ESPN line; an optional Odds API poll covers a few more. When no line exists the comparison says so rather than guessing.
 - **Workflow.** [`live.yml`](.github/workflows/live.yml) runs both jobs, fails loudly on any intake error, empty active-day slate or unresolved lock, and redeploys the site when the ledger changes.
 
 ## Quickstart
@@ -79,7 +79,7 @@ Margin errors are in points. MAE is mean absolute error. Each paired comparison 
 | Capped retrospective | 795 matched holdouts across 24 UTC scoring days | Rolling MAE was 11.089769 and incumbent MAE was 11.409598. [Audit aggregate](frozen_retrospective_audit.json) |
 | Manual pilot | 3 settled games | Candidate MAE was 10.8752 and baseline MAE was 8.8752. The candidate had higher error on two games, including Baylor–Memphis, where its adjustment added 3 points of error. [Outcome card](showcase/basketball-outcome.html) |
 | Retired first pilot (4-day cold-start Elo) | 89 frozen locks, 1 settled pair; 88 quarantined, [see why](docs/evidence/legacy-quarantine.md) | Florida 87–47 Vermont. Absolute margin error was 25.93 points for the incumbent and 23.66 for rolling. [Scoreboard and sources](showcase/scouting-story.html#checkpoint) |
-| Live ledger vs Vegas | accumulating from the first locked game | Locked pre-tip with the DraftKings line ESPN lists. Model MAE, Vegas MAE, against-the-spread record and closing-line value on the same games are on the [live site](https://paapa-kusi.github.io/cbb-pregame-forecast/). Women’s lines are mostly unavailable. |
+| Live ledger vs Vegas | accumulating from the first locked game | Locked pre-tip with the DraftKings line ESPN lists. Model MAE, Vegas MAE, against-the-spread record and closing-line value on the same games are on the [live site](https://paapa-kusi.github.io/cbb-pregame-forecast/). Few women’s games have a line. |
 
 ## Development
 
@@ -103,7 +103,7 @@ The [CI workflow](.github/workflows/ci.yml) defines the validation checks, and t
 ## Roadmap
 
 - Let the live ledger accumulate, then report model vs Vegas on a season-sized sample. The headline bar is matching the closing line within half a point on the same games, with the interval inside that band. Today there are no settled pairs.
-- Close the women's Vegas gap: ESPN lists no women's lines, and The Odds API lists only a few games a day.
+- Close the women's Vegas gap: ESPN rarely lists women's lines, and The Odds API lists only a few games a day.
 
 ## License
 

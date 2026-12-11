@@ -45,16 +45,12 @@
     const dl = el("dl", undefined, { class: "metrics" });
     const versus = line.versus_market;
     dl.append(metric("Model error (MAE)", num(line.mae), line.settled ? "points per game" : ""));
-    if (league === "M") {
-      dl.append(metric("Vegas error (MAE)", num(versus.market_mae),
-        versus.games ? "same " + versus.games + " games" : "needs a settled game with a line"));
-    } else {
-      dl.append(metric("Vegas error (MAE)", "n/a", "no public women’s lines"));
-    }
+    dl.append(metric("Vegas error (MAE)", versus.games ? num(versus.market_mae) : "n/a",
+      versus.games ? "same " + versus.games + " games" : league === "W" ? "few women’s games have a public line" : "needs a settled game with a line"));
     dl.append(metric("Picked the winner", pct(line.win_accuracy)));
     dl.append(metric("Brier score", num(line.brier, 3), "lower is better"));
     article.append(dl);
-    if (league === "M") {
+    {
       const ats = versus.ats;
       const extra = el("p", undefined, { class: "extra" });
       extra.textContent = versus.games
@@ -149,12 +145,13 @@
       });
     }
     const asOf = data.as_of ? new Date(data.as_of) : null;
-    const stale = !asOf || Date.now() - asOf.getTime() > STALE_HOURS * 3600 * 1000;
+    const stale = asOf !== null && Date.now() - asOf.getTime() > STALE_HOURS * 3600 * 1000;
     const total = data.leagues.M.settled + data.leagues.W.settled;
-    const note = data.verification === "git" ? "Only forecasts proven pre-tip by their commit time are counted." : "";
-    status.textContent = (asOf ? "Updated " + when(data.as_of, { dateStyle: "medium", timeStyle: "short" }) : "Not updated yet") +
-      " · " + total + " settled" + (data.unverified_pairs ? " · " + data.unverified_pairs + " excluded as unverified" : "") +
-      (stale ? " · This page is out of date." : "") + (note ? ". " + note : "");
+    const note = data.verification === "git" ? ". Only forecasts proven pre-tip by their commit time are counted" : "";
+    status.textContent = (asOf ? "Updated " + when(data.as_of, { dateStyle: "medium", timeStyle: "short" }) +
+      " · " + total + " settled" : "Waiting for the first locked games") +
+      (data.unverified_pairs ? " · " + data.unverified_pairs + " excluded as unverified" : "") +
+      (stale ? " · This page is out of date" : "") + note + ".";
     if (stale) status.dataset.state = "stale";
   }
 
