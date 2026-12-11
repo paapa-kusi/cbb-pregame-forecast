@@ -5,7 +5,7 @@ import unittest
 
 try:
     import numpy as np
-    from efficiency_model import GameTable, fit_predict, load_params, walk_forward
+    from efficiency_model import GameTable, fit_predict, load_params, schedule_clusters, walk_forward
 except ImportError:  # numpy is not in the CI requirements yet
     np = None
 
@@ -32,7 +32,9 @@ class EfficiencyModelTests(unittest.TestCase):
     def setUp(self):
         shipped = load_params("M")
         # Every optional feature on, so each code path is covered.
-        self.variants = [shipped, dict(shipped, rest=True, tau=120.0, tempo_alpha=0.5, lam_team_home=50.0)]
+        self.variants = [shipped, dict(shipped, rest=True, tau=120.0, tempo_alpha=0.5, lam_team_home=50.0),
+                         dict(shipped, tau=100.0, prior_decay_tau=200.0, conf_carry=0.2,
+                              median_map=[0.95, 0.8, -0.2, 0.2, -0.2, 0.3, 0.05, 0.03])]
         self.games = _season_games()
 
     def test_forecasts_ignore_every_later_game(self):
@@ -62,6 +64,29 @@ class EfficiencyModelTests(unittest.TestCase):
             self.assertEqual(first, fit_predict(history, targets, params))
             self.assertEqual(first, fit_predict(shuffled, targets, params))
             self.assertTrue(all(0 < f.win_prob_home < 1 and f.total > 0 for f in first))
+
+    def test_schedule_clusters_recover_conferences_and_drop_one_off_series(self):
+        games = []
+        conferences = [list(range(1, 7)), list(range(11, 17))]
+        day = 1
+        for conf in conferences:
+            for i, x in enumerate(conf):
+                for y in conf[i + 1:]:
+                    for home, away in ((x, y), (y, x)):
+                        games.append({"season": 2020, "day": day, "home": home, "away": away,
+                                      "neutral": False, "home_score": 70, "away_score": 60})
+                        day += 1
+        # A non-conference home-and-home between conferences, and a neutral-site rematch.
+        games += [{"season": 2020, "day": day + k, "home": h, "away": a, "neutral": n,
+                   "home_score": 70, "away_score": 65}
+                  for k, (h, a, n) in enumerate(((1, 11, False), (11, 1, False), (2, 12, True)))]
+        games.append({"season": 2020, "day": day + 5, "home": 99, "away": 1, "neutral": False,
+                      "home_score": 50, "away_score": 80})
+        clusters = schedule_clusters(GameTable.from_dicts(games), 2020)
+        self.assertEqual(sorted(clusters), conferences[0] + conferences[1])
+        self.assertEqual(len({clusters[x] for x in conferences[0]}), 1)
+        self.assertEqual(len({clusters[x] for x in conferences[1]}), 1)
+        self.assertNotEqual(clusters[1], clusters[11])
 
 
 if __name__ == "__main__":

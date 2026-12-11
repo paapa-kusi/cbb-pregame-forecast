@@ -20,8 +20,15 @@ ratings are shrunk with precision `lam` toward a prior from the last two
 seasons' end-of-season ratings (`carry1`, `carry2`, centred each season);
 teams absent last season get prior mean `newcomer` and precision `lam_new`.
 The prior chain is cut `lookback` seasons back, so older history is ignored.
+With `conf_carry` > 0 the prior is also pulled toward the mean of the team's
+conference last season, where conferences are inferred from that season's
+schedule (`schedule_clusters`; no conference table is needed). The prior's
+pseudo-game ages on its own clock `prior_decay_tau` when set.
 Win probability is Normal(margin, sigma), with sigma inflated early in a
-team's season. `fit_predict` serves both the walk-forward backtest and live.
+team's season. When `median_map` is set, the returned margin is a fitted
+monotone map of the ridge margin toward the conditional median (the
+absolute-error optimum); the win probability keeps the unmapped margin.
+`fit_predict` serves both the walk-forward backtest and live.
 """
 
 from dataclasses import dataclass
@@ -199,8 +206,9 @@ def _solve(t: GameTable, lo, hi, cutoff, extra_ids, prior, params) -> _Fit:
     w = np.exp(-(cutoff - t.day[lo:hi]) / tau) if tau > 0 else np.ones(hi - lo)
     lam = np.where(known, params["lam"], params["lam_new"])
     if tau > 0 and params.get("decay_prior") and hi > lo:
-        # The prior ages like a pseudo-game played on the season's first day.
-        lam = lam * np.exp(-(cutoff - t.day[lo]) / tau)
+        # The prior ages like a pseudo-game played on the season's first day,
+        # optionally on its own (slower) clock `prior_decay_tau`.
+        lam = lam * np.exp(-(cutoff - t.day[lo]) / (params.get("prior_decay_tau") or tau))
 
     total = t.total[lo:hi]
     alpha = params["tempo_alpha"]
@@ -271,6 +279,13 @@ def _prior_fn(t, season, params, cache, depth):
                     params["home0"], np.zeros(2), params["total0"], np.zeros(n))
         return empty
     p1 = _end_of_season(t, season - 1, params, cache, depth - 1)
+    conf_carry = params.get("conf_carry", 0.0)
+    clusters = None
+    if conf_carry:
+        key = ("clusters", season - 1)
+        if key not in cache:
+            cache[key] = schedule_clusters(t, season - 1)
+        clusters = cache[key]
     p2 = _end_of_season(t, season - 2, params, cache, depth - 2) if depth >= 2 and has(season - 2) else None
     c3 = params.get("carry3", 0.0)
     p3 = _end_of_season(t, season - 3, params, cache, depth - 3) if c3 and depth >= 3 and has(season - 3) else None
@@ -284,11 +299,68 @@ def _prior_fn(t, season, params, cache, depth):
         if c3:
             n3 = n2 if p3 is None else _lookup(p3, p3.net, ids)
             net = net + c3 * np.where(np.isnan(n3), n2, n3)
+        if conf_carry:
+            # Regress toward the mean of last season's inferred conference.
+            lab = np.array([clusters.get(x, -1) for x in ids.tolist()], np.int64)
+            member = (lab >= 0) & known
+            k = np.maximum(lab, 0)
+            sums = np.bincount(k, weights=np.where(member, n1, 0.0))
+            counts = np.bincount(k, weights=member.astype(np.float64))
+            conf_mean = sums / np.maximum(counts, 1.0)
+            net = np.where(member, (1 - conf_carry) * net + conf_carry * conf_mean[k], net)
         net = np.where(known, net, params["newcomer"])
         score = np.where(known, params["total_carry"] * s1, 0.0)
         team_home = np.nan_to_num(_lookup(p1, p1.team_home, ids)) * params.get("team_home_carry", 1.0)
         return net, score, known, p1.home, p1.rest, p1.intercept, team_home
     return prior
+
+
+def schedule_clusters(t: GameTable, season) -> dict:
+    """Conferences inferred from one season's schedule: team ID -> cluster index.
+
+    Two teams are linked when they met at both home courts that season (a
+    conference home-and-away) and share at least one other such partner, which
+    drops most one-off non-conference home-and-home series. Clusters are the
+    connected components; teams with no link are left out. Uses only scores-feed
+    fields (home, away, neutral) of `season`, so live and backtest agree.
+    """
+    lo, hi = t.season_bounds(season)
+    keep = np.flatnonzero(~t.neutral[lo:hi]) + lo
+    venues = {}
+    for h, a in zip(t.home[keep].tolist(), t.away[keep].tolist()):
+        venues.setdefault((min(h, a), max(h, a)), set()).add(h)
+    pairs = [k for k, v in venues.items() if len(v) == 2]
+    partners = {}
+    for x, y in pairs:
+        partners.setdefault(x, set()).add(y)
+        partners.setdefault(y, set()).add(x)
+    parent = {}
+
+    def find(x):
+        while parent.get(x, x) != x:
+            x = parent[x]
+        return x
+
+    for x, y in sorted(pairs):
+        if partners[x] & partners[y]:
+            rx, ry = find(x), find(y)
+            if rx != ry:
+                parent[max(rx, ry)] = min(rx, ry)
+    linked = sorted({x for x, y in pairs if partners[x] & partners[y]}
+                    | {y for x, y in pairs if partners[x] & partners[y]})
+    roots = sorted({find(x) for x in linked})
+    index = {r: i for i, r in enumerate(roots)}
+    return {x: index[find(x)] for x in linked}
+
+
+MAP_KNOTS = (3.0, 6.0, 10.0, 15.0, 20.0, 30.0)
+
+
+def median_map_features(margin):
+    """Basis for the post-hoc median map: margin, tanh(margin), and hinges at MAP_KNOTS."""
+    m = np.asarray(margin, np.float64)
+    s, am = np.sign(m), np.abs(m)
+    return np.column_stack([m, np.tanh(m)] + [s * np.maximum(am - k, 0.0) for k in MAP_KNOTS])
 
 
 def _sigma(params, played_h, played_a):
@@ -334,6 +406,10 @@ def forecast_table(t: GameTable, targets: dict, params: dict, cache=None):
     if alpha:
         margin = margin * (np.maximum(total, 1.0) / fit.intercept) ** alpha
     prob = _normal_cdf(margin / _sigma(params, fit.played[ih], fit.played[ia]))
+    if params.get("median_map"):
+        # Point forecast for absolute error: the conditional median, mapped from the
+        # ridge (mean) margin. The win probability keeps the unmapped margin.
+        margin = median_map_features(margin) @ np.asarray(params["median_map"], np.float64)
     return margin, total, prob
 
 

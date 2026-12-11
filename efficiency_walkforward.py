@@ -25,7 +25,7 @@ from zipfile import ZipFile
 
 import numpy as np
 
-from efficiency_model import PARAMS_PATH, GameTable, load_params, walk_forward
+from efficiency_model import PARAMS_PATH, GameTable, load_params, median_map_features, walk_forward
 
 HOLDOUT = (2022, 2023, 2024, 2025)
 TUNE_SEASONS = tuple(range(2013, 2022))
@@ -197,13 +197,20 @@ def run(archive, league, params):
     table, in_detail = load(archive, league)
     target = in_detail & np.isin(table.season, HOLDOUT)
     t0 = time.time()
-    margin, total, prob = walk_forward(table, target, params)
+    # Walk forward without the median map, then apply it: identical to what
+    # forecast_table returns, and it also gives the unmapped (ridge) margin.
+    raw_params = {k: v for k, v in params.items() if k != "median_map"}
+    raw, total, prob = walk_forward(table, target, raw_params)
     elapsed = time.time() - t0
+    margin = raw.copy()
+    if params.get("median_map"):
+        margin[target] = median_map_features(raw[target]) @ np.asarray(params["median_map"])
     elo_full = np.full(len(table), np.nan)
     det = np.flatnonzero(in_detail)
     elo_full[det] = elo_margins(_subset(table, det), *ELO_SETTINGS[league])
     report = summarize(table, target, margin, prob, elo_full)
     report["total_mae"] = round(float(np.abs(total[target] - table.total[target]).mean()), 4)
+    report["unmapped_mae"] = round(float(np.abs(raw[target] - table.margin[target]).mean()), 4)
     report.update(league=league, walk_forward_seconds=round(elapsed, 1), params=params)
     return report
 
@@ -217,7 +224,7 @@ def _subset(table, idx):
 START = dict(lam=5.0, lam_new=2.0, carry1=0.7, carry2=0.1, carry3=0.0, newcomer=-8.0, home0=3.5,
              total0=140.0, total_carry=0.6, total_lam_mult=1.0, lam_global=10.0, cap=35.0,
              tau=0.0, decay_prior=True, tempo_alpha=0.0, rest=False, lam_team_home=0.0,
-             team_home_carry=1.0, lookback=6, margin_scale=1.0,
+             team_home_carry=1.0, lookback=6, margin_scale=1.0, conf_carry=0.0, prior_decay_tau=0.0,
              sigma=11.0, sigma_early=0.0, sigma_games=8.0)
 TOTAL_GRID = (("total_carry", (0.4, 0.6, 0.8, 1.0)), ("total_lam_mult", (0.5, 1.0, 2.0)))
 MARGIN_GRID = (
@@ -225,6 +232,7 @@ MARGIN_GRID = (
     ("lam", (3.0, 4.0, 5.0, 6.0)), ("lam_new", (1.0, 2.0, 4.0)), ("cap", (35.0, 45.0, 60.0, 1000.0)),
     ("tau", (0.0, 100.0, 150.0, 250.0)), ("margin_scale", (0.9, 0.95, 1.0)),
     ("tempo_alpha", (0.0, 0.5, 1.0)), ("rest", (False, True)), ("lam_team_home", (0.0, 100.0, 300.0)),
+    ("conf_carry", (0.0, 0.1, 0.2)), ("prior_decay_tau", (0.0, 200.0, 400.0)),
 )
 SIGMA_GRID = dict(sigma=np.arange(9.0, 15.01, 0.25), sigma_early=(0.0, 0.1, 0.2, 0.3, 0.4),
                   sigma_games=(4.0, 8.0, 16.0))
@@ -274,18 +282,46 @@ def _fit_sigma(t, target, margin):
     return best
 
 
-def tune(archive, league, workers=6, log=sys.stderr):
-    """Coordinate search on 2013-2021 forecasts; data after 2021 is never loaded."""
+def lad(X, y, iters=100, floor=0.25):
+    """Least-absolute-deviation fit by IRLS (deterministic; residual floor `floor`)."""
+    beta = np.linalg.lstsq(X, y, rcond=None)[0]
+    for _ in range(iters):
+        w = 1.0 / np.maximum(np.abs(y - X @ beta), floor)
+        beta = np.linalg.solve(X.T @ (X * w[:, None]) + 1e-9 * np.eye(X.shape[1]), X.T @ (w * y))
+    return beta
+
+
+def _fit_median_map(t, target, margin):
+    """LAD map from training ridge margins to outcomes, plus its leave-one-season-out MAE."""
+    X, y, seasons = median_map_features(margin[target]), t.margin[target], t.season[target]
+    held = np.empty(len(y))
+    for s in np.unique(seasons):
+        out = seasons == s
+        held[out] = X[out] @ lad(X[~out], y[~out])
+    coef = lad(X, y)
+    return [round(float(c), 6) for c in coef], float(np.abs(held - y).mean()), float(np.abs(X @ coef - y).mean())
+
+
+_FITTED = ("sigma", "sigma_early", "sigma_games", "median_map")
+
+
+def tune(archive, league, workers=6, log=sys.stderr, start=None):
+    """Coordinate search on 2013-2021 forecasts; data after 2021 is never loaded.
+
+    `start` (default START) is the starting point; fields fitted after the search
+    (sigma, median map) are dropped from it and missing fields come from START.
+    """
     table, in_detail = load(archive, league, last_season=TUNE_SEASONS[-1])
     target = in_detail & np.isin(table.season, TUNE_SEASONS)
-    params = dict(START)
+    start = dict(START, **{k: v for k, v in (start or {}).items() if k not in _FITTED})
+    params = dict(start)
     seen = {}
     with ProcessPoolExecutor(workers, initializer=_init_worker, initargs=(table, target)) as pool:
         def run(candidates):
             todo = [c for c in candidates if json.dumps(c, sort_keys=True) not in seen]
             for c, r in zip(todo, pool.map(_evaluate, todo)):
                 seen[json.dumps(c, sort_keys=True)] = r
-                print(json.dumps({"params": {k: c[k] for k in sorted(c) if c[k] != START[k]},
+                print(json.dumps({"params": {k: c[k] for k in sorted(c) if c[k] != start[k]},
                                   "mae": round(r[0], 4), "total_mae": round(r[1], 4)}), file=log, flush=True)
             return [seen[json.dumps(c, sort_keys=True)] for c in candidates]
 
@@ -308,6 +344,7 @@ def tune(archive, league, workers=6, log=sys.stderr):
         mae, total_mae, margin = run([params])[0]
     brier, sigma = _fit_sigma(table, target, margin)
     params.update(sigma)
+    params["median_map"], map_loso_mae, map_mae = _fit_median_map(table, target, margin)
     elo = np.full(len(table), np.nan)
     det = np.flatnonzero(in_detail)
     elo[det] = elo_margins(_subset(table, det), *ELO_SETTINGS[league])
@@ -315,10 +352,12 @@ def tune(archive, league, workers=6, log=sys.stderr):
         "tuned_on_seasons": f"{TUNE_SEASONS[0]}-{TUNE_SEASONS[-1]}", "tuning_games": int(target.sum()),
         "last_season_loaded": TUNE_SEASONS[-1], "train_mae": round(mae, 4),
         "train_total_mae": round(total_mae, 4), "train_brier": round(brier, 4),
+        "train_mae_median_map": round(map_mae, 4), "train_mae_median_map_loso": round(map_loso_mae, 4),
         "train_elo_mae_same_games": round(float(np.abs(elo[target] - table.margin[target]).mean()), 4),
-        "configs_evaluated": len(seen),
+        "configs_evaluated": len(seen), "start_params": {k: start[k] for k in sorted(start)},
         "method": "coordinate search (totals 1 pass by total MAE, margins up to 2 passes by MAE), "
-                  "then sigma grid by Brier; see efficiency_walkforward.py START/GRIDs"}}
+                  "then sigma grid by Brier, then a LAD median map on the training margins; "
+                  "see efficiency_walkforward.py START/GRIDs"}}
 
 
 def main():
@@ -328,9 +367,12 @@ def main():
     parser.add_argument("--tune", action="store_true", help="re-derive parameters from seasons <= 2021")
     parser.add_argument("--write", action="store_true", help="with --tune, store the result in model_params.json")
     parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--start-from", type=Path, help="with --tune, start the search from this params JSON's "
+                        "league entry (e.g. a committed model_params.json) instead of START")
     args = parser.parse_args()
     if args.tune:
-        report = tune(args.archive, args.league, args.workers)
+        start = json.loads(args.start_from.read_text())[args.league]["params"] if args.start_from else None
+        report = tune(args.archive, args.league, args.workers, start=start)
         if args.write:
             stored = json.loads(PARAMS_PATH.read_text()) if PARAMS_PATH.exists() else {}
             stored[args.league] = report

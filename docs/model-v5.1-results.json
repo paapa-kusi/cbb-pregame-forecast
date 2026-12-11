@@ -1,0 +1,263 @@
+{
+ "leagues": {
+  "M": {
+   "cli": {
+    "brier": 0.1803,
+    "by_season": {
+     "2022": {
+      "brier": 0.1788,
+      "elo_mae": 9.2402,
+      "mae": 8.8137,
+      "n": 5412
+     },
+     "2023": {
+      "brier": 0.1843,
+      "elo_mae": 9.2899,
+      "mae": 9.0102,
+      "n": 5669
+     },
+     "2024": {
+      "brier": 0.1815,
+      "elo_mae": 9.4277,
+      "mae": 9.0036,
+      "n": 5674
+     },
+     "2025": {
+      "brier": 0.1766,
+      "elo_mae": 9.4224,
+      "mae": 9.0099,
+      "n": 5708
+     }
+    },
+    "calibration": [
+     {
+      "bin": "0%-20%",
+      "mean_forecast": 0.129,
+      "n": 1104,
+      "observed": 0.1431
+     },
+     {
+      "bin": "20%-40%",
+      "mean_forecast": 0.3106,
+      "n": 3337,
+      "observed": 0.3281
+     },
+     {
+      "bin": "40%-60%",
+      "mean_forecast": 0.5047,
+      "n": 5355,
+      "observed": 0.5148
+     },
+     {
+      "bin": "60%-80%",
+      "mean_forecast": 0.7012,
+      "n": 6250,
+      "observed": 0.6973
+     },
+     {
+      "bin": "80%-100%",
+      "mean_forecast": 0.9055,
+      "n": 6417,
+      "observed": 0.8976
+     }
+    ],
+    "elo_mae": 9.3464,
+    "league": "M",
+    "mae": 8.9611,
+    "mae_minus_elo": -0.3853,
+    "mae_minus_elo_ci95_season_blocks": [
+     -0.4253,
+     -0.3152
+    ],
+    "mae_minus_elo_ci95_week_blocks": [
+     -0.4411,
+     -0.3268
+    ],
+    "n": 22463,
+    "rmse": 11.3754,
+    "total_mae": 13.1406,
+    "unmapped_mae": 8.9638,
+    "walk_forward_seconds": 4.8,
+    "winner_accuracy": 0.721
+   },
+   "paired_vs_v5": {
+    "new_minus_v5_brier": -0.00017,
+    "new_minus_v5_brier_ci95_week_blocks": [
+     -0.00043,
+     9e-05
+    ],
+    "new_minus_v5_ci95_season_blocks": [
+     -0.0387,
+     0.0112
+    ],
+    "new_minus_v5_ci95_week_blocks": [
+     -0.0263,
+     -0.0007
+    ],
+    "new_minus_v5_mae": -0.0141
+   },
+   "v5_reproduced": {
+    "brier": 0.1805,
+    "by_season": {
+     "2022": {
+      "brier": 0.1788,
+      "elo_mae": 9.2402,
+      "mae": 8.7977,
+      "n": 5412
+     },
+     "2023": {
+      "brier": 0.184,
+      "elo_mae": 9.2899,
+      "mae": 9.0036,
+      "n": 5669
+     },
+     "2024": {
+      "brier": 0.1817,
+      "elo_mae": 9.4277,
+      "mae": 9.0478,
+      "n": 5674
+     },
+     "2025": {
+      "brier": 0.1773,
+      "elo_mae": 9.4224,
+      "mae": 9.0433,
+      "n": 5708
+     }
+    },
+    "mae": 8.9752,
+    "n": 22463,
+    "rmse": 11.3891
+   }
+  },
+  "W": {
+   "cli": {
+    "brier": 0.1549,
+    "by_season": {
+     "2022": {
+      "brier": 0.1569,
+      "elo_mae": 9.9107,
+      "mae": 9.5169,
+      "n": 5127
+     },
+     "2023": {
+      "brier": 0.1573,
+      "elo_mae": 10.04,
+      "mae": 9.612,
+      "n": 5441
+     },
+     "2024": {
+      "brier": 0.1555,
+      "elo_mae": 10.0606,
+      "mae": 9.6882,
+      "n": 5481
+     },
+     "2025": {
+      "brier": 0.1499,
+      "elo_mae": 9.9633,
+      "mae": 9.5847,
+      "n": 5511
+     }
+    },
+    "calibration": [
+     {
+      "bin": "0%-20%",
+      "mean_forecast": 0.1022,
+      "n": 2670,
+      "observed": 0.0985
+     },
+     {
+      "bin": "20%-40%",
+      "mean_forecast": 0.3026,
+      "n": 3343,
+      "observed": 0.3003
+     },
+     {
+      "bin": "40%-60%",
+      "mean_forecast": 0.503,
+      "n": 3916,
+      "observed": 0.4931
+     },
+     {
+      "bin": "60%-80%",
+      "mean_forecast": 0.7015,
+      "n": 4584,
+      "observed": 0.6911
+     },
+     {
+      "bin": "80%-100%",
+      "mean_forecast": 0.9198,
+      "n": 7047,
+      "observed": 0.9208
+     }
+    ],
+    "elo_mae": 9.9949,
+    "league": "W",
+    "mae": 9.6018,
+    "mae_minus_elo": -0.3931,
+    "mae_minus_elo_ci95_season_blocks": [
+     -0.4155,
+     -0.3755
+    ],
+    "mae_minus_elo_ci95_week_blocks": [
+     -0.4387,
+     -0.3467
+    ],
+    "n": 21560,
+    "rmse": 12.2136,
+    "total_mae": 12.777,
+    "unmapped_mae": 9.6189,
+    "walk_forward_seconds": 5.0,
+    "winner_accuracy": 0.7659
+   },
+   "paired_vs_v5": {
+    "new_minus_v5_brier": -0.0,
+    "new_minus_v5_brier_ci95_week_blocks": [
+     -0.00013,
+     0.00012
+    ],
+    "new_minus_v5_ci95_season_blocks": [
+     -0.0331,
+     -0.008
+    ],
+    "new_minus_v5_ci95_week_blocks": [
+     -0.0344,
+     -0.0095
+    ],
+    "new_minus_v5_mae": -0.0217
+   },
+   "v5_reproduced": {
+    "brier": 0.1549,
+    "by_season": {
+     "2022": {
+      "brier": 0.1569,
+      "elo_mae": 9.9107,
+      "mae": 9.5472,
+      "n": 5127
+     },
+     "2023": {
+      "brier": 0.1573,
+      "elo_mae": 10.04,
+      "mae": 9.6477,
+      "n": 5441
+     },
+     "2024": {
+      "brier": 0.1555,
+      "elo_mae": 10.0606,
+      "mae": 9.7088,
+      "n": 5481
+     },
+     "2025": {
+      "brier": 0.1499,
+      "elo_mae": 9.9633,
+      "mae": 9.5858,
+      "n": 5511
+     }
+    },
+    "mae": 9.6235,
+    "n": 21560,
+    "rmse": 12.2028
+   }
+  }
+ },
+ "note": "Measured once per league on seasons 2022-2025 after parameters were frozen at edbb45a. cli = efficiency_walkforward.py report; paired_vs_v5 = same games, v5 params from 59b2455."
+}
