@@ -1,0 +1,78 @@
+{
+ "M": {
+  "params": {
+   "cap": 45.0,
+   "carry1": 0.9,
+   "carry2": 0.1,
+   "carry3": 0.0,
+   "decay_prior": true,
+   "home0": 3.5,
+   "lam": 5.0,
+   "lam_global": 10.0,
+   "lam_new": 4.0,
+   "lam_team_home": 100.0,
+   "lookback": 6,
+   "margin_scale": 0.9,
+   "newcomer": -8.0,
+   "rest": false,
+   "sigma": 9.5,
+   "sigma_early": 0.2,
+   "sigma_games": 16.0,
+   "tau": 0.0,
+   "team_home_carry": 1.0,
+   "tempo_alpha": 0.5,
+   "total0": 140.0,
+   "total_carry": 0.6,
+   "total_lam_mult": 2.0
+  },
+  "provenance": {
+   "configs_evaluated": 52,
+   "last_season_loaded": 2021,
+   "method": "coordinate search (totals 1 pass by total MAE, margins up to 2 passes by MAE), then sigma grid by Brier; see efficiency_walkforward.py START/GRIDs",
+   "train_brier": 0.1755,
+   "train_elo_mae_same_games": 9.1526,
+   "train_mae": 8.7447,
+   "train_total_mae": 13.6037,
+   "tuned_on_seasons": "2013-2021",
+   "tuning_games": 47386
+  }
+ },
+ "W": {
+  "params": {
+   "cap": 1000.0,
+   "carry1": 0.9,
+   "carry2": 0.1,
+   "carry3": 0.0,
+   "decay_prior": true,
+   "home0": 3.5,
+   "lam": 4.0,
+   "lam_global": 10.0,
+   "lam_new": 2.0,
+   "lam_team_home": 100.0,
+   "lookback": 6,
+   "margin_scale": 0.95,
+   "newcomer": -8.0,
+   "rest": false,
+   "sigma": 10.75,
+   "sigma_early": 0.3,
+   "sigma_games": 8.0,
+   "tau": 100.0,
+   "team_home_carry": 1.0,
+   "tempo_alpha": 0.5,
+   "total0": 140.0,
+   "total_carry": 0.8,
+   "total_lam_mult": 2.0
+  },
+  "provenance": {
+   "configs_evaluated": 52,
+   "last_season_loaded": 2021,
+   "method": "coordinate search (totals 1 pass by total MAE, margins up to 2 passes by MAE), then sigma grid by Brier; see efficiency_walkforward.py START/GRIDs",
+   "train_brier": 0.1567,
+   "train_elo_mae_same_games": 9.8358,
+   "train_mae": 9.5085,
+   "train_total_mae": 13.2648,
+   "tuned_on_seasons": "2013-2021",
+   "tuning_games": 45749
+  }
+ }
+}
