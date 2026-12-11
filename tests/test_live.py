@@ -57,8 +57,10 @@ class LifecycleTest(unittest.TestCase):
         git(self.data, "init", "-q")
         git(self.data, "config", "user.email", "t@example.com")
         git(self.data, "config", "user.name", "t")
-        (self.data / "games-M.jsonl").write_text("".join(json.dumps(r) + "\n" for r in history_rows()))
-        (self.data / "games-W.jsonl").write_text("")
+        (self.data / "games-M.csv").write_text("".join(
+            f"{r['game']},{r['day']},{r['home']},{r['away']},0,{r['home_score']},{r['away_score']}\n"
+            for r in history_rows()))
+        (self.data / "games-W.csv").write_text("")
         self.state = {"games": {"M": [GAME], "W": [{**GAME, "league": "W", "game": "2"}]}}
 
     def tearDown(self):

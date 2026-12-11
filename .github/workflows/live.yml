@@ -68,7 +68,7 @@ jobs:
         run: |
           git add docs/evidence/live/ledger.jsonl docs/evidence/live/site.json
           [ ! -f oddsapi-polls.json ] || git add oddsapi-polls.json
-          if [ "$JOB" = settle ]; then git add games-M.jsonl games-W.jsonl; fi
+          if [ "$JOB" = settle ]; then git add games-M.csv games-W.csv; fi
           if git diff --cached --quiet; then
             echo "Nothing new to publish"
           else

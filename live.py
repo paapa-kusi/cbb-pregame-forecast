@@ -30,6 +30,7 @@ LEAGUES = ("M", "W")
 LEDGER = Path("docs/evidence/live/ledger.jsonl")
 SITE = Path("docs/evidence/live/site.json")
 PARAMS = Path(__file__).with_name("model_params.json")
+MODEL_ID = "efficiency-v5"   # bump when model_params.json changes after launch
 LOCK_WINDOW = timedelta(hours=18)    # wider than worst-case cron jitter
 MIN_LEAD = timedelta(minutes=10)     # a lock must be able to land before tip
 VOID_AFTER = timedelta(days=5)
@@ -110,46 +111,62 @@ def ledger_state(rows):
 
 # ---------------------------------------------------------------- finals cache
 
+FIRST_SEASON = 2020   # the model's prior chain reaches six seasons back; this covers it with margin
+COLUMNS = ("game", "day", "home", "away", "neutral", "home_score", "away_score")
+
+
+def read_games(path):
+    if not path.exists():
+        return {}
+    games = {}
+    for line in path.read_text().splitlines():
+        game, day, home, away, neutral, home_score, away_score = line.split(",")
+        games[game] = {"game": game, "day": int(day), "home": int(home), "away": int(away),
+                       "neutral": neutral == "1", "home_score": int(home_score), "away_score": int(away_score)}
+    return games
+
+
 def refresh_games(data, league, today, fetch_range=espn.fetch_range):
-    """Final scores for the previous and current season, topped up from ESPN."""
-    path = data / f"games-{league}.jsonl"
-    cache = {row["game"]: row for row in read_rows(path)}
+    """Every ESPN final since FIRST_SEASON, topped up (last 4 days re-read) on each run."""
+    path = data / f"games-{league}.csv"
+    cache = read_games(path)
     if cache:
-        start = max(date.fromordinal(row["day"]) for row in cache.values()) - timedelta(days=4)
+        start = date.fromordinal(max(row["day"] for row in cache.values())) - timedelta(days=4)
     else:
-        start = espn.season_start(espn.season_of(today) - 1)
+        start = espn.season_start(FIRST_SEASON)
     for row in fetch_range(league, start, today):
         if row["status"] == "final":
-            day = eastern_day(espn.parse_tip(row["tip"]))
             cache[row["game"]] = {
-                "game": row["game"], "league": league, "season": espn.season_of(day),
-                "day": day.toordinal(), "home": row["home"], "away": row["away"],
-                "neutral": row["neutral"], "home_score": row["home_score"],
-                "away_score": row["away_score"], "tip": row["tip"]}
+                "game": row["game"], "day": eastern_day(espn.parse_tip(row["tip"])).toordinal(),
+                "home": row["home"], "away": row["away"], "neutral": row["neutral"],
+                "home_score": row["home_score"], "away_score": row["away_score"]}
     ordered = sorted(cache.values(), key=lambda row: (row["day"], int(row["game"])))
-    body = "".join(json.dumps(row, sort_keys=True) + "\n" for row in ordered)
+    body = "".join(",".join(str(int(row[c]) if c == "neutral" else row[c]) for c in COLUMNS) + "\n"
+                   for row in ordered)
     if not path.exists() or path.read_text() != body:
         path.write_text(body)
-    return ordered
+    unique, seen = [], set()
+    for row in ordered:     # the model needs one game per pair per day; ESPN sometimes lists two
+        pair_day = (row["day"], min(row["home"], row["away"]), max(row["home"], row["away"]))
+        if pair_day not in seen:
+            seen.add(pair_day)
+            unique.append({**row, "season": espn.season_of(date.fromordinal(row["day"]))})
+    return unique
 
 
 # ---------------------------------------------------------------- the model
-
-def configured_model():
-    return json.loads(PARAMS.read_text()).get("model_id", "efficiency-v5")
-
 
 def load_forecaster():
     import efficiency_model
     params = json.loads(PARAMS.read_text())
 
     def forecast(league, history, targets):
-        return efficiency_model.fit_predict(history, targets, params[league])
+        return efficiency_model.fit_predict(history, targets, params[league]["params"])
 
     def fingerprint(league):
-        return hashlib.sha256(json.dumps(params[league], sort_keys=True).encode()).hexdigest()[:12]
+        return hashlib.sha256(json.dumps(params[league]["params"], sort_keys=True).encode()).hexdigest()[:12]
 
-    return forecast, fingerprint, params.get("model_id", "efficiency-v5")
+    return forecast, fingerprint, MODEL_ID
 
 
 def lock_forecasts(league, schedule, history, locks, now, forecast):
@@ -300,7 +317,7 @@ def void(lock, reason, now, run_id):
 
 
 def run_settle(data, run_id, *, now=now_utc, fetch_range=espn.fetch_range, model_id=None):
-    model_id = model_id or configured_model()
+    model_id = model_id or MODEL_ID
     moment = now()
     today = eastern_day(moment)
     path = data / LEDGER
@@ -444,7 +461,8 @@ def build_site(data, moment, model):
     recent.sort(key=lambda r: r["settled_at"], reverse=True)
     slate.sort(key=lambda r: (r["tip"], r["league"], r["game"]))
     latest = max((r.get("settled_at") or r.get("locked_at") or r.get("seen_at", "") for r in rows), default=None)
-    return {"model": model, "as_of": latest, "leagues": leagues, "slate": slate, "recent": recent[:RECENT],
+    results = Path(__file__).with_name("model_results.json")
+    return {"model": model, "as_of": latest, "backtest": json.loads(results.read_text()) if results.exists() else None, "leagues": leagues, "slate": slate, "recent": recent[:RECENT],
             "unverified_pairs": unverified, "verification": "git" if proof is not None else "unavailable"}
 
 
@@ -474,7 +492,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.command == "stats":
-            write_site(args.data, now_utc(), configured_model())
+            write_site(args.data, now_utc(), MODEL_ID)
             report = json.loads((args.data / SITE).read_text())["leagues"]
         else:
             report = (run_lock if args.command == "lock" else run_settle)(args.data, args.run_id)
