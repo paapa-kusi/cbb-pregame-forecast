@@ -273,7 +273,7 @@ test('archive sheet keeps the selected matchup and league control in reach', asy
 });
 
 test('field notes navigation reserves orange for the current underline', async ({page}) => {
-  await page.goto(new URL('index.html', url).href);
+  await page.goto(new URL('workbench.html', url).href);
   const links = page.locator('.top nav a');
   for (const link of await links.all()) {
     await expect(link).toHaveCSS('color', 'rgb(244, 237, 225)', {timeout:1000});

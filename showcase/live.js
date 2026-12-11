@@ -1,0 +1,159 @@
+"use strict";
+(() => {
+  const data = window.PREGAME_LIVE;
+  const status = document.getElementById("status");
+  const STALE_HOURS = 36;
+  const el = (tag, text, attrs = {}) => {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+    return node;
+  };
+  const num = (value, digits = 1) => (value === null || value === undefined ? "—" : value.toFixed(digits));
+  const pct = (value) => (value === null || value === undefined ? "—" : Math.round(value * 100) + "%");
+  const sign = (value) => (value > 0 ? "+" : value < 0 ? "−" : "") + Math.abs(value).toFixed(1);
+  const when = (iso, options) => new Date(iso).toLocaleString([], options);
+
+  // "Duke −7.5": the favorite and its margin, from a home-minus-away margin.
+  const spread = (game, margin) => {
+    if (margin === null || margin === undefined) return "—";
+    if (margin === 0) return "Pick’em";
+    return (margin > 0 ? game.home : game.away) + " −" + Math.abs(margin).toFixed(1);
+  };
+  const edge = (game) => {
+    if (game.edge === null || game.edge === undefined) return "—";
+    if (Math.abs(game.edge) < 0.05) return "0.0";
+    return (game.edge > 0 ? game.home : game.away) + " +" + Math.abs(game.edge).toFixed(1);
+  };
+  const matchup = (game) => game.away + (game.neutral ? " vs " : " at ") + game.home;
+  const tag = (league) => el("span", league === "M" ? "MEN" : "WOMEN", { class: "tag" });
+
+  function metric(label, value, note) {
+    const wrap = el("div");
+    wrap.append(el("dt", label));
+    const dd = el("dd", value);
+    if (note) dd.append(el("small", note));
+    wrap.append(dd);
+    return wrap;
+  }
+
+  function card(name, league, line) {
+    const article = el("article", undefined, { class: "card" });
+    article.append(el("h3", name));
+    article.append(el("p", line.settled + " settled · " + line.pending + " locked and waiting" +
+      (line.voided ? " · " + line.voided + " voided" : ""), { class: "sub" }));
+    const dl = el("dl", undefined, { class: "metrics" });
+    const versus = line.versus_market;
+    dl.append(metric("Model error (MAE)", num(line.mae), line.settled ? "points per game" : ""));
+    if (league === "M") {
+      dl.append(metric("Vegas error (MAE)", num(versus.market_mae),
+        versus.games ? "same " + versus.games + " games" : "needs a settled game with a line"));
+    } else {
+      dl.append(metric("Vegas error (MAE)", "n/a", "no public women’s lines"));
+    }
+    dl.append(metric("Picked the winner", pct(line.win_accuracy)));
+    dl.append(metric("Brier score", num(line.brier, 3), "lower is better"));
+    article.append(dl);
+    if (league === "M") {
+      const ats = versus.ats;
+      const extra = el("p", undefined, { class: "extra" });
+      extra.textContent = versus.games
+        ? "Against the spread: " + ats.win + "–" + ats.loss + (ats.push ? "–" + ats.push : "") +
+          " · Closing-line value: " + (versus.clv_mean === null ? "—" : sign(versus.clv_mean) + " pts") +
+          (versus.gap_ci95 ? " · Model minus Vegas MAE: " + sign(versus.model_mae - versus.market_mae) +
+            " (95% range " + versus.gap_ci95.map(sign).join(" to ") + ")" : "")
+        : "Against the spread and closing-line value appear once locked games with a line are settled.";
+      article.append(extra);
+    }
+    return article;
+  }
+
+  function renderRecord() {
+    const host = document.getElementById("record-cards");
+    host.replaceChildren(card("Men’s", "M", data.leagues.M), card("Women’s", "W", data.leagues.W));
+    const test = data.backtest;
+    document.getElementById("backtest").textContent = test
+      ? "Same model, walk-forward backtest, seasons ending " + test.seasons + " (measured, not live): men’s MAE " +
+        test.M.mae.toFixed(2) + " over " + test.M.games.toLocaleString() + " games, women’s MAE " +
+        test.W.mae.toFixed(2) + " over " + test.W.games.toLocaleString() + " games."
+      : "";
+  }
+
+  function cell(row, label, content, className) {
+    const td = el("td", content instanceof Node ? undefined : content, { "data-label": label });
+    if (content instanceof Node) td.append(content);
+    if (className) td.className = className;
+    row.append(td);
+  }
+
+  function renderSlate(filter) {
+    const body = document.querySelector("#slate-table tbody");
+    const games = data.slate.filter((game) => filter === "all" || game.league === filter);
+    body.replaceChildren();
+    for (const game of games) {
+      const row = el("tr");
+      cell(row, "Tip", when(game.tip, { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" }));
+      const label = el("span", matchup(game));
+      const holder = el("span");
+      holder.append(tag(game.league), label);
+      cell(row, "Game", holder, "game");
+      cell(row, "Model", spread(game, game.model_margin));
+      cell(row, "Vegas", spread(game, game.market_margin), game.market_margin === null ? "dim" : "");
+      cell(row, "Win %", pct(game.win_prob === null ? null : (game.model_margin >= 0 ? game.win_prob : 1 - game.win_prob)) +
+        " " + (game.model_margin >= 0 ? game.home : game.away));
+      cell(row, "Edge", edge(game), game.edge === null ? "dim" : "good");
+      body.append(row);
+    }
+    document.getElementById("slate-table").hidden = !games.length;
+    document.getElementById("slate-empty").hidden = games.length > 0;
+  }
+
+  function renderResults() {
+    const body = document.querySelector("#results-table tbody");
+    body.replaceChildren();
+    for (const game of data.recent) {
+      const row = el("tr");
+      cell(row, "Final", game.away + " " + game.away_score + ", " + game.home + " " + game.home_score);
+      const holder = el("span");
+      holder.append(tag(game.league), el("span", matchup(game)));
+      cell(row, "Game", holder, "game");
+      cell(row, "Model", spread(game, game.model_margin));
+      cell(row, "Vegas", spread(game, game.market_margin), game.market_margin === null ? "dim" : "");
+      cell(row, "Model miss", game.error.toFixed(1) + " pts");
+      cell(row, "Against the spread", game.ats ? { win: "Model side covered", loss: "Model side missed", push: "Push" }[game.ats] : "—",
+        game.ats ? "" : "dim");
+      body.append(row);
+    }
+    document.getElementById("results-table").hidden = !data.recent.length;
+    document.getElementById("results-empty").hidden = data.recent.length > 0;
+  }
+
+  function fail(message) {
+    status.textContent = message;
+    status.dataset.state = "error";
+    for (const id of ["slate-table", "results-table"]) document.getElementById(id).hidden = true;
+  }
+
+  function init() {
+    if (!data || !data.leagues) return fail("The live record didn’t load. Reload the page, or read the ledger directly on GitHub.");
+    renderRecord();
+    renderSlate("all");
+    renderResults();
+    for (const button of document.querySelectorAll(".chips button")) {
+      button.addEventListener("click", () => {
+        for (const other of document.querySelectorAll(".chips button")) other.setAttribute("aria-pressed", String(other === button));
+        renderSlate(button.dataset.league);
+      });
+    }
+    const asOf = data.as_of ? new Date(data.as_of) : null;
+    const stale = !asOf || Date.now() - asOf.getTime() > STALE_HOURS * 3600 * 1000;
+    const total = data.leagues.M.settled + data.leagues.W.settled;
+    const note = data.verification === "git" ? "Only forecasts proven pre-tip by their commit time are counted." : "";
+    status.textContent = (asOf ? "Updated " + when(data.as_of, { dateStyle: "medium", timeStyle: "short" }) : "Not updated yet") +
+      " · " + total + " settled" + (data.unverified_pairs ? " · " + data.unverified_pairs + " excluded as unverified" : "") +
+      (stale ? " · This page is out of date." : "") + (note ? ". " + note : "");
+    if (stale) status.dataset.state = "stale";
+  }
+
+  init();
+})();

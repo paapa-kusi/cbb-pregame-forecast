@@ -1,0 +1,166 @@
+"""Lock -> commit -> settle -> verify, through the real engine and a real git history.
+
+ESPN is replaced by `fake_espn`, which serves hand-built normalized rows (labeled fixture).
+The real-payload lifecycle is in test_live_recorded.py.
+"""
+
+import contextlib
+from datetime import date, datetime, timedelta, timezone
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+import live
+
+TIP = datetime(2026, 12, 12, 0, 0, tzinfo=timezone.utc)   # 7 pm Eastern, Dec 11
+GAME = {"game": "1", "league": "M", "home": 10, "away": 20, "home_name": "Home U", "away_name": "Away U",
+        "tip": "2026-12-12T00:00:00Z", "neutral": False, "status": "scheduled", "status_code": "STATUS_SCHEDULED",
+        "market_margin": 5.0, "market_open_margin": 4.0, "market_total": 140.0, "market_provider": "fixture"}
+
+
+def history_rows():
+    """Eight finals for each of teams 10 and 20 so neither is 'unrated'."""
+    return [{"game": str(900 + i), "league": "M", "season": 2027, "day": date(2026, 11, 20 + i).toordinal(), "home": 10,
+             "away": 20, "neutral": False, "home_score": 70, "away_score": 60, "tip": "2026-11-20T00:00:00Z"}
+            for i in range(8)]
+
+
+def forecast(league, history, targets):
+    return [SimpleNamespace(margin=7.0, total=141.0, win_prob_home=0.75) for _ in targets]
+
+
+FORECASTER = (forecast, lambda league: "fp", "test-model")
+
+
+def fake_espn(state):
+    """state['games'] maps league -> list of rows served for every date in range."""
+    def fetch_range(league, start, end):
+        return [dict(g) for g in state["games"].get(league, [])]
+    return fetch_range
+
+
+def git(directory, *args, when=None):
+    env = {**os.environ, "GIT_COMMITTER_DATE": when, "GIT_AUTHOR_DATE": when} if when else os.environ
+    subprocess.run(("git", "-C", str(directory), *args), check=True, env=env, capture_output=True)
+
+
+class LifecycleTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.data = Path(self.tmp.name)
+        git(self.data, "init", "-q")
+        git(self.data, "config", "user.email", "t@example.com")
+        git(self.data, "config", "user.name", "t")
+        (self.data / "games-M.jsonl").write_text("".join(json.dumps(r) + "\n" for r in history_rows()))
+        (self.data / "games-W.jsonl").write_text("")
+        self.state = {"games": {"M": [GAME], "W": [{**GAME, "league": "W", "game": "2"}]}}
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def commit(self, when):
+        git(self.data, "add", "-A")
+        git(self.data, "commit", "-q", "-m", "x", when=when)
+
+    def lock(self, now):
+        return live.run_lock(self.data, "run-1", now=lambda: now, fetch_range=fake_espn(self.state),
+                             forecaster=FORECASTER)
+
+    def settle(self, now):
+        return live.run_settle(self.data, "run-2", now=lambda: now, fetch_range=fake_espn(self.state),
+                               model_id="test-model")
+
+    def test_full_lifecycle_verified_and_scored_against_the_market(self):
+        locked = TIP - timedelta(hours=3)
+        report = self.lock(locked)
+        self.assertEqual(report["M"]["new_locks"], 1)
+        self.commit("2026-12-11T21:00:00Z")
+        self.assertEqual(self.lock(locked + timedelta(minutes=30))["M"]["new_locks"], 0)  # idempotent
+
+        # The market moves before tip, then the game ends 102-95 for the home side.
+        self.state["games"]["M"] = [{**GAME, "market_margin": 6.5}]
+        self.lock(locked + timedelta(hours=2))
+        self.commit("2026-12-11T23:00:00Z")
+        final = {**GAME, "status": "final", "status_code": "STATUS_FINAL", "home_score": 102, "away_score": 95}
+        self.state["games"]["M"] = [final]
+        self.assertEqual(self.settle(TIP + timedelta(hours=8))["M"]["settled"], 1)
+        self.commit("2026-12-12T08:00:00Z")
+        self.assertEqual(self.settle(TIP + timedelta(hours=9))["M"]["settled"], 0)  # idempotent
+
+        site = json.loads((self.data / live.SITE).read_text())["leagues"]["M"]
+        self.assertEqual(site["settled"], 1)
+        self.assertEqual(site["mae"], 0.0)                    # forecast +7, actual +7
+        self.assertEqual(site["versus_market"]["market_mae"], 0.5)   # closing line +6.5
+        self.assertEqual(site["versus_market"]["ats"], {"win": 1, "loss": 0, "push": 0})
+        self.assertEqual(site["versus_market"]["clv_mean"], 1.5)     # entry +5.0 -> close +6.5, model side home
+        self.assertEqual(site["pending"], 0)
+
+    def test_unverified_lock_is_excluded_from_the_record(self):
+        self.lock(TIP - timedelta(hours=3))
+        self.commit("2026-12-12T00:00:05Z")                   # committed after tip: cannot count as pre-tip
+        self.state["games"]["M"] = [{**GAME, "status": "final", "status_code": "STATUS_FINAL",
+                                     "home_score": 70, "away_score": 60}]
+        self.settle(TIP + timedelta(hours=8))
+        self.commit("2026-12-12T08:00:00Z")
+        site = json.loads((self.data / live.SITE).read_text())
+        self.assertEqual(site["leagues"]["M"]["settled"], 0)
+        self.assertEqual(site["unverified_pairs"], 1)
+
+    def test_legacy_fractional_timestamp_verifies_at_whole_second_commit_time(self):
+        legacy = {"away": 20, "elo": 3.5, "game": "9", "home": 10, "home_edge": 2.0, "kind": "lock", "league": "M",
+                  "recorded_at": "2026-12-11T07:10:01.749923Z", "run_id": "1", "scheduled_tip": "2026-12-12T01:00:00Z",
+                  "source": "dunkapi_candidate"}
+        path = self.data / live.LEDGER
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps(legacy) + "\n")
+        self.commit("2026-12-11T07:10:01Z")                   # the exact first-night timestamps
+        self.assertTrue(live.verify(self.data)[("M", "9")]["lock"])
+
+    def test_postponed_and_stale_locks_are_voided_not_left_pending(self):
+        self.lock(TIP - timedelta(hours=3))
+        self.commit("2026-12-11T21:00:00Z")
+        self.state["games"]["M"] = [{**GAME, "status": "void", "status_code": "STATUS_POSTPONED"}]
+        self.settle(TIP + timedelta(hours=8))
+        rows = live.read_rows(self.data / live.LEDGER)
+        self.assertEqual([r["kind"] for r in rows], ["lock", "line", "void"])
+        self.assertEqual(rows[2]["reason"], "postponed")
+
+        stale = {**GAME, "game": "3", "tip": "2026-12-12T01:00:00Z"}
+        self.state["games"]["M"] = [stale]
+        self.lock(TIP - timedelta(hours=2))
+        self.state["games"]["M"] = []                         # the game vanishes from ESPN
+        with self.assertRaises(live.EmptySlate):
+            self.settle(TIP + timedelta(days=6))
+        self.assertEqual(live.read_rows(self.data / live.LEDGER)[-1]["reason"], "unresolved_after_5_days")
+
+    def test_window_lead_and_unrated_rules(self):
+        now = TIP - timedelta(hours=3)
+        far = {**GAME, "game": "4", "tip": "2026-12-12T22:00:00Z"}      # > 18 h away
+        soon = {**GAME, "game": "5", "tip": iso(now + timedelta(minutes=5))}
+        unknown = {**GAME, "game": "6", "home": 777}
+        self.state["games"]["M"] = [GAME, far, soon, unknown]
+        report = self.lock(now)["M"]
+        self.assertEqual((report["new_locks"], report["skipped"]), (1, {"unrated": 1, "too_late": 1}))
+
+    def test_empty_slate_on_an_active_day_is_a_failure(self):
+        self.state["games"]["M"] = []
+        with self.assertRaises(live.EmptySlate):
+            self.lock(TIP - timedelta(hours=3))
+        for failure, code in ((live.EmptySlate("x"), 2), (RuntimeError("ESPN down"), 1)):   # CLI: never green
+            with patch.object(live, "run_lock", side_effect=failure), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(live.main(["lock", "--data", str(self.data)]), code)
+        live.check_active_day(date(2026, 12, 25), {"M": [], "W": []})        # Christmas is quiet
+
+
+def iso(moment):
+    return live.iso(moment)
+
+
+if __name__ == "__main__":
+    unittest.main()
