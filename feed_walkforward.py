@@ -16,32 +16,57 @@ import numpy as np
 
 import efficiency_model as em
 import live
+from benchmarks.ncaa_ablations import FROZEN
+from ncaa_walkforward import Game, _days, _elo_margins, _ordered
+
+
+def elo_margin(table, league):
+    """The frozen Elo baseline on the same feed, home-minus-away, aligned to the table's order."""
+    games = [Game(int(table.season[i]), int(table.day[i]), min(int(table.home[i]), int(table.away[i])),
+                  max(int(table.home[i]), int(table.away[i])),
+                  0 if table.neutral[i] else (1 if table.home[i] < table.away[i] else -1),
+                  int(table.home_score[i] if table.home[i] < table.away[i] else table.away_score[i]),
+                  int(table.away_score[i] if table.home[i] < table.away[i] else table.home_score[i]), None, None)
+             for i in range(len(table))]
+    ordered = _ordered(games)
+    params = FROZEN[league]
+    by_key = {g.key: m for g, m in zip(ordered, _elo_margins(_days(ordered), params.elo_k, params.elo_carry))}
+    out = np.empty(len(table))
+    for i in range(len(table)):
+        a_is_home = table.home[i] < table.away[i]
+        key = (int(table.season[i]), int(table.day[i]), min(int(table.home[i]), int(table.away[i])),
+               max(int(table.home[i]), int(table.away[i])))
+        out[i] = by_key[key] if a_is_home else -by_key[key]
+    return out
 
 
 def evaluate(data, league, seasons, params):
-    rows = sorted(live.refresh_games(data, league, live.date.today(), fetch_range=lambda *a: []),
-                  key=lambda r: (r["day"], int(r["game"])))
-    table = em.GameTable.from_dicts(rows)
-    target = np.array([row["season"] in seasons for row in rows])
-    # games played before each row's day, per team, in one pass
-    count, played = {}, np.zeros((len(rows), 2), int)
-    i = 0
-    while i < len(rows):
+    rows = live.refresh_games(data, league, live.date.today(), fetch_range=lambda *a: [])
+    table = em.GameTable.from_dicts(rows)     # sorted by (season, day, home, away): index everything from it
+    n = len(table)
+    target = np.zeros(n, bool)
+    counts, i = {}, 0
+    while i < n:
         j = i
-        while j < len(rows) and rows[j]["day"] == rows[i]["day"]:
-            played[j] = (count.get(rows[j]["home"], 0), count.get(rows[j]["away"], 0))
+        while j < n and (table.season[j], table.day[j]) == (table.season[i], table.day[i]):
             j += 1
+        for k in range(i, j):      # the live rule, using only games from strictly earlier days
+            season = int(table.season[k])
+            target[k] = season in seasons and all(
+                live.rated(counts, int(team), season) for team in (table.home[k], table.away[k]))
         for k in range(i, j):
-            for team in (rows[k]["home"], rows[k]["away"]):
-                count[team] = count.get(team, 0) + 1
+            for team in (int(table.home[k]), int(table.away[k])):
+                key = (int(table.season[k]), team)
+                counts[key] = counts.get(key, 0) + 1
         i = j
-    target &= played.min(axis=1) >= live.MIN_TEAM_GAMES
     margin, _, prob = em.walk_forward(table, target, params)
-    actual = np.array([r["home_score"] - r["away_score"] for r in rows], float)
+    actual = table.margin
     sel = target & ~np.isnan(margin)
     err = margin[sel] - actual[sel]
     won = (actual[sel] > 0).astype(float)
-    return {"games": int(sel.sum()), "mae": round(float(np.abs(err).mean()), 3),
+    gap = np.abs(err) - np.abs(elo_margin(table, league)[sel] - actual[sel])
+    return {"elo_mae_same_games": round(float(np.abs(elo_margin(table, league)[sel] - actual[sel]).mean()), 3),
+            "mae_minus_elo": round(float(gap.mean()), 3), "games": int(sel.sum()), "mae": round(float(np.abs(err).mean()), 3),
             "rmse": round(math.sqrt(float((err ** 2).mean())), 3),
             "brier": round(float(((prob[sel] - won) ** 2).mean()), 4),
             "win_accuracy": round(float(((margin[sel] > 0) == (actual[sel] > 0)).mean()), 4)}

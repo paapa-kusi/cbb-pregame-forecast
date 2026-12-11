@@ -34,7 +34,8 @@ MODEL_ID = "efficiency-v5"   # bump when model_params.json changes after launch
 LOCK_WINDOW = timedelta(hours=18)    # wider than worst-case cron jitter
 MIN_LEAD = timedelta(minutes=10)     # a lock must be able to land before tip
 VOID_AFTER = timedelta(days=5)
-MIN_TEAM_GAMES = 5                   # unrated (e.g. non-D1) teams are skipped, not guessed
+MIN_TEAM_GAMES = 15                  # a rated team has this many games in the current or prior season;
+                                     # others (non-D1 opponents) are skipped, not guessed
 QUIET_DAYS = {(12, 24), (12, 25)}    # days with a legitimately empty D1 slate
 ACTIVE_MONTHS = {11, 12, 1, 2, 3}
 RECENT = 12
@@ -169,12 +170,21 @@ def load_forecaster():
     return forecast, fingerprint, MODEL_ID
 
 
-def lock_forecasts(league, schedule, history, locks, now, forecast):
-    """Forecast every un-locked scheduled game tipping inside the lock window."""
-    played = {}
+def season_counts(history):
+    counts = {}
     for row in history:
         for team in (row["home"], row["away"]):
-            played[team] = played.get(team, 0) + 1
+            counts[(row["season"], team)] = counts.get((row["season"], team), 0) + 1
+    return counts
+
+
+def rated(counts, team, season):
+    return max(counts.get((season, team), 0), counts.get((season - 1, team), 0)) >= MIN_TEAM_GAMES
+
+
+def lock_forecasts(league, schedule, history, locks, now, forecast):
+    """Forecast every un-locked scheduled game tipping inside the lock window."""
+    played = season_counts(history)
     fresh, skipped = [], {"unrated": 0, "too_late": 0}
     for game in schedule:
         tip = espn.parse_tip(game["tip"])
@@ -182,7 +192,7 @@ def lock_forecasts(league, schedule, history, locks, now, forecast):
             continue
         if tip < now + MIN_LEAD:
             skipped["too_late"] += 1
-        elif min(played.get(game["home"], 0), played.get(game["away"], 0)) < MIN_TEAM_GAMES:
+        elif not all(rated(played, team, espn.season_of(eastern_day(tip))) for team in (game["home"], game["away"])):
             skipped["unrated"] += 1
         else:
             fresh.append(game)

@@ -72,10 +72,13 @@
     const host = document.getElementById("record-cards");
     host.replaceChildren(card("Men’s", "M", data.leagues.M), card("Women’s", "W", data.leagues.W));
     const test = data.backtest;
+    const feed = test && test.feed;
     document.getElementById("backtest").textContent = test
-      ? "Same model, walk-forward backtest, seasons ending " + test.seasons + " (measured, not live): men’s MAE " +
+      ? "Backtest of the same model (measured, not live), seasons ending " + test.seasons + ": men’s MAE " +
         test.M.mae.toFixed(2) + " over " + test.M.games.toLocaleString() + " games, women’s MAE " +
-        test.W.mae.toFixed(2) + " over " + test.W.games.toLocaleString() + " games."
+        test.W.mae.toFixed(2) + " over " + test.W.games.toLocaleString() + " games. The previous Elo model scored " +
+        test.M.elo_mae.toFixed(2) + " and " + test.W.elo_mae.toFixed(2) + ". On this site’s own ESPN feed (" + feed.seasons +
+        "): men’s " + feed.M.mae.toFixed(2) + ", women’s " + feed.W.mae.toFixed(2) + "."
       : "";
   }
 

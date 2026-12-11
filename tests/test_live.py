@@ -25,10 +25,10 @@ GAME = {"game": "1", "league": "M", "home": 10, "away": 20, "home_name": "Home U
 
 
 def history_rows():
-    """Eight finals for each of teams 10 and 20 so neither is 'unrated'."""
-    return [{"game": str(900 + i), "league": "M", "season": 2027, "day": date(2026, 11, 20 + i).toordinal(), "home": 10,
+    """Sixteen finals for each of teams 10 and 20 so neither is 'unrated'."""
+    return [{"game": str(900 + i), "league": "M", "season": 2027, "day": date(2026, 11, 1 + i).toordinal(), "home": 10,
              "away": 20, "neutral": False, "home_score": 70, "away_score": 60, "tip": "2026-11-20T00:00:00Z"}
-            for i in range(8)]
+            for i in range(16)]
 
 
 def forecast(league, history, targets):

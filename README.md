@@ -1,23 +1,24 @@
 # Pregame Ledger
 
-Rebuild a college basketball scouting brief from pre-tip evidence and compare men’s and women’s margin forecasts on frozen season splits.
+College basketball forecasts committed to a public ledger before tip-off, then graded against the final score and the Vegas line. Men's and women's Division I.
 
 [![CI](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/workflows/ci.yml) [![Pages](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/workflows/pages.yml/badge.svg?branch=main)](https://paapa-kusi.github.io/cbb-pregame-forecast/) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](#quickstart)
 
-![Pregame Ledger showcase screenshot showing the synthetic McNeese–Clemson matchup and replay links](docs/images/showcase.png)
+Open the [live site](https://paapa-kusi.github.io/cbb-pregame-forecast/): season record, today's slate with model vs Vegas spreads, and recent settled results. The older evidence experiments live under [earlier experiments](showcase/workbench.html).
 
-Open the [hosted showcase](https://paapa-kusi.github.io/cbb-pregame-forecast/) or [the offline page](showcase/index.html) from disk. Move the cutoff in the synthetic McNeese–Clemson replay, trace the [archived Clemson–Syracuse schedule change](showcase/index.html#archive-case), or follow the [scouting story](showcase/scouting-story.html) from evidence to settlement. The [season tables](showcase/scouting-story.html#season-results) share one league selector.
+## How it works
 
-## Why
+```
+every 30 min   lock    ESPN schedule -> model -> forecasts for games tipping in the next 18 h
+                       + the DraftKings line ESPN lists -> commit to the public ledger BEFORE tip
+every morning  settle  past 72 h of finals -> grade model and Vegas on the same games
+                       -> season MAE / Brier / win accuracy / ATS / closing-line value -> site
+```
 
-Box scores can be corrected and tip times can move. A game date alone cannot tell you when a particular revision became available. Pregame Ledger uses an exclusive cutoff, records which evidence supported the decision, and tracks forecast issuance and settlement separately so every scored pair has a traceable history.
-
-## Features
-
-- Replay team form with the selected source revisions visible. Missing or ineligible evidence can leave a brief empty.
-- Freeze incumbent and rolling forecasts on the same eligible games. Receipts preserve the inputs and model configurations used at lock.
-- Adjudicate from eligible observed finals. Keep conflicts, late evidence, and insufficient history visible in the audit trail.
-- Open the static showcase and run the bundled fixture checks offline.
+- **Model.** [`efficiency_model.py`](efficiency_model.py): opponent-adjusted ridge ratings from scores only, home court, margin cap, tempo scaling, recency weighting and last seasons' ratings as the prior. The nightly job and the backtest call the same `fit_predict` with the frozen [`model_params.json`](model_params.json). [Results and protocol](docs/model-v5.md).
+- **Ledger.** [`live.py`](live.py) appends to `docs/evidence/live/ledger.jsonl` on the `live-ledger-data` branch. A forecast counts only if the commit that carries it is timestamped before tip, compared in whole seconds. Games that are postponed or never resolve get a `void` row; nothing stays pending.
+- **Vegas.** Men's spreads come from ESPN's scoreboard (DraftKings). Women's games have no ESPN line; an optional Odds API poll covers the few that have one. When no line exists the comparison says so rather than guessing.
+- **Workflow.** [`live.yml`](.github/workflows/live.yml) runs both jobs, fails loudly on any intake error, empty active-day slate or unresolved lock, and redeploys the site when the ledger changes.
 
 ## Quickstart
 

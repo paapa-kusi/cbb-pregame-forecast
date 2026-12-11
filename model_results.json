@@ -1,0 +1,39 @@
+{
+ "seasons": "2022–2025",
+ "note": "Measured. Kaggle numbers: python3 -B efficiency_walkforward.py --league M|W. Feed numbers: python3 -B feed_walkforward.py --data DIR --seasons 2025 2026 on the nightly job's ESPN history.",
+ "M": {
+  "mae": 8.975,
+  "rmse": 11.389,
+  "brier": 0.1805,
+  "games": 22463,
+  "elo_mae": 9.346
+ },
+ "W": {
+  "mae": 9.624,
+  "rmse": 12.203,
+  "brier": 0.1549,
+  "games": 21560,
+  "elo_mae": 9.995
+ },
+ "feed": {
+  "seasons": "2025–2026",
+  "M": {
+   "elo_mae_same_games": 10.36,
+   "mae_minus_elo": -1.088,
+   "games": 11478,
+   "mae": 9.272,
+   "rmse": 11.79,
+   "brier": 0.1831,
+   "win_accuracy": 0.7176
+  },
+  "W": {
+   "elo_mae_same_games": 10.503,
+   "mae_minus_elo": -0.747,
+   "games": 11174,
+   "mae": 9.756,
+   "rmse": 12.363,
+   "brier": 0.1533,
+   "win_accuracy": 0.7683
+  }
+ }
+}
