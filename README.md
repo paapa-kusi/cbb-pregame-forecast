@@ -15,7 +15,7 @@ every morning  settle  past 72 h of finals -> grade model and Vegas on the same 
                        -> season MAE / Brier / win accuracy / ATS / closing-line value -> site
 ```
 
-- **Model.** [`efficiency_model.py`](efficiency_model.py): opponent-adjusted ridge ratings from scores only, home court, margin cap, tempo scaling, recency weighting and last seasons' ratings as the prior. The nightly job and the backtest call the same `fit_predict` with the frozen [`model_params.json`](model_params.json). [Results and protocol](docs/model-v5.md).
+- **Model.** [`efficiency_model.py`](efficiency_model.py): opponent-adjusted ridge ratings from scores only, home court, margin cap, tempo scaling, recency weighting and last seasons' ratings as the prior. The live lock job and the backtest call the same `fit_predict` with the frozen [`model_params.json`](model_params.json). [Results and protocol](docs/model-v5.md).
 - **Ledger.** [`live.py`](live.py) appends to `docs/evidence/live/ledger.jsonl` on the `live-ledger-data` branch. A forecast counts only if the commit that carries it is timestamped before tip, compared in whole seconds. Games that are postponed or never resolve get a `void` row; nothing stays pending.
 - **Vegas.** Men's spreads come from ESPN's scoreboard (DraftKings). Few women's games carry an ESPN line; an optional Odds API poll covers a few more. When no line exists the comparison says so rather than guessing.
 - **Workflow.** [`live.yml`](.github/workflows/live.yml) runs both jobs, fails loudly on any intake error, empty active-day slate or unresolved lock, and redeploys the site when the ledger changes.
@@ -97,7 +97,8 @@ The [CI workflow](.github/workflows/ci.yml) defines the validation checks, and t
 
 - The 2022–2025 evaluation uses game days as an availability proxy. The separate 795-game archive is capped.
 - The frozen men’s ordinal comparisons did not produce a rank. The full intersection was empty, and three of the 14 high-coverage systems lacked a training fit. The competition supplies no women’s ordinal benchmark. [Coverage](docs/season-results.md)
-- The manual pilot has three settled games. The paired prospective checkpoint has one settled pair, and the synthetic checks exercise code behavior on generated inputs.
+- The live ledger starts empty for the shipped model, so there are no live settled pairs yet. The 31 first-night rows used a 4-day Elo and are excluded from the headline. The manual pilot has three settled games, and the synthetic checks exercise code behavior on generated inputs.
+- The women's Kaggle MAE (9.6012) missed the 9.60 target by 0.0012. `prior_decay_tau` was chosen on the ESPN-feed 2025–26 season, so that season's feed numbers are a selection-contaminated comparison; the live ledger is the clean holdout.
 - A receipt digest verifies the recorded content. Timing still depends on the local clock and source evidence. Scheduled tip can be the only available tip time.
 
 ## Roadmap
