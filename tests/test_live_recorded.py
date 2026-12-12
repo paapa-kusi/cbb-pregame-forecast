@@ -6,7 +6,7 @@ a fixed stand-in; every other input, the spreads, the finals and the commit time
 produced by the shipped code. Expected numbers are recomputed here straight from the raw events.
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 import json
 import os
 from pathlib import Path
@@ -38,7 +38,7 @@ class RecordedGameTest(unittest.TestCase):
         self.assertTrue(all(g["status"] == "scheduled" for g in pre))
         self.assertTrue(all(g["status"] == "final" for g in final))
         self.assertTrue(all(CAPTURED < espn.parse_tip(g["tip"]) for g in pre))
-        served = {"M": pre}
+        served = {"M": pre, "W": [espn._normalize(e, "W") for e in RECORDED["women_listed"]]}
 
         def forecast(league, history, targets):     # fixed stand-in: home by 7
             return [SimpleNamespace(margin=7.0, total=140.0, win_prob_home=0.75) for _ in targets]
@@ -51,7 +51,7 @@ class RecordedGameTest(unittest.TestCase):
             (data / "games-W.csv").write_text("")
             # Give every team in the slate 16 earlier games so none is skipped as unrated.
             teams = sorted({g[k] for g in pre for k in ("home", "away")})
-            rows = [f"{900000 + n * 100 + i},{737000 + i},{team},{teams[(n + 1) % len(teams)]},0,70,60"
+            rows = [f"{900000 + n * 100 + i},{date(2026, 11, 1).toordinal() + i},{team},{teams[(n + 1) % len(teams)]},0,70,60"
                     for n, team in enumerate(teams) for i in range(16)]
             (data / "games-M.csv").write_text("\n".join(rows) + "\n")
 
@@ -73,6 +73,7 @@ class RecordedGameTest(unittest.TestCase):
             git(data, "add", "-A")
             git(data, "commit", "-q", "-m", "settle", when=(settle_time + timedelta(seconds=20)).strftime("%Y-%m-%dT%H:%M:%SZ"))
 
+            live.write_site(data, settle_time + timedelta(seconds=30), "recorded-model")   # after the commit, as in the workflow
             proof = live.verify(data)
             self.assertTrue(all(v["lock"] and v["settlement"] for v in proof.values()))
             site = json.loads((data / live.SITE).read_text())
@@ -85,6 +86,7 @@ class RecordedGameTest(unittest.TestCase):
             expected_model.append(abs(7.0 - actual))
             if "market_margin" in before:
                 expected_market.append(abs(before["market_margin"] - actual))
+        self.assertEqual(site["unverified_pairs"], 0)
         self.assertEqual(line["settled"], len(pre))
         self.assertAlmostEqual(line["mae"], sum(expected_model) / len(expected_model), places=9)
         versus = line["versus_market"]
