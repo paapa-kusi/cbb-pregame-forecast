@@ -371,7 +371,7 @@ def committed_rows(data):
     """Each ledger row with the whole-second git commit time that first carried it."""
     git = ("git", "-C", str(data))
     try:
-        log = subprocess.check_output((*git, "log", "--first-parent", "--reverse", "--format=%H %cI", "--", str(LEDGER)),
+        log = subprocess.check_output((*git, "log", "--first-parent", "--reverse", "--format=%H %ct", "--", str(LEDGER)),
                                       text=True, stderr=subprocess.DEVNULL)
     except subprocess.CalledProcessError:
         return None
@@ -382,7 +382,7 @@ def committed_rows(data):
         lines = subprocess.check_output((*git, "show", f"{sha}:{LEDGER}"), text=True).splitlines()
         if lines[:len(previous)] != previous:
             raise ValueError("ledger history rewrote existing rows")
-        committed = datetime.fromisoformat(when).astimezone(timezone.utc)
+        committed = datetime.fromtimestamp(int(when), timezone.utc)   # %cI's "Z" breaks Python 3.10
         out += [(upgrade(json.loads(line)), sha, committed) for line in lines[len(previous):]]
         previous = lines
     if on_disk[:len(previous)] != previous:
