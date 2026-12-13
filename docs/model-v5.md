@@ -168,7 +168,7 @@ The two tunes ran at the same time, and their reports were written to `model_par
 - The conference inference lags realignment by one season, because it uses last season's schedule. A team that changed conference regresses toward its old conference's mean for one year.
 - The median map makes the margin forecast jump about ±1 point across zero (f(±0.5) ≈ ±1.0). The win probability is continuous because it uses the unmapped margin.
 - Game days stand in for availability, as in the Elo protocol. Secondary-tournament finals (NIT and similar) count as history but are never targets.
-- The tests in `tests/test_efficiency_model.py` need numpy. `.github/ci/requirements.txt` does not install it, so CI skips them until numpy is added.
+- The tests in `tests/test_efficiency_model.py` need numpy. `.github/ci/requirements.txt` pins it, so CI runs them.
 - σ is a single league-wide Normal scale with early-season inflation. It does not model heteroscedasticity by matchup.
 
 ## Shipped configuration and live-feed check (v5.1 + prior_decay_tau 0)

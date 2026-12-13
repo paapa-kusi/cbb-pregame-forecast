@@ -133,6 +133,33 @@ class LifecycleTest(unittest.TestCase):
         record = json.loads((self.data / live.SITE).read_text())["leagues"]["M"]
         self.assertEqual((record["settled"], record["pending"]), (0, 0))      # legacy never enters the headline
 
+    def test_retired_model_lock_does_not_block_the_shipped_model(self):
+        legacy = {"away": 20, "elo": 3.5, "game": "1", "home": 10, "home_edge": 2.0, "kind": "lock", "league": "M",
+                  "recorded_at": "2026-12-11T05:39:23.712478Z", "run_id": "1",
+                  "scheduled_tip": "2026-12-12T00:00:00Z", "source": "dunkapi_candidate"}
+        path = self.data / live.LEDGER
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps(legacy) + "\n")
+        self.commit("2026-12-11T05:39:23Z")
+        self.assertEqual(self.lock(TIP - timedelta(hours=3))["M"]["new_locks"], 1)
+        self.commit("2026-12-11T21:00:00Z")
+        self.assertEqual(self.lock(TIP - timedelta(hours=2))["M"]["new_locks"], 0)    # still idempotent
+        self.state["games"]["M"] = [{**GAME, "status": "final", "status_code": "STATUS_FINAL",
+                                     "home_score": 70, "away_score": 60}]
+        self.settle(TIP + timedelta(hours=8))
+        self.commit("2026-12-12T08:00:00Z")
+        live.write_site(self.data, TIP + timedelta(hours=9), "test-model")
+        record = json.loads((self.data / live.SITE).read_text())["leagues"]["M"]
+        self.assertEqual((record["settled"], record["pending"], record["mae"]), (1, 0, 3.0))  # +7 vs +10
+
+    def test_ledger_edits_after_the_commit_are_refused(self):
+        self.lock(TIP - timedelta(hours=3))
+        self.commit("2026-12-11T21:00:00Z")
+        path = self.data / live.LEDGER
+        path.write_text(path.read_text().replace('"margin": 7.0', '"margin": -10.0'))
+        with self.assertRaisesRegex(ValueError, "differs from the committed rows"):
+            live.write_site(self.data, TIP, "test-model")
+
     def test_postponed_and_stale_locks_are_voided_not_left_pending(self):
         self.lock(TIP - timedelta(hours=3))
         self.commit("2026-12-11T21:00:00Z")

@@ -31,6 +31,7 @@ LEDGER = Path("docs/evidence/live/ledger.jsonl")
 SITE = Path("docs/evidence/live/site.json")
 PARAMS = Path(__file__).with_name("model_params.json")
 MODEL_ID = "efficiency-v5.1"   # bump when model_params.json changes after launch
+LEGACY_MODEL = "elo-4day-legacy"      # the retired pipeline's rows; never in the headline
 LOCK_WINDOW = timedelta(hours=18)    # wider than worst-case cron jitter
 MIN_LEAD = timedelta(minutes=10)     # a lock must be able to land before tip
 VOID_AFTER = timedelta(days=5)
@@ -68,13 +69,18 @@ def read_rows(path):
     return [upgrade(json.loads(line)) for line in text.splitlines()]
 
 
+def superseded(lock, row):
+    """A retired-model lock gives way to a current lock for the same open game; one result closes it."""
+    return lock["model"] == LEGACY_MODEL and row.get("model") != LEGACY_MODEL
+
+
 def upgrade(row):
     """View the retired DunkAPI pipeline's rows (4-day cold-start Elo) in the current schema."""
     if row.get("kind") == "settlement" and "settled_at" not in row:
         return {**row, "settled_at": row["recorded_at"]}
     if row.get("kind") == "lock" and "scheduled_tip" in row:
         return {**row, "tip": row["scheduled_tip"], "locked_at": row["recorded_at"], "margin": float(row["elo"]),
-                "win_prob": None, "model": "elo-4day-legacy", "market_margin": None, "neutral": row["home_edge"] == 0,
+                "win_prob": None, "model": LEGACY_MODEL, "market_margin": None, "neutral": row["home_edge"] == 0,
                 "home_name": str(row["home"]), "away_name": str(row["away"])}
     return row
 
@@ -101,8 +107,9 @@ def ledger_state(rows):
     locks, lines, closed = {}, {}, {}
     for row in rows:
         key = (row["league"], row["game"])
-        if row["kind"] == "lock" and key not in locks:
+        if row["kind"] == "lock" and key not in closed and (key not in locks or superseded(locks[key], row)):
             locks[key] = row
+            lines.pop(key, None)     # CLV starts at the lock that is scored
         elif row["kind"] == "line" and key in locks and key not in closed:
             lines.setdefault(key, []).append(row)
         elif row["kind"] in ("settlement", "void") and key in locks and key not in closed:
@@ -186,15 +193,18 @@ def rated(counts, team, season):
 
 def lock_forecasts(league, schedule, history, locks, now, forecast):
     """Forecast every un-locked scheduled game tipping inside the lock window."""
-    played = season_counts(history)
+    played = {}     # per game day, from strictly earlier days, as in feed_walkforward.py
     fresh, skipped = [], {"unrated": 0, "too_late": 0}
     for game in schedule:
         tip = espn.parse_tip(game["tip"])
         if game["status"] != "scheduled" or (league, game["game"]) in locks or tip > now + LOCK_WINDOW:
             continue
+        day = eastern_day(tip)
+        if day not in played:
+            played[day] = season_counts([row for row in history if row["day"] < day.toordinal()])
         if tip < now + MIN_LEAD:
             skipped["too_late"] += 1
-        elif not all(rated(played, team, espn.season_of(eastern_day(tip))) for team in (game["home"], game["away"])):
+        elif not all(rated(played[day], team, espn.season_of(day)) for team in (game["home"], game["away"])):
             skipped["unrated"] += 1
         else:
             fresh.append(game)
@@ -276,7 +286,8 @@ def run_lock(data, run_id, *, now=now_utc, fetch_range=espn.fetch_range, forecas
         history = refresh_games(data, league, today, fetch_range)
         schedule = schedules[league] = fetch_range(league, today, today + timedelta(days=1))
         extra = add_women_lines(data, schedule, moment, odds_key, odds_fetch) if league == "W" else None
-        fresh, skipped = lock_forecasts(league, schedule, history, locks, moment, forecast)
+        taken = {k: v for k, v in locks.items() if k in closed or v.get("model") != LEGACY_MODEL}
+        fresh, skipped = lock_forecasts(league, schedule, history, taken, moment, forecast)
         for row in fresh:
             row.update(model=model_id, params=fingerprint(league), locked_at=iso(moment), run_id=run_id)
         known = {**locks, **{(league, row["game"]): row for row in fresh}}
@@ -364,6 +375,7 @@ def committed_rows(data):
                                       text=True, stderr=subprocess.DEVNULL)
     except subprocess.CalledProcessError:
         return None
+    on_disk = (data / LEDGER).read_text().splitlines() if (data / LEDGER).exists() else []
     previous, out = [], []
     for entry in log.splitlines():
         sha, when = entry.split(" ", 1)
@@ -373,6 +385,8 @@ def committed_rows(data):
         committed = datetime.fromisoformat(when).astimezone(timezone.utc)
         out += [(upgrade(json.loads(line)), sha, committed) for line in lines[len(previous):]]
         previous = lines
+    if on_disk[:len(previous)] != previous:
+        raise ValueError("working ledger differs from the committed rows")
     return out
 
 
@@ -461,7 +475,7 @@ def build_site(data, moment, model):
                     slate.append(slate_row(lock, lines.get(key, [])))
             elif row["kind"] == "void":
                 voids += 1
-            elif proof is not None and not (proof[key]["lock"] and proof[key]["settlement"]):
+            elif proof is not None and not (proof.get(key, {}).get("lock") and proof[key]["settlement"]):
                 unverified += 1
             else:
                 result = pair(lock, row)
