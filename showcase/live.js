@@ -39,7 +39,9 @@
 
   function card(name, league, line) {
     const article = el("article", undefined, { class: "card" });
-    article.append(el("h3", name));
+    const heading = el("h3", name);
+    heading.append(" ", el("span", "n=" + line.versus_market.games + " vs Vegas", { class: "n" }));
+    article.append(heading);
     article.append(el("p", line.settled + " settled · " + line.pending + " locked and waiting" +
       (line.voided ? " · " + line.voided + " voided" : ""), { class: "sub" }));
     const dl = el("dl", undefined, { class: "metrics" });
