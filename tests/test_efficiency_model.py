@@ -6,7 +6,7 @@ import unittest
 try:
     import numpy as np
     from efficiency_model import GameTable, fit_predict, load_params, schedule_clusters, walk_forward
-except ImportError:  # numpy is not in the CI requirements yet
+except ImportError:
     np = None
 
 
@@ -25,6 +25,15 @@ def _season_games(seed=7, teams=24, seasons=(2020, 2021, 2022), days=range(3, 70
                 games.append({"season": season, "day": day, "home": home, "away": away, "neutral": neutral,
                               "home_score": base + max(margin, 0), "away_score": base + max(-margin, 0)})
     return games
+
+
+# BLAS rounding varies between identical calls (about 1e-12 with Accelerate), so equality is to this
+# tolerance. Any dependence on a later game moves a forecast by far more.
+NOISE = 1e-8
+
+
+def _values(forecasts):
+    return [(f.margin, f.total, f.win_prob_home) for f in forecasts]
 
 
 @unittest.skipIf(np is None, "numpy not installed")
@@ -48,7 +57,7 @@ class EfficiencyModelTests(unittest.TestCase):
             ref = walk_forward(short, short.season <= 2022, params)
             n = len(short)
             for a, b in zip(got, ref):
-                np.testing.assert_array_equal(a[:n], b)  # bit-identical, not approximately equal
+                np.testing.assert_allclose(a[:n], b, rtol=0, atol=NOISE)
             later = [g for g in self.games if (g["season"], g["day"]) > cut]
             with self.assertRaises(ValueError):
                 fit_predict(self.games, [dict(later[0], neutral=False)], params)
@@ -61,8 +70,9 @@ class EfficiencyModelTests(unittest.TestCase):
         random.Random(1).shuffle(shuffled)
         for params in self.variants:
             first = fit_predict(history, targets, params)
-            self.assertEqual(first, fit_predict(history, targets, params))
-            self.assertEqual(first, fit_predict(shuffled, targets, params))
+            for again in (history, shuffled):
+                np.testing.assert_allclose(_values(fit_predict(again, targets, params)), _values(first),
+                                           rtol=0, atol=NOISE)
             self.assertTrue(all(0 < f.win_prob_home < 1 and f.total > 0 for f in first))
 
     def test_schedule_clusters_recover_conferences_and_drop_one_off_series(self):
