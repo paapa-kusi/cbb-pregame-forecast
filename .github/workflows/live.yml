@@ -29,7 +29,7 @@ jobs:
   run:
     if: vars.LIVE_LEDGER_ENABLED == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25   # a cold finals cache (first run) takes several minutes to fetch
     permissions:
       contents: write
     outputs:
@@ -70,7 +70,7 @@ jobs:
           author=(-c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com')
           git add docs/evidence/live/ledger.jsonl
           [ ! -f oddsapi-polls.json ] || git add oddsapi-polls.json
-          if [ "$JOB" = settle ]; then git add games-M.csv games-W.csv; fi
+          for cache in games-M.csv games-W.csv; do [ ! -f "$cache" ] || git add "$cache"; done
           if ! git diff --cached --quiet; then
             git "${author[@]}" commit -q -m "Live ledger $JOB (run $GITHUB_RUN_ID)"
             git push origin "HEAD:$DATA_BRANCH"

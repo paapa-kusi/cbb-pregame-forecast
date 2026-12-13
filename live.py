@@ -69,7 +69,9 @@ def read_rows(path):
 
 
 def upgrade(row):
-    """View the first-night DunkAPI rows (4-day cold-start Elo) in the current schema."""
+    """View the retired DunkAPI pipeline's rows (4-day cold-start Elo) in the current schema."""
+    if row.get("kind") == "settlement" and "settled_at" not in row:
+        return {**row, "settled_at": row["recorded_at"]}
     if row.get("kind") == "lock" and "scheduled_tip" in row:
         return {**row, "tip": row["scheduled_tip"], "locked_at": row["recorded_at"], "margin": float(row["elo"]),
                 "win_prob": None, "model": "elo-4day-legacy", "market_margin": None, "neutral": row["home_edge"] == 0,

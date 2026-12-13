@@ -124,6 +124,15 @@ class LifecycleTest(unittest.TestCase):
         self.commit("2026-12-11T07:10:01Z")                   # the exact first-night timestamps
         self.assertTrue(live.verify(self.data)[("M", "9")]["lock"])
 
+        settled = {"elo_error": 12.3, "game": "9", "home_edge_error": 13.4, "kind": "settlement", "league": "M",
+                   "recorded_at": "2026-12-13T05:39:23.712478Z", "run_id": "2", "source": "dunkapi_candidate"}
+        path.write_text(path.read_text() + json.dumps(settled) + "\n")
+        self.commit("2026-12-13T05:39:23Z")                   # the old pipeline's settlement shape
+        self.assertTrue(live.verify(self.data)[("M", "9")]["settlement"])
+        live.write_site(self.data, datetime(2026, 12, 13, 6, tzinfo=timezone.utc), live.MODEL_ID)
+        record = json.loads((self.data / live.SITE).read_text())["leagues"]["M"]
+        self.assertEqual((record["settled"], record["pending"]), (0, 0))      # legacy never enters the headline
+
     def test_postponed_and_stale_locks_are_voided_not_left_pending(self):
         self.lock(TIP - timedelta(hours=3))
         self.commit("2026-12-11T21:00:00Z")
