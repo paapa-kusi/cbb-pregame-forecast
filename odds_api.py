@@ -19,7 +19,8 @@ POLL_LOG = "oddsapi-polls.json"
 
 
 def may_poll(polls, now):
-    recent = [datetime.fromisoformat(p) for p in polls if now - datetime.fromisoformat(p) < timedelta(days=1)]
+    stamps = [datetime.fromisoformat(p.replace("Z", "+00:00")) for p in polls]    # live.iso() writes "Z"
+    recent = [p for p in stamps if now - p < timedelta(days=1)]
     return len(recent) < MAX_PER_DAY and (not recent or now - max(recent) >= MIN_GAP)
 
 

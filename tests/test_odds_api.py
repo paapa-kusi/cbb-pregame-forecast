@@ -33,7 +33,7 @@ class OddsApiTest(unittest.TestCase):
 
     def test_poll_budget(self):
         now = datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc)
-        stamp = lambda hours: (now - timedelta(hours=hours)).isoformat()   # noqa: E731
+        stamp = lambda hours: (now - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")   # noqa: E731
         self.assertTrue(odds_api.may_poll([], now))
         self.assertFalse(odds_api.may_poll([stamp(1)], now))               # too soon
         self.assertTrue(odds_api.may_poll([stamp(2)], now))

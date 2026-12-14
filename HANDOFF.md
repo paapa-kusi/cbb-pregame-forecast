@@ -4,7 +4,7 @@
 
 Not merged, not deployed. The sections below this one are earlier history, and their open work on schedules, finals and a public scoreboard is replaced by this branch.
 
-**Review.** Gemini (`gemini-pro-orchestrator-argon`) rejected `c817bbe` with four blockers, all addressed in later commits. The sign-off pass on the fixed code has not run yet.
+**Review.** Gemini (`gemini-pro-orchestrator-argon`) rejected `c817bbe` with four blockers, all fixed. A second pass on `50e25bd` signed off with zero blockers. The only later change is a Python 3.10 fix to the Odds API poll log, found by that review.
 
 **Checks.** 250 Python tests pass on 3.10, 3.12 and 3.13 (macOS), and on 3.10 and 3.13 (Linux container). Node tests 10 pass, browser and axe audit 0 violations, Playwright 32 pass. `live.yml`'s engine, publish and staging steps ran against a copy of the live data branch with a local remote.
 
@@ -59,6 +59,8 @@ It takes several minutes the first time (it fetches six seasons of finals). Expe
 ```sh
 gh workflow run live.yml --repo paapa-kusi/cbb-pregame-forecast --ref main -f job=settle
 ```
+
+Do not dispatch `pages.yml` once the live job is running: it republishes the committed empty snapshot of `live-data.js` and hides the record until the next ledger change. Pages is deployed by `live.yml`.
 
 To stop the live job: `gh variable set LIVE_LEDGER_ENABLED --repo paapa-kusi/cbb-pregame-forecast --body false`.
 
