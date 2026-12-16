@@ -4,7 +4,7 @@
 
 Review and merge record: PR #36.
 
-**Checks.** 258 Python tests, 10 Node tests, the browser and axe audit and 32 Playwright tests pass. The first settle and lock runs were rehearsed against a copy of the live data branch.
+**Checks.** 260 Python tests, 10 Node tests, the browser and axe audit and 32 Playwright tests pass. The first settle and lock runs were rehearsed against a copy of the live data branch.
 
 **Measured.** Kaggle walk-forward 2022-25: men MAE 8.9626 (target 9.05 met), women 9.6012 (target 9.60 missed by 0.0012). ESPN-feed 2025-26: men 9.182, women 9.732; `prior_decay_tau` was chosen on that feed, so the live ledger is the clean holdout. No live settled pairs for the shipped model yet.
 

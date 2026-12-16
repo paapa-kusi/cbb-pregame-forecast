@@ -40,8 +40,9 @@ MIN_LEAD = timedelta(minutes=10)     # a lock must be able to land before tip
 VOID_AFTER = timedelta(days=5)
 MIN_TEAM_GAMES = 15                  # a rated team has this many games in the current or prior season;
                                      # others (non-D1 opponents) are skipped, not guessed
-QUIET_DAYS = {(12, 24), (12, 25)}    # days with a legitimately empty D1 slate
-ACTIVE_MONTHS = {11, 12, 1, 2, 3}
+# Nov 8 - Mar 15, ESPN finals 2023-26 show neither league idle two days running except over this break.
+# Postseason and preseason gaps are normal, so an empty slate is only a failure inside that window.
+HOLIDAY_BREAK = {(12, 23), (12, 24), (12, 25)}
 RECENT = 12
 
 
@@ -213,7 +214,7 @@ def elo_home_margins(league, games):
 def lock_forecasts(league, schedule, history, locks, now, forecast):
     """Forecast every un-locked scheduled game tipping inside the lock window."""
     played = {}     # per game day, from strictly earlier days, as in feed_walkforward.py
-    fresh, skipped = [], {"unrated": 0, "too_late": 0}
+    fresh, skipped = [], {"unrated": 0, "too_late": 0, "time_tbd": 0}
     for game in schedule:
         tip = espn.parse_tip(game["tip"])
         if game["status"] != "scheduled" or (league, game["game"]) in locks or tip > now + LOCK_WINDOW:
@@ -221,7 +222,9 @@ def lock_forecasts(league, schedule, history, locks, now, forecast):
         day = eastern_day(tip)
         if day not in played:
             played[day] = season_counts([row for row in history if row["day"] < day.toordinal()])
-        if tip < now + MIN_LEAD:
+        if not game.get("tip_known", True):
+            skipped["time_tbd"] += 1
+        elif tip < now + MIN_LEAD:
             skipped["too_late"] += 1
         elif not all(rated(played[day], team, espn.season_of(day)) for team in (game["home"], game["away"])):
             skipped["unrated"] += 1
@@ -273,13 +276,13 @@ def line_rows(league, schedule, locks, lines, closed, now):
         if key not in locks or key in closed or game.get("market_margin") is None:
             continue
         game = as_locked(locks[key], game)
-        if game is None:
+        if game is None or not game.get("tip_known", True):
             continue
         if espn.parse_tip(game["tip"]) <= now or game["status"] != "scheduled":
             continue
         seen = lines.get(key, [])
-        if not seen or seen[-1]["market_margin"] != game["market_margin"]:
-            rows.append({"kind": "line", "league": league, "game": game["game"],
+        if not seen or (seen[-1]["market_margin"], seen[-1].get("tip")) != (game["market_margin"], game["tip"]):
+            rows.append({"kind": "line", "league": league, "game": game["game"], "tip": game["tip"],
                          "market_margin": game["market_margin"],
                          "market_open_margin": game.get("market_open_margin"),
                          "market_total": game.get("market_total"),
@@ -288,11 +291,11 @@ def line_rows(league, schedule, locks, lines, closed, now):
 
 
 def check_active_day(today, schedules):
-    active = today.month in ACTIVE_MONTHS or (today.month == 4 and today.day <= 10)
-    if active and (today.month, today.day) not in QUIET_DAYS:
+    month_day = (today.month, today.day)
+    if (month_day >= (11, 8) or month_day <= (3, 15)) and month_day not in HOLIDAY_BREAK:
         for league in LEAGUES:
             if not schedules[league]:
-                raise EmptySlate(f"ESPN lists no {league} games for today or tomorrow on an active day")
+                raise EmptySlate(f"ESPN lists no {league} games for today or tomorrow in the regular season")
 
 
 def add_women_lines(data, schedule, now, key, fetch):
@@ -473,14 +476,15 @@ def verify(data):
             tip = espn.parse_tip(row["tip"])
             ok[key] = {"lock": whole_second(row["locked_at"]) <= committed < tip, "settlement": None,
                        "sha": sha, "tip": tip, "committed": committed, "lines": []}
-        elif row["kind"] == "line" and key in ok:
-            ok[key]["lines"].append((row, committed))
-        elif row["kind"] == "settlement" and key in ok:
+        elif row["kind"] in ("line", "settlement") and key in ok:
             claim = ok[key]
-            if row.get("tip"):
+            if row.get("tip"):               # any later sighting of an earlier tip applies at once
                 claim["tip"] = min(claim["tip"], espn.parse_tip(row["tip"]))
                 claim["lock"] = claim["lock"] and claim["committed"] < claim["tip"]
-            claim["settlement"] = claim["tip"] < whole_second(row["settled_at"]) <= committed
+            if row["kind"] == "line":
+                claim["lines"].append((row, committed))
+            else:
+                claim["settlement"] = claim["tip"] < whole_second(row["settled_at"]) <= committed
     return ok
 
 
@@ -563,7 +567,7 @@ def build_site(data, moment, model):
             proven = proven_lines(claim, claim["tip"])
             if row is None:
                 pending += 1
-                if claim["tip"] > moment - timedelta(hours=1):
+                if claim["tip"] > moment:            # games under way are not forecasts to show
                     slate.append(slate_row(lock, proven))
             else:
                 result = pair(lock, row, proven)

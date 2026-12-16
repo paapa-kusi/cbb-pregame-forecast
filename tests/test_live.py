@@ -199,6 +199,25 @@ class LifecycleTest(unittest.TestCase):
         site = json.loads((self.data / live.SITE).read_text())
         self.assertEqual((site["slate"], site["leagues"]["M"]["pending"], site["unverified_pairs"]), ([], 0, 1))
 
+    def test_a_tip_moved_earlier_takes_the_game_and_its_late_line_off_the_slate(self):
+        self.lock(TIP - timedelta(hours=3))
+        self.commit("2026-12-11T21:00:00Z")
+        self.state["games"]["M"] = [{**GAME, "market_margin": 9.0, "tip": "2026-12-11T22:00:00Z"}]
+        self.lock(TIP - timedelta(hours=2, seconds=1))          # seen 21:59:59 ...
+        self.commit("2026-12-11T22:00:03Z")                     # ... committed after the new tip
+        live.write_site(self.data, TIP - timedelta(hours=1), "test-model")
+        self.assertEqual(json.loads((self.data / live.SITE).read_text())["slate"], [])
+        live.write_site(self.data, TIP - timedelta(hours=2, minutes=30), "test-model")
+        shown = json.loads((self.data / live.SITE).read_text())["slate"][0]
+        self.assertEqual(shown["market_margin"], 5.0)
+
+    def test_an_empty_slate_fails_only_inside_the_regular_season(self):
+        men_only = {"M": [GAME], "W": []}
+        with self.assertRaises(live.EmptySlate):
+            live.check_active_day(date(2027, 1, 15), men_only)
+        for quiet in (date(2026, 11, 3), date(2026, 12, 23), date(2027, 3, 16), date(2027, 4, 7)):
+            live.check_active_day(quiet, {"M": [], "W": []})
+
     def test_elo_baseline_ignores_the_target_day_and_orients_home_minus_away(self):
         played = [{**row, "season": 2027} for row in history_rows()]
         target = {"season": 2027, "day": played[-1]["day"] + 1, "home": 10, "away": 20, "neutral": True,
@@ -289,9 +308,11 @@ class LifecycleTest(unittest.TestCase):
         far = {**GAME, "game": "4", "tip": "2026-12-12T22:00:00Z"}      # > 18 h away
         soon = {**GAME, "game": "5", "tip": iso(now + timedelta(minutes=5))}
         unknown = {**GAME, "game": "6", "home": 777}
-        self.state["games"]["M"] = [GAME, far, soon, unknown]
+        tbd = {**GAME, "game": "7", "tip_known": False}
+        self.state["games"]["M"] = [GAME, far, soon, unknown, tbd]
         report = self.lock(now)["M"]
-        self.assertEqual((report["new_locks"], report["skipped"]), (1, {"unrated": 1, "too_late": 1}))
+        self.assertEqual((report["new_locks"], report["skipped"]),
+                         (1, {"unrated": 1, "too_late": 1, "time_tbd": 1}))
 
     def test_empty_slate_on_an_active_day_is_a_failure(self):
         self.state["games"]["M"] = []

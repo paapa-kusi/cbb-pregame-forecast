@@ -80,6 +80,7 @@ def _normalize(event, league):
         "home_full": home["team"]["displayName"], "away_full": away["team"]["displayName"],
         "tip": tip.strftime("%Y-%m-%dT%H:%M:%SZ"), "neutral": bool(competition["neutralSite"]),
         "status": status, "status_code": code,
+        "tip_known": bool(competition.get("timeValid", True)),     # False: "tip" is a midnight placeholder
     }
     if status == "final":
         scores = int(home["score"]), int(away["score"])
