@@ -2,8 +2,9 @@ name: Live ledger
 
 # Lock: every 30 minutes. It locks every unlocked game tipping within 18 hours, so a late or
 # dropped cron run (GitHub delayed this repo's schedules by 13-17 hours) cannot skip a slate.
-# Settle: once each morning, for the past 72 hours. Both are idempotent and exit non-zero on
-# any intake failure, empty active-day slate, or unresolved lock.
+# Settle: once each morning, for the past 72 hours. Both are idempotent and exit non-zero on an
+# ESPN intake failure, an empty regular-season slate, or an unresolved lock. A failure of the
+# optional Odds API (women's fill-in lines) only warns.
 on:
   schedule:
     - cron: "7,37 * * * *"

@@ -269,24 +269,27 @@ def as_locked(lock, game):
 
 
 def line_rows(league, schedule, locks, lines, closed, now):
-    """Record each pre-tip market move once, for closing-line value."""
+    """Each change ESPN shows for a locked game: the pre-tip line, and the tip time itself."""
     rows = []
     for game in schedule:
         key = (league, game["game"])
-        if key not in locks or key in closed or game.get("market_margin") is None:
+        if key not in locks or key in closed:
             continue
         game = as_locked(locks[key], game)
         if game is None or not game.get("tip_known", True):
             continue
-        if espn.parse_tip(game["tip"]) <= now or game["status"] != "scheduled":
-            continue
         seen = lines.get(key, [])
-        if not seen or (seen[-1]["market_margin"], seen[-1].get("tip")) != (game["market_margin"], game["tip"]):
+        moved = game["tip"] != (seen[-1].get("tip", locks[key]["tip"]) if seen else locks[key]["tip"])
+        price = game.get("market_margin")
+        if game["status"] != "scheduled" or espn.parse_tip(game["tip"]) <= now:
+            price = None                                   # not a pre-tip line
+        priced = [row["market_margin"] for row in seen if row["market_margin"] is not None]
+        if moved or (price is not None and (not priced or priced[-1] != price)):
             rows.append({"kind": "line", "league": league, "game": game["game"], "tip": game["tip"],
-                         "market_margin": game["market_margin"],
-                         "market_open_margin": game.get("market_open_margin"),
-                         "market_total": game.get("market_total"),
-                         "market_provider": game.get("market_provider")})
+                         "market_margin": price,
+                         "market_open_margin": None if price is None else game.get("market_open_margin"),
+                         "market_total": None if price is None else game.get("market_total"),
+                         "market_provider": None if price is None else game.get("market_provider")})
     return rows
 
 
@@ -363,9 +366,8 @@ def settle_rows(league, locks, claims, closed, fetched, now, run_id):
             final = as_locked(lock, game)
             if final is None:
                 rows.append(void(lock, "teams_changed", now, run_id))
-            else:                    # a game moved earlier cuts off later lines
-                cutoff = min(tip, espn.parse_tip(final["tip"]))
-                lines = proven_lines(claims[key], cutoff) if key in claims else []
+            else:                    # ESPN's final carries the tip the closing line is measured against
+                lines = proven_lines(claims[key], espn.parse_tip(final["tip"])) if key in claims else []
                 rows.append(settlement(lock, lines, final, now, run_id))
         elif game and game["status"] == "void":
             rows.append(void(lock, game["status_code"].removeprefix("STATUS_").lower(), now, run_id))
@@ -376,8 +378,9 @@ def settle_rows(league, locks, claims, closed, fetched, now, run_id):
 
 
 def proven_lines(claim, tip):
-    """The claim's line rows both seen and committed before `tip`."""
-    return [row for row, committed in claim["lines"] if committed < tip and whole_second(row["seen_at"]) <= committed]
+    """The claim's priced rows both seen and committed before `tip`."""
+    return [row for row, committed in claim["lines"]
+            if row["market_margin"] is not None and whole_second(row["seen_at"]) <= committed < tip]
 
 
 def market_prices(lock, pre):
@@ -464,7 +467,7 @@ def whole_second(text):
 def verify(data):
     """Map game -> what its commits prove. A claim holds only if its own commit proves it.
 
-    "tip" is the earliest tip recorded for the game, so a game moved earlier cannot count a late row.
+    "tip" is ESPN's latest word on the game's tip, so moved games are judged by when they were played.
     """
     rows = committed_rows(data)
     if rows is None:
@@ -473,18 +476,22 @@ def verify(data):
     for row, sha, committed in rows:
         key = (row["league"], row["game"])
         if row["kind"] == "lock":
-            tip = espn.parse_tip(row["tip"])
-            ok[key] = {"lock": whole_second(row["locked_at"]) <= committed < tip, "settlement": None,
-                       "sha": sha, "tip": tip, "committed": committed, "lines": []}
+            ok[key] = {"sha": sha, "committed": committed, "listed": espn.parse_tip(row["tip"]),
+                       "tip": espn.parse_tip(row["tip"]), "lines": [], "settled": None,
+                       "stamped": whole_second(row["locked_at"]) <= committed}
         elif row["kind"] in ("line", "settlement") and key in ok:
-            claim = ok[key]
-            if row.get("tip"):               # any later sighting of an earlier tip applies at once
-                claim["tip"] = min(claim["tip"], espn.parse_tip(row["tip"]))
-                claim["lock"] = claim["lock"] and claim["committed"] < claim["tip"]
+            if row.get("tip"):
+                ok[key]["tip"] = espn.parse_tip(row["tip"])
             if row["kind"] == "line":
-                claim["lines"].append((row, committed))
+                ok[key]["lines"].append((row, committed))
             else:
-                claim["settlement"] = claim["tip"] < whole_second(row["settled_at"]) <= committed
+                ok[key]["settled"] = (whole_second(row["settled_at"]), committed)
+    for claim in ok.values():       # a forecast must precede both the tip it was made for and the latest one
+        claim["lock"] = claim["stamped"] and claim["committed"] < min(claim["listed"], claim["tip"])
+        claim["settlement"] = None
+        if claim["settled"]:
+            settled_at, committed = claim["settled"]
+            claim["settlement"] = claim["tip"] < settled_at <= committed
     return ok
 
 
@@ -568,11 +575,11 @@ def build_site(data, moment, model):
             if row is None:
                 pending += 1
                 if claim["tip"] > moment:            # games under way are not forecasts to show
-                    slate.append(slate_row(lock, proven))
+                    slate.append({**slate_row(lock, proven), "tip": iso(claim["tip"])})
             else:
                 result = pair(lock, row, proven)
                 pairs.append(result)
-                recent.append({**slate_row(lock, proven), "home_score": row["home_score"],
+                recent.append({**slate_row(lock, proven), "tip": iso(claim["tip"]), "home_score": row["home_score"],
                                "away_score": row["away_score"], "error": round(result["error"], 1),
                                "ats": result.get("ats"), "settled_at": row["settled_at"]})
         leagues[league] = {**league_record(pairs), "pending": pending, "voided": voids}

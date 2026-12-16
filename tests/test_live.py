@@ -218,6 +218,36 @@ class LifecycleTest(unittest.TestCase):
         for quiet in (date(2026, 11, 3), date(2026, 12, 23), date(2027, 3, 16), date(2027, 4, 7)):
             live.check_active_day(quiet, {"M": [], "W": []})
 
+    def test_a_delayed_game_closes_on_the_last_line_before_its_new_tip(self):
+        self.lock(TIP - timedelta(hours=3))                          # model +7, line +5, listed 00:00
+        self.commit("2026-12-11T21:00:00Z")
+        later = {**GAME, "tip": "2026-12-12T00:30:00Z"}
+        self.state["games"]["M"] = [{**later, "market_margin": 6.5}]
+        self.lock(TIP - timedelta(minutes=23))
+        self.commit("2026-12-11T23:37:00Z")
+        self.state["games"]["M"] = [{**later, "market_margin": 9.0}]
+        self.lock(TIP + timedelta(minutes=7))
+        self.commit("2026-12-12T00:07:00Z")                          # after 00:00, before the real tip
+        self.state["games"]["M"] = [{**later, "status": "final", "status_code": "STATUS_FINAL",
+                                     "home_score": 70, "away_score": 60}]
+        self.settle(TIP + timedelta(hours=8))
+        self.commit("2026-12-12T08:00:00Z")
+        live.write_site(self.data, TIP + timedelta(hours=9), "test-model")
+        versus = json.loads((self.data / live.SITE).read_text())["leagues"]["M"]["versus_market"]
+        self.assertEqual((versus["market_mae"], versus["clv_mean"]), (1.0, 4.0))
+        self.assertEqual(versus["ats"], {"win": 0, "loss": 1, "push": 0})     # model +7 < close +9 < actual +10
+
+    def test_a_moved_game_without_a_line_leaves_the_slate_once_it_is_over(self):
+        self.state["games"]["M"] = [{**GAME, "market_margin": None}]
+        self.lock(TIP - timedelta(hours=3))
+        self.commit("2026-12-11T21:00:00Z")
+        self.state["games"]["M"] = [{**GAME, "market_margin": None, "tip": "2026-12-11T21:30:00Z", "status": "final",
+                                     "status_code": "STATUS_FINAL", "home_score": 70, "away_score": 60}]
+        self.lock(TIP - timedelta(minutes=23))                       # sees the final at 23:37
+        self.commit("2026-12-11T23:37:00Z")
+        live.write_site(self.data, TIP - timedelta(minutes=23), "test-model")
+        self.assertEqual(json.loads((self.data / live.SITE).read_text())["slate"], [])
+
     def test_elo_baseline_ignores_the_target_day_and_orients_home_minus_away(self):
         played = [{**row, "season": 2027} for row in history_rows()]
         target = {"season": 2027, "day": played[-1]["day"] + 1, "home": 10, "away": 20, "neutral": True,
