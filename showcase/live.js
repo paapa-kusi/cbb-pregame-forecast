@@ -52,6 +52,11 @@
     dl.append(metric("Picked the winner", pct(line.win_accuracy)));
     dl.append(metric("Brier score", num(line.brier, 3), "lower is better"));
     article.append(dl);
+    const elo = line.versus_elo;
+    if (elo && elo.games) {
+      article.append(el("p", "Previous Elo model on the same " + elo.games + " games: MAE " + num(elo.elo_mae) +
+        " (this model: " + num(elo.model_mae) + ")", { class: "extra" }));
+    }
     {
       const ats = versus.ats;
       const extra = el("p", undefined, { class: "extra" });

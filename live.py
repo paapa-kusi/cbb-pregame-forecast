@@ -5,7 +5,7 @@
     python3 -B live.py stats  --data DIR                # rebuild site.json from the ledger
 
 DIR is a checkout of the data branch. It holds docs/evidence/live/ledger.jsonl (append-only),
-games-{M,W}.jsonl (finals cache) and site.json (what the homepage reads). Every pre-tip
+games-{M,W}.csv (finals cache) and site.json (what the homepage reads). Every pre-tip
 claim is checked against the git commit time of the row that carries it (whole seconds).
 """
 
@@ -22,7 +22,9 @@ import sys
 from tempfile import NamedTemporaryFile
 from zoneinfo import ZoneInfo
 
+from benchmarks.ncaa_ablations import FROZEN
 import espn
+from ncaa_walkforward import Game, _days, _elo_margins, _ordered
 import odds_api
 
 EASTERN = ZoneInfo("America/New_York")
@@ -191,6 +193,22 @@ def rated(counts, team, season):
     return max(counts.get((season, team), 0), counts.get((season - 1, team), 0)) >= MIN_TEAM_GAMES
 
 
+def elo_home_margins(league, games):
+    """The frozen Elo baseline, walk-forward by day: a home-minus-away margin for each row of `games`.
+
+    A row's margin uses only earlier days, so an unplayed target can carry a 0-0 placeholder.
+    """
+    oriented = [(row["home"] < row["away"], row) for row in games]
+    built = [Game(int(r["season"]), int(r["day"]), int(min(r["home"], r["away"])), int(max(r["home"], r["away"])),
+                  0 if r["neutral"] else (1 if low_home else -1),
+                  int(r["home_score"] if low_home else r["away_score"]),
+                  int(r["away_score"] if low_home else r["home_score"]), None, None) for low_home, r in oriented]
+    ordered = _ordered(built)
+    params = FROZEN[league]
+    by_key = {g.key: m for g, m in zip(ordered, _elo_margins(_days(ordered), params.elo_k, params.elo_carry))}
+    return [by_key[g.key] if low_home else -by_key[g.key] for (low_home, _), g in zip(oriented, built)]
+
+
 def lock_forecasts(league, schedule, history, locks, now, forecast):
     """Forecast every un-locked scheduled game tipping inside the lock window."""
     played = {}     # per game day, from strictly earlier days, as in feed_walkforward.py
@@ -214,13 +232,19 @@ def lock_forecasts(league, schedule, history, locks, now, forecast):
         prior = [row for row in history if row["day"] < day.toordinal()]
         targets = [{"season": espn.season_of(day), "day": day.toordinal(), "home": g["home"],
                     "away": g["away"], "neutral": g["neutral"]} for g in todays]
+        # Elo for the same games from the same history; a pair listed twice shares one baseline.
+        pairs = {frozenset((t["home"], t["away"])): {**t, "home_score": 0, "away_score": 0} for t in targets}
+        margins = elo_home_margins(league, prior + list(pairs.values()))[len(prior):]
+        elo = {pair_: (row["home"], margin) for (pair_, row), margin in zip(pairs.items(), margins)}
         for game, result in zip(todays, forecast(league, prior, targets), strict=True):
+            elo_home, elo_margin = elo[frozenset((game["home"], game["away"]))]
             rows.append({
                 "kind": "lock", "league": league, "game": game["game"], "tip": game["tip"],
                 "home": game["home"], "away": game["away"], "home_name": game["home_name"],
                 "away_name": game["away_name"], "neutral": game["neutral"],
                 "margin": round(float(result.margin), 3), "total": round(float(result.total), 3),
                 "win_prob": round(float(result.win_prob_home), 4),
+                "elo_margin": round(elo_margin if elo_home == game["home"] else -elo_margin, 3),
                 "market_margin": game.get("market_margin"),
                 "market_provider": game.get("market_provider")})
     return rows, skipped
@@ -329,9 +353,15 @@ def settlement(lock, line_history, final, now, run_id):
     entry = lock["market_margin"] if lock["market_margin"] is not None else (pre[0]["market_margin"] if pre else None)
     closing = pre[-1]["market_margin"] if pre else lock["market_margin"]
     actual = final["home_score"] - final["away_score"]
+
+    def signed(forecast):       # forecast minus actual, home-minus-away: the sign is the direction of the bias
+        return None if forecast is None else round(forecast - actual, 3)
+
     return {"kind": "settlement", "league": lock["league"], "game": lock["game"],
             "home_score": final["home_score"], "away_score": final["away_score"], "actual_margin": actual,
-            "market_entry": entry, "market_close": closing, "settled_at": iso(now), "run_id": run_id}
+            "market_entry": entry, "market_close": closing,
+            "model_signed_error": signed(lock["margin"]), "elo_signed_error": signed(lock.get("elo_margin")),
+            "market_signed_error": signed(closing), "settled_at": iso(now), "run_id": run_id}
 
 
 def void(lock, reason, now, run_id):
@@ -430,10 +460,12 @@ def pair(lock, settled):
     error = lock["margin"] - actual
     market = settled["market_close"]
     entry = settled["market_entry"]
-    row = {"error": abs(error), "sq": error * error, "win_hit": (lock["margin"] > 0) == (actual > 0),
+    row = {"error": abs(error), "signed": error, "sq": error * error, "win_hit": (lock["margin"] > 0) == (actual > 0),
            "brier": (lock["win_prob"] - (1.0 if actual > 0 else 0.0)) ** 2}
+    if lock.get("elo_margin") is not None:
+        row.update(elo_error=abs(lock["elo_margin"] - actual), elo_signed=lock["elo_margin"] - actual)
     if market is not None:
-        row.update(market_error=abs(market - actual))
+        row.update(market_error=abs(market - actual), market_signed=market - actual)
         side = lock["margin"] - market
         if side:
             cover = actual - market
@@ -448,6 +480,11 @@ def league_record(pairs):
     record = {"settled": len(pairs), "mae": mean([p["error"] for p in pairs]),
               "rmse": math.sqrt(mean([p["sq"] for p in pairs])) if pairs else None,
               "win_accuracy": mean([p["win_hit"] for p in pairs]), "brier": mean([p["brier"] for p in pairs])}
+    paired = [p for p in pairs if "elo_error" in p]
+    record["versus_elo"] = {"games": len(paired), "model_mae": mean([p["error"] for p in paired]),
+                            "elo_mae": mean([p["elo_error"] for p in paired])}
+    record["bias"] = {"model": mean([p["signed"] for p in pairs]), "elo": mean([p["elo_signed"] for p in paired]),
+                      "market": mean([p["market_signed"] for p in versus])}
     ats = [p["ats"] for p in versus if "ats" in p]
     clv = [p["clv"] for p in versus if "clv" in p]
     record["versus_market"] = {

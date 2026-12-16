@@ -94,6 +94,9 @@ class RecordedGameTest(unittest.TestCase):
         self.assertGreater(versus["games"], 0, "the recording must include real market lines")
         self.assertAlmostEqual(versus["market_mae"], sum(expected_market) / len(expected_market), places=9)
         self.assertEqual(line["pending"], 0)
+        signed = [7.0 - (after["home_score"] - after["away_score"]) for after in final]
+        self.assertAlmostEqual(line["bias"]["model"], sum(signed) / len(signed), places=9)
+        self.assertEqual(line["versus_elo"]["games"], len(pre))
 
 
 if __name__ == "__main__":

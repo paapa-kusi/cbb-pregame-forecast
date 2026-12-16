@@ -103,6 +103,29 @@ class LifecycleTest(unittest.TestCase):
         self.assertEqual(site["versus_market"]["clv_mean"], 1.5)     # entry +5.0 -> close +6.5, model side home
         self.assertEqual(site["pending"], 0)
 
+        # Signed errors (forecast minus actual) for the model, Elo and the closing line.
+        rows = live.read_rows(self.data / live.LEDGER)
+        lock = next(r for r in rows if r["kind"] == "lock" and r["league"] == "M")
+        settled = next(r for r in rows if r["kind"] == "settlement" and r["league"] == "M")
+        self.assertGreater(lock["elo_margin"], 0)               # the home side won all 16 earlier games
+        self.assertEqual(settled["model_signed_error"], 0.0)    # forecast +7, actual +7
+        self.assertEqual(settled["market_signed_error"], -0.5)  # closing +6.5
+        self.assertAlmostEqual(settled["elo_signed_error"], lock["elo_margin"] - 7, places=3)
+        self.assertEqual(site["versus_elo"]["games"], 1)
+        self.assertAlmostEqual(site["versus_elo"]["elo_mae"], abs(lock["elo_margin"] - 7), places=9)
+        self.assertEqual((site["bias"]["model"], site["bias"]["market"]), (0.0, -0.5))
+
+    def test_elo_baseline_ignores_the_target_day_and_orients_home_minus_away(self):
+        played = [{**row, "season": 2027} for row in history_rows()]
+        target = {"season": 2027, "day": played[-1]["day"] + 1, "home": 10, "away": 20, "neutral": True,
+                  "home_score": 0, "away_score": 0}
+        blowout = {**target, "home_score": 0, "away_score": 90}
+        swapped = {**target, "home": 20, "away": 10}
+        first = live.elo_home_margins("M", played + [target])[-1]
+        self.assertEqual(live.elo_home_margins("M", played + [blowout])[-1], first)
+        self.assertEqual(live.elo_home_margins("M", played + [swapped])[-1], -first)
+        self.assertGreater(first, 0)
+
     def test_unverified_lock_is_excluded_from_the_record(self):
         self.lock(TIP - timedelta(hours=3))
         self.commit("2026-12-12T00:00:05Z")                   # committed after tip: cannot count as pre-tip

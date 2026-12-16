@@ -16,28 +16,14 @@ import numpy as np
 
 import efficiency_model as em
 import live
-from benchmarks.ncaa_ablations import FROZEN
-from ncaa_walkforward import Game, _days, _elo_margins, _ordered
 
 
 def elo_margin(table, league):
-    """The frozen Elo baseline on the same feed, home-minus-away, aligned to the table's order."""
-    games = [Game(int(table.season[i]), int(table.day[i]), min(int(table.home[i]), int(table.away[i])),
-                  max(int(table.home[i]), int(table.away[i])),
-                  0 if table.neutral[i] else (1 if table.home[i] < table.away[i] else -1),
-                  int(table.home_score[i] if table.home[i] < table.away[i] else table.away_score[i]),
-                  int(table.away_score[i] if table.home[i] < table.away[i] else table.home_score[i]), None, None)
-             for i in range(len(table))]
-    ordered = _ordered(games)
-    params = FROZEN[league]
-    by_key = {g.key: m for g, m in zip(ordered, _elo_margins(_days(ordered), params.elo_k, params.elo_carry))}
-    out = np.empty(len(table))
-    for i in range(len(table)):
-        a_is_home = table.home[i] < table.away[i]
-        key = (int(table.season[i]), int(table.day[i]), min(int(table.home[i]), int(table.away[i])),
-               max(int(table.home[i]), int(table.away[i])))
-        out[i] = by_key[key] if a_is_home else -by_key[key]
-    return out
+    """The live Elo baseline on the same feed, aligned to the table's order."""
+    return np.array(live.elo_home_margins(league, [
+        {"season": table.season[i], "day": table.day[i], "home": table.home[i], "away": table.away[i],
+         "neutral": bool(table.neutral[i]), "home_score": table.home_score[i], "away_score": table.away_score[i]}
+        for i in range(len(table))]))
 
 
 def evaluate(data, league, seasons, params):
