@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-16T03:31:46Z",
+ "as_of": "2026-12-16T04:28:16Z",
  "backtest": {
   "M": {
    "brier": 0.1803,
@@ -83,7 +83,7 @@
    },
    "brier": null,
    "mae": null,
-   "pending": 7,
+   "pending": 8,
    "rmse": null,
    "settled": 0,
    "versus_elo": {
@@ -202,6 +202,19 @@
    "neutral": false,
    "tip": "2026-12-16T17:30:00Z",
    "win_prob": 0.9762
+  },
+  {
+   "away": "Radford",
+   "edge": null,
+   "game": "401911514",
+   "home": "Chattanooga",
+   "league": "W",
+   "market_margin": null,
+   "market_provider": null,
+   "model_margin": 5.972,
+   "neutral": false,
+   "tip": "2026-12-16T22:00:00Z",
+   "win_prob": 0.6861
   }
  ],
  "unverified_pairs": 0,
