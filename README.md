@@ -70,7 +70,7 @@ Margin errors are in points. MAE is mean absolute error. Each paired comparison 
 
 | Evidence | Sample | Measured result or availability |
 | --- | --- | --- |
-| Men’s NCAA seasons ending 2022–2025, **shipped model** | 22,463 matched games | **MAE 8.963**, RMSE 11.376, Brier 0.1803 (previous Elo 9.346). Strict day-ordered walk-forward; parameters frozen on seasons ≤ 2021 except one (`prior_decay_tau`), chosen on the 2025–26 ESPN feed. [Protocol, ablations, calibration](docs/model-v5.md) |
+| Men’s NCAA seasons ending 2022–2025, **shipped model** | 22,463 matched games | **MAE 8.963**, RMSE 11.376, Brier 0.1803 (previous Elo 9.346). Strict day-ordered walk-forward; parameters frozen on seasons ≤ 2021 except one (`prior_decay_tau`), chosen on the ESPN feed's 2025 and 2026 seasons. [Protocol, ablations, calibration](docs/model-v5.md) |
 | Women’s NCAA seasons ending 2022–2025, **shipped model** | 21,560 matched games | **MAE 9.601**, RMSE 12.209, Brier 0.1548 (previous Elo 9.995). The 9.60 target was missed by 0.001. [Protocol](docs/model-v5.md) |
 | Same model on the live feed’s own ESPN history, seasons 2025–2026 | 11,478 men’s / 11,174 women’s | MAE 9.182 men’s, 9.732 women’s, against 10.360 and 10.503 for the old Elo on the same games. One setting (`prior_decay_tau`) was chosen on this feed, so the live ledger is the clean holdout. |
 | Men’s preregistered ordinal panel | 20,699 common games | Elo MAE 9.267, POM rank conversion 9.351, equal-weight panel 9.365. [All comparators and paired intervals](docs/ordinal-panel.md) |
@@ -97,8 +97,8 @@ The [CI workflow](.github/workflows/ci.yml) defines the validation checks, and t
 
 - The 2022–2025 evaluation uses game days as an availability proxy. The separate 795-game archive is capped.
 - The frozen men’s ordinal comparisons did not produce a rank. The full intersection was empty, and three of the 14 high-coverage systems lacked a training fit. The competition supplies no women’s ordinal benchmark. [Coverage](docs/season-results.md)
-- The live ledger starts empty for the shipped model, so there are no live settled pairs yet. The retired nightly job's rows (4-day Elo) are excluded from the headline; [see why](docs/evidence/legacy-quarantine.md). The manual pilot has three settled games, and the synthetic checks exercise code behavior on generated inputs.
-- The women's Kaggle MAE (9.6012) missed the 9.60 target by 0.0012. `prior_decay_tau` was chosen on the ESPN-feed 2025–26 season, so that season's feed numbers are a selection-contaminated comparison. v5.1 was also built after v5's 2022–2025 results were known, so those seasons are not a blind test of it either. The live ledger is the clean holdout.
+- The live ledger started empty for the shipped model, so its record is still small; the site shows the current count. The retired nightly job's rows (4-day Elo) are excluded from the headline; [see why](docs/evidence/legacy-quarantine.md). The manual pilot has three settled games, and the synthetic checks exercise code behavior on generated inputs.
+- The women's Kaggle MAE (9.6012) missed the 9.60 target by 0.0012. `prior_decay_tau` was chosen on the ESPN feed's 2025 and 2026 seasons (2024–25 and 2025–26), so those feed numbers are a selection-contaminated comparison. v5.1 was also built after v5's 2022–2025 results were known, so those seasons are not a blind test of it either. The live ledger is the clean holdout.
 - A receipt digest verifies the recorded content. Timing still depends on the local clock and source evidence. Scheduled tip can be the only available tip time.
 
 ## Roadmap

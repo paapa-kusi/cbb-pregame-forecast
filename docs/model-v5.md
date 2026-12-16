@@ -79,7 +79,7 @@ v5.1 was tuned with `--start-from` set to the v5 parameters at `59b2455`, which 
 | --- | ---: | ---: | ---: | ---: |
 | v5 (`59b2455`) | 9.5085 | 9.491 (map never shipped) | 8.7447 | 8.738 (map never shipped) |
 | v5.1 cold start from `START` | 9.5060 | 9.4903 | 8.7335 | 8.7265 |
-| **v5.1 warm start (shipped)** | **9.4975** | **9.4846** | **8.7313** | **8.7240** |
+| **v5.1 warm start (as tuned)** | **9.4975** | **9.4846** | **8.7313** | **8.7240** |
 
 The grids came from exploratory runs on the same 2013–2021 seasons. The tuning runs loaded no season after 2021. But v5's 2022–2025 results were already published when v5.1 was built, so those seasons are not a blind test of v5.1. The live ledger is. One setting, `prior_decay_tau`, was also changed after the v5.1 test run (see [Shipped configuration and live-feed check](#shipped-configuration-and-live-feed-check-v51--prior_decay_tau-0)).
 
@@ -114,7 +114,7 @@ These ablations use training seasons 2013–2021 only, with one change from v5 a
 
 | Change from v5 | Women MAE (v5 9.5085) | Men MAE (v5 8.7447) | Verdict |
 | --- | ---: | ---: | --- |
-| conf_carry 0.1 (inferred conferences) | **9.4999** | **8.7393** | shipped (grid) |
+| conf_carry 0.1 (inferred conferences) | **9.4999** | **8.7393** | ships for women (grid); men ship 0.2 |
 | conf_carry 0.2 / 0.35 | 9.5010 / 9.5193 | 8.7396 / – | grid |
 | conf_carry 0.2 using the archive's conference table (upper bound) | 9.4981 | – | not shipped; inference loses ≈ 0.002 |
 | prior_decay_tau 200 / 400 / ∞ | 9.5057 / 9.5100 / 9.5211 | 8.7447 (men use tau 0) | grid choice, later set to 0 |
@@ -154,6 +154,7 @@ v5.1. The v5 parameters were saved from `git show 59b2455:model_params.json`.
 ```sh
 python3 -B efficiency_walkforward.py --league W --tune --start-from v5_params.json --archive <dir> --write   # 15 min, 7 workers
 python3 -B efficiency_walkforward.py --league M --tune --start-from v5_params.json --archive <dir> --write   # 15 min, 7 workers
+git restore model_params.json   # --write replaced it with the tuned values; this brings back the shipped file (prior_decay_tau 0)
 python3 -B efficiency_walkforward.py --league W --archive <dir>   # shipped params: MAE 9.6012, unmapped 9.6174
 python3 -B efficiency_walkforward.py --league M --archive <dir>   # shipped params: MAE 8.9626, unmapped 8.9648
 ```
@@ -173,7 +174,7 @@ The two tunes ran at the same time, and their reports were written to `model_par
 
 ## Shipped configuration and live-feed check (v5.1 + prior_decay_tau 0)
 
-`model_params.json` ships v5.1 (conference-regressed prior, median map) with one change made after tuning: `prior_decay_tau` was set to 0 for both leagues. The first walk-forward on the site's own ESPN history (seasons 2025–2026, the live lock rules, frozen parameters) scored women's v5.1 worse than v5 (9.864 vs 9.756). Ablating one setting at a time on that feed isolated `prior_decay_tau`; the median map and conference prior were not the cause. With it at 0, women's feed MAE is 9.732 and men's 9.182 (from 9.214), while the Kaggle test result is unchanged within 0.001. That single change was chosen on the feed, so it is a selection on 2025–2026 data. The live ledger is the clean holdout.
+`model_params.json` ships v5.1 (conference-regressed prior, median map) with one change made after tuning: `prior_decay_tau` was set to 0 for both leagues. The first walk-forward on the site's own ESPN history (seasons 2025–2026, the live lock rules, frozen parameters) scored women's v5.1 worse than v5 (9.864 vs 9.756). Ablating one setting at a time on that feed isolated `prior_decay_tau`; the median map and conference prior were not the cause. With it at 0, women's feed MAE is 9.732 and men's 9.182 (from 9.214), while the Kaggle test MAE moves from 8.9611 to 8.9626 (men) and from 9.6018 to 9.6012 (women). That single change was chosen on the feed, so it is a selection on 2025–2026 data. The live ledger is the clean holdout.
 
 | Shipped model | Kaggle 2022–2025 MAE (n) | RMSE | Brier | Elo MAE | ESPN feed 2025–2026 MAE (n) | Feed Elo MAE |
 | --- | --- | ---: | ---: | ---: | --- | ---: |
