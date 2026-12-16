@@ -81,7 +81,7 @@ v5.1 was tuned with `--start-from` set to the v5 parameters at `59b2455`, which 
 | v5.1 cold start from `START` | 9.5060 | 9.4903 | 8.7335 | 8.7265 |
 | **v5.1 warm start (shipped)** | **9.4975** | **9.4846** | **8.7313** | **8.7240** |
 
-The grids came from exploratory runs on the same 2013–2021 seasons. No 2022–2025 outcome was looked at before the parameters were frozen, and nothing was changed after the test run.
+The grids came from exploratory runs on the same 2013–2021 seasons. No 2022–2025 outcome was looked at before the parameters were frozen, and one setting, `prior_decay_tau`, was changed after the test run (see [Shipped configuration and live-feed check](#shipped-configuration-and-live-feed-check-v51--prior_decay_tau-0)).
 
 Chosen values on training seasons:
 

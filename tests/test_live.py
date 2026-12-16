@@ -108,6 +108,7 @@ class LifecycleTest(unittest.TestCase):
         lock = next(r for r in rows if r["kind"] == "lock" and r["league"] == "M")
         settled = next(r for r in rows if r["kind"] == "settlement" and r["league"] == "M")
         self.assertGreater(lock["elo_margin"], 0)               # the home side won all 16 earlier games
+        self.assertEqual(settled["model"], "test-model")
         self.assertEqual(settled["model_signed_error"], 0.0)    # forecast +7, actual +7
         self.assertEqual(settled["market_signed_error"], -0.5)  # closing +6.5
         self.assertAlmostEqual(settled["elo_signed_error"], lock["elo_margin"] - 7, places=3)
@@ -307,6 +308,22 @@ class LifecycleTest(unittest.TestCase):
         live.write_site(self.data, TIP + timedelta(hours=9), "test-model")
         record = json.loads((self.data / live.SITE).read_text())["leagues"]["M"]
         self.assertEqual((record["settled"], record["pending"], record["mae"]), (1, 0, 3.0))  # +7 vs +10
+
+    def test_a_retired_model_settlement_is_labeled_and_never_reads_as_a_shipped_model_error(self):
+        legacy = {"away": 20, "elo": 3.5, "game": "1", "home": 10, "home_edge": 2.0, "kind": "lock", "league": "M",
+                  "recorded_at": "2026-12-11T05:39:23.712478Z", "run_id": "1",
+                  "scheduled_tip": "2026-12-12T00:00:00Z", "source": "dunkapi_candidate"}
+        path = self.data / live.LEDGER
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps(legacy) + "\n")
+        self.commit("2026-12-11T05:39:23Z")
+        self.state["games"] = {"M": [{**GAME, "status": "final", "status_code": "STATUS_FINAL",
+                                      "home_score": 70, "away_score": 60}], "W": []}
+        self.settle(TIP + timedelta(hours=8))
+        row = json.loads(path.read_text().splitlines()[-1])
+        self.assertEqual((row["kind"], row["model"]), ("settlement", live.LEGACY_MODEL))
+        self.assertIsNone(row["model_signed_error"])
+        self.assertEqual(row["elo_signed_error"], -6.5)         # old Elo +3.5, actual +10
 
     def test_ledger_edits_after_the_commit_are_refused(self):
         self.lock(TIP - timedelta(hours=3))

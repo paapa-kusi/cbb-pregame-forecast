@@ -396,10 +396,12 @@ def settlement(lock, line_history, final, now, run_id):
     def signed(forecast):       # forecast minus actual, home-minus-away: the sign is the direction of the bias
         return None if forecast is None else round(forecast - actual, 3)
 
-    return {"kind": "settlement", "league": lock["league"], "game": lock["game"],
+    legacy = lock["model"] == LEGACY_MODEL      # its forecast is the old Elo's, so it is not a model error
+    return {"kind": "settlement", "league": lock["league"], "game": lock["game"], "model": lock["model"],
             "home_score": final["home_score"], "away_score": final["away_score"], "actual_margin": actual,
             "market_entry": entry, "market_close": closing,
-            "model_signed_error": signed(lock["margin"]), "elo_signed_error": signed(lock.get("elo_margin")),
+            "model_signed_error": None if legacy else signed(lock["margin"]),
+            "elo_signed_error": signed(lock["margin"] if legacy else lock.get("elo_margin")),
             "market_signed_error": signed(closing), "tip": final["tip"], "settled_at": iso(now), "run_id": run_id}
 
 
