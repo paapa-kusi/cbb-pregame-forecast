@@ -332,6 +332,8 @@ class LifecycleTest(unittest.TestCase):
             row.pop(field)
         self.state["games"] = {"M": [{k: v for k, v in GAME.items() if not k.startswith("market_")}], "W": [row]}
         (self.data / "games-W.csv").write_text((self.data / "games-M.csv").read_text())    # both teams rated
+        (self.data / "games-W.csv").open("a").write("".join(
+            f"{950 + i},{date(2026, 11, 1 + i).toordinal()},10,50,0,70,60\n" for i in range(16)))
 
     def lock_with_odds(self, odds_fetch, key="k"):
         report = live.run_lock(self.data, "run-1", now=lambda: TIP - timedelta(hours=10),
@@ -342,7 +344,8 @@ class LifecycleTest(unittest.TestCase):
 
     def event(self, home="Home U Owls", away="Away U Hawks"):
         return {"commence_time": GAME["tip"], "home_team": home, "away_team": away, "bookmakers": [
-            {"markets": [{"outcomes": [{"name": home, "point": -3.5}]}]}]}
+            {"last_update": "2026-12-11T04:00:00Z",
+             "markets": [{"outcomes": [{"name": home, "point": -3.5}]}]}]}
 
     def test_a_womens_line_is_captured_when_the_forecast_is_locked_hours_before_tip(self):
         self.women()
@@ -396,6 +399,24 @@ class LifecycleTest(unittest.TestCase):
                       forecaster=FORECASTER, odds_key=None, odds_fetch=odds)    # hours later: nothing stale is reused
         rows = [json.loads(line) for line in (self.data / live.LEDGER).read_text().splitlines()]
         self.assertEqual([r["market_margin"] for r in rows if r["game"] == "5"], [None])
+
+    def test_a_kept_line_does_not_follow_the_game_to_another_opponent(self):
+        self.women()
+        early = {**self.state["games"]["W"][0], "game": "3", "home": 30, "away": 40, "home_full": "Early U Elks",
+                 "away_full": "Dawn U Doves", "tip": "2026-12-11T18:00:00Z"}
+        self.state["games"]["W"].append(early)
+        for hours, away in ((19, 20), (17.5, 50)):    # ESPN swaps the visitor under the same game id and tip
+            self.state["games"]["W"][0]["away"] = away
+            live.run_lock(self.data, "run", now=lambda: TIP - timedelta(hours=hours), fetch_range=fake_espn(self.state),
+                          forecaster=FORECASTER, odds_key="k", odds_fetch=lambda k, w: ([self.event()], "495"))
+        rows = [json.loads(line) for line in (self.data / live.LEDGER).read_text().splitlines()]
+        self.assertEqual([r["market_margin"] for r in rows if r["game"] == "2"], [None])
+
+    def test_a_poll_log_in_the_old_list_shape_is_still_read(self):
+        self.women()
+        (self.data / "oddsapi-polls.json").write_text('["2026-12-11T01:00:00Z"]\n')
+        _, locks = self.lock_with_odds(lambda key, league: ([self.event()], "495"))
+        self.assertEqual(locks["W"]["market_margin"], 3.5)
 
     def test_a_listed_game_without_a_spread_is_no_line_not_a_failed_match(self):
         self.women()

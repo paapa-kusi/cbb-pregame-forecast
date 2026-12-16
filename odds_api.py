@@ -18,6 +18,7 @@ import urllib.request
 SPORT = {"M": "basketball_ncaab", "W": "basketball_wncaab"}
 MAX_PER_DAY = 12
 MIN_GAP = timedelta(hours=2)
+MAX_QUOTE_AGE = timedelta(hours=12)     # a book that has not updated for longer is left out of the consensus
 POLL_LOG = "oddsapi-polls.json"
 
 
@@ -54,46 +55,53 @@ def _same_team(odds_name, espn_name):
     return len(a & b) / max(len(a | b), 1) >= 0.6
 
 
-def _parse(event):
-    """(commence time string, start, home, away, home spread or None), or None if the event is malformed."""
+def _time(text):
+    moment = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    if moment.tzinfo is None:
+        raise ValueError("timestamp without a zone")
+    return moment
+
+
+def _parse(event, now):
+    """(start, home, away, home spread or None), or None if the event is malformed."""
     try:
-        tip, home, away = event["commence_time"], event["home_team"], event["away_team"]
-        start = datetime.fromisoformat(tip.replace("Z", "+00:00"))
+        start, home, away = _time(event["commence_time"]), event["home_team"], event["away_team"]
         points = [o["point"] for b in event.get("bookmakers", []) for m in b.get("markets", [])
-                  for o in m.get("outcomes", []) if o["name"] == home]
-        if (start.tzinfo is None or not isinstance(home, str) or not isinstance(away, str)
+                  for o in m.get("outcomes", [])
+                  if o["name"] == home and now - _time(m.get("last_update") or b["last_update"]) <= MAX_QUOTE_AGE]
+        if (not isinstance(home, str) or not isinstance(away, str)
                 or not all(type(point) in (int, float) and math.isfinite(point) for point in points)):
             return None
     except (AttributeError, KeyError, TypeError, ValueError):
         return None
-    return tip, start, home, away, median(points) if points else None
+    return start, home, away, median(points) if points else None
 
 
-def malformed(events):
-    return sum(_parse(event) is None for event in events)
+def malformed(events, now):
+    return sum(_parse(event, now) is None for event in events)
 
 
-def _priced(events):
-    """The well-formed events some book quotes a spread for."""
-    return [parsed for parsed in map(_parse, events) if parsed and parsed[4] is not None]
+def _priced(events, now):
+    """The well-formed events some book currently quotes a spread for."""
+    return [parsed for parsed in (_parse(event, now) for event in events) if parsed and parsed[3] is not None]
 
 
-def home_margins(events, schedule):
+def home_margins(events, schedule, now):
     """{espn game id: consensus home-minus-away margin}, matched on tip time and both team names."""
     out = {}
-    for tip, _, home, away, spread in _priced(events):
-        found = [g for g in schedule if g["tip"] == tip
+    for start, home, away, spread in _priced(events, now):
+        found = [g for g in schedule if _time(g["tip"]) == start
                  and _same_team(home, g["home_full"]) and _same_team(away, g["away_full"])]
         if len(found) == 1:
             out[found[0]["game"]] = -spread
     return out
 
 
-def near_misses(events, schedule):
+def near_misses(events, schedule, now):
     """Game ids where a priced event near the tip names one of the teams: a line we may have failed to match."""
     out = set()
-    for _, start, home, away, _ in _priced(events):
+    for start, home, away, _ in _priced(events, now):
         out.update(g["game"] for g in schedule
-                   if abs(start - datetime.fromisoformat(g["tip"].replace("Z", "+00:00"))) <= timedelta(hours=3)
+                   if abs(start - _time(g["tip"])) <= timedelta(hours=3)
                    and any(_same_team(name, g[side]) for name in (home, away) for side in ("home_full", "away_full")))
     return out

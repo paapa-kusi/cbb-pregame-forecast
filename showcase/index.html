@@ -67,7 +67,7 @@
       <ul>
         <li><strong>Model.</strong> A ridge-regression efficiency model: opponent-adjusted offense and defense, home court, recency weighting and last season’s ratings as the prior. Refit on every game played before the forecast day. The same code produced the backtest above.</li>
         <li><strong>Lock.</strong> Forecasts are appended to a public, append-only ledger up to 18 hours before tip. A row only counts if the Git commit that carries it is timestamped before tip-off.</li>
-        <li><strong>Vegas.</strong> Spreads are the DraftKings lines ESPN lists. Where ESPN has none for a women’s game, a consensus of books from The Odds API may fill in, and it is named beside the number. A forecast locked without a line says why. The closing line is the last one this job saw before tip, which can be hours earlier if a run is delayed. Most of the Vegas comparison is men’s.</li>
+        <li><strong>Vegas.</strong> Spreads are the DraftKings lines ESPN lists. Where ESPN has none for a women’s game, a consensus of books from The Odds API may fill in, and it is named beside the number. A newer forecast locked without a line says why. The closing line is the last one this job saw before tip, which can be hours earlier if a run is delayed. Most of the Vegas comparison is men’s.</li>
         <li><strong>Settle.</strong> Each morning, completed games from the past 72 hours are graded against the final score. Postponed or unresolved games are voided, never left pending.</li>
       </ul>
       <p class="note"><a href="https://github.com/paapa-kusi/cbb-pregame-forecast/blob/live-ledger-data/docs/evidence/live/ledger.jsonl">Read the raw ledger</a> · <a href="https://github.com/paapa-kusi/cbb-pregame-forecast">Source code</a></p>

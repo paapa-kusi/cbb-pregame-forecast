@@ -22,7 +22,7 @@
   };
   // ESPN lists DraftKings; anything else is named beside the number. No line: say why, as of the forecast.
   const NO_LINE = { no_line: "no line posted", unmatched: "line not matched", api_error: "odds source failed",
-                    not_polled: "not checked yet" };
+                    not_polled: "not checked at forecast" };
   const vegas = (game) => game.market_margin === null && NO_LINE[game.market_status] ? NO_LINE[game.market_status] :
     spread(game, game.market_margin) +
     (game.market_provider && game.market_provider !== "DraftKings" ? " (" + game.market_provider + ")" : "");

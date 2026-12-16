@@ -17,7 +17,7 @@ every morning  settle  past 72 h of finals -> grade model and Vegas on the same 
 
 - **Model.** [`efficiency_model.py`](efficiency_model.py): opponent-adjusted ridge ratings from scores only, home court, margin cap, tempo scaling, recency weighting and last seasons' ratings as the prior. The live lock job and the backtest call the same `fit_predict` with the frozen [`model_params.json`](model_params.json). [Results and protocol](docs/model-v5.md).
 - **Ledger.** [`live.py`](live.py) appends to `docs/evidence/live/ledger.jsonl` on the `live-ledger-data` branch. A forecast counts only if the commit that carries it is timestamped before tip, compared in whole seconds. Games that are postponed or never resolve get a `void` row; nothing stays pending.
-- **Vegas.** Men's spreads come from ESPN's scoreboard (DraftKings). ESPN's women's scoreboard carries none, so The Odds API is polled for women's games, at most once every two hours, and covers only some of them. A forecast locked without a line records why.
+- **Vegas.** Men's spreads come from ESPN's scoreboard (DraftKings). ESPN's women's scoreboard carries none, so The Odds API is polled for women's games, at most once every two hours, and covers only some of them. Since December 16, a forecast locked without a line records why.
 - **Workflow.** [`live.yml`](.github/workflows/live.yml) runs both jobs, fails loudly on any intake error, empty active-day slate or unresolved lock, and redeploys the site when the ledger changes.
 
 ## Quickstart

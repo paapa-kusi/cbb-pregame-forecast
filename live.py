@@ -313,7 +313,9 @@ def add_women_lines(data, schedule, now, key, fetch):
     Lines read on the last poll are kept with their read time and reused until the next poll is due.
     A game in the window left without a line gets the reason as `market_status`. Returns the run's report."""
     path = data / odds_api.POLL_LOG
-    log = json.loads(path.read_text()) if path.exists() else {"polls": [], "quotes": {}}
+    log = json.loads(path.read_text()) if path.exists() else []
+    if isinstance(log, list):       # the earlier shape: poll times only
+        log = {"polls": log, "quotes": {}}
     upcoming = {g["game"]: g for g in schedule
                 if g["status"] == "scheduled" and "market_margin" not in g and now < espn.parse_tip(g["tip"])}
     bare = [g for g in upcoming.values() if espn.parse_tip(g["tip"]) <= now + LOCK_WINDOW]
@@ -328,11 +330,11 @@ def add_women_lines(data, schedule, now, key, fetch):
             print(f"::warning::{error}", file=sys.stderr)
             report, status = {"result": str(error)}, "api_error"
         else:
-            margins, missed = odds_api.home_margins(events, schedule), odds_api.near_misses(events, bare)
-            log["quotes"] = {game: {"margin": margin, "home": upcoming[game]["home"], "tip": upcoming[game]["tip"],
+            margins, missed = odds_api.home_margins(events, schedule, now), odds_api.near_misses(events, bare, now)
+            log["quotes"] = {game: {"margin": margin, **{f: upcoming[game][f] for f in ("home", "away", "tip")},
                                     "seen_at": iso(now)} for game, margin in margins.items() if game in upcoming}
             report = {"result": "ok", "events": len(events), "matched": len(margins), "credits_left": left}
-            status, bad = "no_line", odds_api.malformed(events)
+            status, bad = "no_line", odds_api.malformed(events, now)
             if bad:     # a line may have been in what could not be read
                 status, report["malformed_events"] = "api_error", bad
         path.write_text(json.dumps(log) + "\n")
@@ -340,7 +342,7 @@ def add_women_lines(data, schedule, now, key, fetch):
         game["market_status"] = "unmatched" if game["game"] in missed else status
     for game_id, quote in log["quotes"].items():
         game = upcoming.get(game_id)
-        if (game and (game["home"], game["tip"]) == (quote["home"], quote["tip"])
+        if (game and all(game[f] == quote[f] for f in ("home", "away", "tip"))
                 and now - espn.parse_tip(quote["seen_at"]) <= odds_api.MIN_GAP):
             game.update(market_margin=quote["margin"], market_open_margin=None, market_total=None,
                         market_provider="The Odds API consensus", market_seen_at=quote["seen_at"])
