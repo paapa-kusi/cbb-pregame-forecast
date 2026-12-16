@@ -66,7 +66,7 @@ Live inputs are only {season, day, home, away, neutral, home_score, away_score}.
 
 `python3 -B efficiency_walkforward.py --league L --tune --start-from v5_params.json --write` produced `model_params.json`, in which `prior_decay_tau` was then set to 0 by hand.
 
-1. It loads no season after 2021 (`last_season=2021`).
+1. It uses only seasons through 2021 (`last_season=2021`).
 2. It scores walk-forward forecasts on 2013–2021 games: 47,386 men's and 45,749 women's, from the detailed-results set. History comes from all compact finals since 1985 for men and 1998 for women.
 3. Starting from `START`, it runs one coordinate pass over `TOTAL_GRID`, minimising total MAE.
 4. It runs up to two coordinate passes over `MARGIN_GRID`, minimising margin MAE. For v5 it evaluated 52 configurations per league.
@@ -81,7 +81,7 @@ v5.1 was tuned with `--start-from` set to the v5 parameters at `59b2455`, which 
 | v5.1 cold start from `START` | 9.5060 | 9.4903 | 8.7335 | 8.7265 |
 | **v5.1 warm start (as tuned)** | **9.4975** | **9.4846** | **8.7313** | **8.7240** |
 
-The grids came from exploratory runs on the same 2013–2021 seasons. The tuning runs loaded no season after 2021. But v5's 2022–2025 results were already published when v5.1 was built, so those seasons are not a blind test of v5.1. The live ledger is. One setting, `prior_decay_tau`, was also changed after the v5.1 test run (see [Shipped configuration and live-feed check](#shipped-configuration-and-live-feed-check-v51--prior_decay_tau-0)).
+The grids came from exploratory runs on the same 2013–2021 seasons. The tuning runs used only seasons through 2021. But v5's 2022–2025 results were already published when v5.1 was built, so those seasons are not a blind test of v5.1. The live ledger is. One setting, `prior_decay_tau`, was also changed after the v5.1 test run (see [Shipped configuration and live-feed check](#shipped-configuration-and-live-feed-check-v51--prior_decay_tau-0)).
 
 Chosen values on training seasons:
 
@@ -152,8 +152,8 @@ python3 -B -m unittest tests.test_efficiency_model
 v5.1. The v5 parameters were saved from `git show 59b2455:model_params.json`.
 
 ```sh
-python3 -B efficiency_walkforward.py --league W --tune --start-from v5_params.json --archive <dir> --write   # 15 min, 7 workers
-python3 -B efficiency_walkforward.py --league M --tune --start-from v5_params.json --archive <dir> --write   # 15 min, 7 workers
+python3 -B efficiency_walkforward.py --league W --tune --start-from v5_params.json --workers 7 --archive <dir> --write   # 15 min
+python3 -B efficiency_walkforward.py --league M --tune --start-from v5_params.json --workers 7 --archive <dir> --write   # 15 min
 git restore model_params.json   # --write replaced it with the tuned values; this brings back the shipped file (prior_decay_tau 0)
 python3 -B efficiency_walkforward.py --league W --archive <dir>   # shipped params: MAE 9.6012, unmapped 9.6174
 python3 -B efficiency_walkforward.py --league M --archive <dir>   # shipped params: MAE 8.9626, unmapped 8.9648
