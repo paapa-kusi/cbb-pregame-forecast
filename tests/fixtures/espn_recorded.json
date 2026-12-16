@@ -1,0 +1,741 @@
+{
+ "pretip_captured_at": "2026-12-11T23:40:49Z",
+ "final_captured_at": "2026-12-12T04:30:13Z",
+ "source": "ESPN public scoreboard, men's D1, ET date 2026-12-11; events trimmed to the fields the parser reads",
+ "pretip": [
+  {
+   "id": "401925928",
+   "status": {
+    "type": {
+     "name": "STATUS_SCHEDULED"
+    }
+   },
+   "competitions": [
+    {
+     "date": "2026-12-12T00:00Z",
+     "neutralSite": false,
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "94",
+        "displayName": "Northern Kentucky Norse",
+        "shortDisplayName": "N Kentucky"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "2569",
+        "displayName": "South Carolina State Bulldogs",
+        "shortDisplayName": "SC State"
+       }
+      }
+     ],
+     "odds": [
+      {
+       "provider": {
+        "name": "DraftKings"
+       },
+       "overUnder": 145.5,
+       "spread": -8.5,
+       "pointSpread": {
+        "home": {
+         "close": {
+          "line": "-8.5"
+         },
+         "open": {
+          "line": "-10.5"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401918963",
+   "status": {
+    "type": {
+     "name": "STATUS_SCHEDULED"
+    }
+   },
+   "competitions": [
+    {
+     "date": "2026-12-12T00:00Z",
+     "neutralSite": false,
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "152",
+        "displayName": "NC State Wolfpack",
+        "shortDisplayName": "NC State"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "2430",
+        "displayName": "UNC Greensboro Spartans",
+        "shortDisplayName": "UNC Greensboro"
+       }
+      }
+     ],
+     "odds": [
+      {
+       "provider": {
+        "name": "DraftKings"
+       },
+       "overUnder": 148.5,
+       "spread": -23.5,
+       "pointSpread": {
+        "home": {
+         "close": {
+          "line": "-23.5"
+         },
+         "open": {
+          "line": "-24.5"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401912236",
+   "status": {
+    "type": {
+     "name": "STATUS_SCHEDULED"
+    }
+   },
+   "competitions": [
+    {
+     "date": "2026-12-12T00:00Z",
+     "neutralSite": false,
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "171",
+        "displayName": "Columbia Lions",
+        "shortDisplayName": "Columbia"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "349",
+        "displayName": "Army Black Knights",
+        "shortDisplayName": "Army"
+       }
+      }
+     ],
+     "odds": [
+      {
+       "provider": {
+        "name": "DraftKings"
+       },
+       "overUnder": 139.5,
+       "spread": -10.5,
+       "pointSpread": {
+        "home": {
+         "close": {
+          "line": "-10.5"
+         },
+         "open": {
+          "line": "-12.5"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401911710",
+   "status": {
+    "type": {
+     "name": "STATUS_SCHEDULED"
+    }
+   },
+   "competitions": [
+    {
+     "date": "2026-12-12T00:00Z",
+     "neutralSite": false,
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "2710",
+        "displayName": "Western Illinois Leathernecks",
+        "shortDisplayName": "W Illinois"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "2634",
+        "displayName": "Tennessee State Tigers",
+        "shortDisplayName": "Tennessee St"
+       }
+      }
+     ],
+     "odds": [
+      {
+       "provider": {
+        "name": "DraftKings"
+       },
+       "overUnder": 145.5,
+       "spread": 11.5,
+       "pointSpread": {
+        "home": {
+         "close": {
+          "line": "+11.5"
+         },
+         "open": {
+          "line": "+11.5"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401927355",
+   "status": {
+    "type": {
+     "name": "STATUS_SCHEDULED"
+    }
+   },
+   "competitions": [
+    {
+     "date": "2026-12-12T00:30Z",
+     "neutralSite": false,
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "2181",
+        "displayName": "Drake Bulldogs",
+        "shortDisplayName": "Drake"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "2428",
+        "displayName": "North Carolina Central Eagles",
+        "shortDisplayName": "NC Central"
+       }
+      }
+     ],
+     "odds": [
+      {
+       "provider": {
+        "name": "DraftKings"
+       },
+       "overUnder": 138.5,
+       "spread": -17.5,
+       "pointSpread": {
+        "home": {
+         "close": {
+          "line": "-17.5"
+         },
+         "open": {
+          "line": "-18.5"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401906856",
+   "status": {
+    "type": {
+     "name": "STATUS_SCHEDULED"
+    }
+   },
+   "competitions": [
+    {
+     "date": "2026-12-12T01:00Z",
+     "neutralSite": false,
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "2509",
+        "displayName": "Purdue Boilermakers",
+        "shortDisplayName": "Purdue"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "2633",
+        "displayName": "Tennessee Volunteers",
+        "shortDisplayName": "Tennessee"
+       }
+      }
+     ],
+     "odds": [
+      {
+       "provider": {
+        "name": "DraftKings"
+       },
+       "overUnder": 137.5,
+       "spread": 3.5,
+       "pointSpread": {
+        "home": {
+         "close": {
+          "line": "+3.5"
+         },
+         "open": {
+          "line": "+1.5"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401924923",
+   "status": {
+    "type": {
+     "name": "STATUS_SCHEDULED"
+    }
+   },
+   "competitions": [
+    {
+     "date": "2026-12-12T01:00Z",
+     "neutralSite": false,
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "36",
+        "displayName": "Colorado State Rams",
+        "shortDisplayName": "Colorado St"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "2751",
+        "displayName": "Wyoming Cowboys",
+        "shortDisplayName": "Wyoming"
+       }
+      }
+     ],
+     "odds": [
+      {
+       "provider": {
+        "name": "DraftKings"
+       },
+       "overUnder": 148.5,
+       "spread": 1.5,
+       "pointSpread": {
+        "home": {
+         "close": {
+          "line": "+1.5"
+         },
+         "open": {
+          "line": "-1.5"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401911402",
+   "status": {
+    "type": {
+     "name": "STATUS_SCHEDULED"
+    }
+   },
+   "competitions": [
+    {
+     "date": "2026-12-12T01:00Z",
+     "neutralSite": false,
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "235",
+        "displayName": "Memphis Tigers",
+        "shortDisplayName": "Memphis"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "2253",
+        "displayName": "Grand Canyon Lopes",
+        "shortDisplayName": "Grand Canyon"
+       }
+      }
+     ],
+     "odds": [
+      {
+       "provider": {
+        "name": "DraftKings"
+       },
+       "overUnder": 160.5,
+       "spread": -1.5,
+       "pointSpread": {
+        "home": {
+         "close": {
+          "line": "-1.5"
+         },
+         "open": {
+          "line": "-2.5"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "final": [
+  {
+   "id": "401925928",
+   "status": {
+    "type": {
+     "name": "STATUS_FINAL"
+    }
+   },
+   "competitions": [
+    {
+     "date": "2026-12-12T00:00Z",
+     "neutralSite": false,
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "82",
+       "team": {
+        "id": "94",
+        "displayName": "Northern Kentucky Norse",
+        "shortDisplayName": "N Kentucky"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "76",
+       "team": {
+        "id": "2569",
+        "displayName": "South Carolina State Bulldogs",
+        "shortDisplayName": "SC State"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401918963",
+   "status": {
+    "type": {
+     "name": "STATUS_FINAL"
+    }
+   },
+   "competitions": [
+    {
+     "date": "2026-12-12T00:00Z",
+     "neutralSite": false,
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "80",
+       "team": {
+        "id": "152",
+        "displayName": "NC State Wolfpack",
+        "shortDisplayName": "NC State"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "49",
+       "team": {
+        "id": "2430",
+        "displayName": "UNC Greensboro Spartans",
+        "shortDisplayName": "UNC Greensboro"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401912236",
+   "status": {
+    "type": {
+     "name": "STATUS_FINAL"
+    }
+   },
+   "competitions": [
+    {
+     "date": "2026-12-12T00:00Z",
+     "neutralSite": false,
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "88",
+       "team": {
+        "id": "171",
+        "displayName": "Columbia Lions",
+        "shortDisplayName": "Columbia"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "82",
+       "team": {
+        "id": "349",
+        "displayName": "Army Black Knights",
+        "shortDisplayName": "Army"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401911710",
+   "status": {
+    "type": {
+     "name": "STATUS_FINAL"
+    }
+   },
+   "competitions": [
+    {
+     "date": "2026-12-12T00:00Z",
+     "neutralSite": false,
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "56",
+       "team": {
+        "id": "2710",
+        "displayName": "Western Illinois Leathernecks",
+        "shortDisplayName": "W Illinois"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "70",
+       "team": {
+        "id": "2634",
+        "displayName": "Tennessee State Tigers",
+        "shortDisplayName": "Tennessee St"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401927355",
+   "status": {
+    "type": {
+     "name": "STATUS_FINAL"
+    }
+   },
+   "competitions": [
+    {
+     "date": "2026-12-12T00:30Z",
+     "neutralSite": false,
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "85",
+       "team": {
+        "id": "2181",
+        "displayName": "Drake Bulldogs",
+        "shortDisplayName": "Drake"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "67",
+       "team": {
+        "id": "2428",
+        "displayName": "North Carolina Central Eagles",
+        "shortDisplayName": "NC Central"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401906856",
+   "status": {
+    "type": {
+     "name": "STATUS_FINAL"
+    }
+   },
+   "competitions": [
+    {
+     "date": "2026-12-12T01:00Z",
+     "neutralSite": false,
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "90",
+       "team": {
+        "id": "2509",
+        "displayName": "Purdue Boilermakers",
+        "shortDisplayName": "Purdue"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "63",
+       "team": {
+        "id": "2633",
+        "displayName": "Tennessee Volunteers",
+        "shortDisplayName": "Tennessee"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401924923",
+   "status": {
+    "type": {
+     "name": "STATUS_FINAL"
+    }
+   },
+   "competitions": [
+    {
+     "date": "2026-12-12T01:00Z",
+     "neutralSite": false,
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "88",
+       "team": {
+        "id": "36",
+        "displayName": "Colorado State Rams",
+        "shortDisplayName": "Colorado St"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "84",
+       "team": {
+        "id": "2751",
+        "displayName": "Wyoming Cowboys",
+        "shortDisplayName": "Wyoming"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401911402",
+   "status": {
+    "type": {
+     "name": "STATUS_FINAL"
+    }
+   },
+   "competitions": [
+    {
+     "date": "2026-12-12T01:00Z",
+     "neutralSite": false,
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "78",
+       "team": {
+        "id": "235",
+        "displayName": "Memphis Tigers",
+        "shortDisplayName": "Memphis"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "84",
+       "team": {
+        "id": "2253",
+        "displayName": "Grand Canyon Lopes",
+        "shortDisplayName": "Grand Canyon"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "women_listed": [
+  {
+   "id": "401921855",
+   "status": {
+    "type": {
+     "name": "STATUS_SCHEDULED"
+    }
+   },
+   "competitions": [
+    {
+     "date": "2026-12-12T00:00Z",
+     "neutralSite": false,
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "120",
+        "displayName": "Maryland Terrapins",
+        "shortDisplayName": "Maryland"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "130",
+        "displayName": "Michigan Wolverines",
+        "shortDisplayName": "Michigan"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

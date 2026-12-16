@@ -1,23 +1,24 @@
 # Pregame Ledger
 
-Rebuild a college basketball scouting brief from pre-tip evidence and compare men’s and women’s margin forecasts on frozen season splits.
+College basketball forecasts committed to a public ledger before tip-off, then graded against the final score and the Vegas line. Men's and women's Division I.
 
 [![CI](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/workflows/ci.yml) [![Pages](https://github.com/paapa-kusi/cbb-pregame-forecast/actions/workflows/pages.yml/badge.svg?branch=main)](https://paapa-kusi.github.io/cbb-pregame-forecast/) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](#quickstart)
 
-![Pregame Ledger showcase screenshot showing the synthetic McNeese–Clemson matchup and replay links](docs/images/showcase.png)
+Open the [live site](https://paapa-kusi.github.io/cbb-pregame-forecast/): season record, today's slate with model vs Vegas spreads, and recent settled results. The earlier evidence experiments are kept in the repo under `showcase/workbench.html`.
 
-Open the [hosted showcase](https://paapa-kusi.github.io/cbb-pregame-forecast/) or [the offline page](showcase/index.html) from disk. Move the cutoff in the synthetic McNeese–Clemson replay, trace the [archived Clemson–Syracuse schedule change](showcase/index.html#archive-case), or follow the [scouting story](showcase/scouting-story.html) from evidence to settlement. The [season tables](showcase/scouting-story.html#season-results) share one league selector.
+## How it works
 
-## Why
+```
+every 30 min   lock    ESPN schedule -> model -> forecasts for games tipping in the next 18 h
+                       + the DraftKings line ESPN lists -> commit to the public ledger BEFORE tip
+every morning  settle  past 72 h of finals -> grade model and Vegas on the same games
+                       -> season MAE / Brier / win accuracy / ATS / closing-line value -> site
+```
 
-Box scores can be corrected and tip times can move. A game date alone cannot tell you when a particular revision became available. Pregame Ledger uses an exclusive cutoff, records which evidence supported the decision, and tracks forecast issuance and settlement separately so every scored pair has a traceable history.
-
-## Features
-
-- Replay team form with the selected source revisions visible. Missing or ineligible evidence can leave a brief empty.
-- Freeze incumbent and rolling forecasts on the same eligible games. Receipts preserve the inputs and model configurations used at lock.
-- Adjudicate from eligible observed finals. Keep conflicts, late evidence, and insufficient history visible in the audit trail.
-- Open the static showcase and run the bundled fixture checks offline.
+- **Model.** [`efficiency_model.py`](efficiency_model.py): opponent-adjusted ridge ratings from scores only, home court, margin cap, tempo scaling, recency weighting and last seasons' ratings as the prior. The live lock job and the backtest call the same `fit_predict` with the frozen [`model_params.json`](model_params.json). [Results and protocol](docs/model-v5.md).
+- **Ledger.** [`live.py`](live.py) appends to `docs/evidence/live/ledger.jsonl` on the `live-ledger-data` branch. A forecast counts only if the commit that carries it is timestamped before tip, compared in whole seconds. Games that are postponed or never resolve get a `void` row; nothing stays pending.
+- **Vegas.** Men's spreads come from ESPN's scoreboard (DraftKings). Few women's games carry an ESPN line; an optional Odds API poll covers a few more. When no line exists the comparison says so rather than guessing.
+- **Workflow.** [`live.yml`](.github/workflows/live.yml) runs both jobs, fails loudly on any intake error, empty active-day slate or unresolved lock, and redeploys the site when the ledger changes.
 
 ## Quickstart
 
@@ -53,6 +54,8 @@ The four labels check source selection, including when the brief should abstain.
 
 | Path | Role |
 | --- | --- |
+| [`live.py`](live.py), [`espn.py`](espn.py), [`odds_api.py`](odds_api.py) | The live engine: ESPN intake, lock and settle jobs, verification and the season record |
+| [`efficiency_model.py`](efficiency_model.py), [`efficiency_walkforward.py`](efficiency_walkforward.py), [`feed_walkforward.py`](feed_walkforward.py) | The shipped model, its Kaggle walk-forward and the same check on the live feed |
 | [`app.py`](app.py), [`briefing.py`](briefing.py) | CLI entry point, cutoff-aware briefs, and the synthetic source-selection comparison |
 | [`field.py`](field.py), [`observations.py`](observations.py) | Public schedule replay and the append-only observation ledger |
 | [`forecasts.py`](forecasts.py), [`cohort.py`](cohort.py), [`prospective_receipt.py`](prospective_receipt.py) | Manual forecast pairs, cohort declarations, and prospective forecast receipts |
@@ -67,15 +70,16 @@ Margin errors are in points. MAE is mean absolute error. Each paired comparison 
 
 | Evidence | Sample | Measured result or availability |
 | --- | --- | --- |
-| Men’s NCAA seasons ending 2022–2025 | 22,463 matched games | Elo MAE 9.346 points, site baseline 11.191. [Metrics, intervals and calibration](docs/season-results.md#mens-division-i) |
+| Men’s NCAA seasons ending 2022–2025, **shipped model** | 22,463 matched games | **MAE 8.963**, RMSE 11.376, Brier 0.1803 (previous Elo 9.346). Strict day-ordered walk-forward; parameters frozen on seasons ≤ 2021 except one (`prior_decay_tau`), chosen on the 2025–26 ESPN feed. [Protocol, ablations, calibration](docs/model-v5.md) |
+| Women’s NCAA seasons ending 2022–2025, **shipped model** | 21,560 matched games | **MAE 9.601**, RMSE 12.209, Brier 0.1548 (previous Elo 9.995). The 9.60 target was missed by 0.001. [Protocol](docs/model-v5.md) |
+| Same model on the live feed’s own ESPN history, seasons 2025–2026 | 11,478 men’s / 11,174 women’s | MAE 9.182 men’s, 9.732 women’s, against 10.360 and 10.503 for the old Elo on the same games. One setting (`prior_decay_tau`) was chosen on this feed, so the live ledger is the clean holdout. |
 | Men’s preregistered ordinal panel | 20,699 common games | Elo MAE 9.267, POM rank conversion 9.351, equal-weight panel 9.365. [All comparators and paired intervals](docs/ordinal-panel.md) |
-| Women’s NCAA seasons ending 2022–2025 | 21,560 matched games | Elo MAE 9.995 points, site baseline 14.197. [Metrics, intervals and calibration](docs/season-results.md#womens-division-i) |
 | Synthetic source-selection fixture | 4 labeled team-games | Point-in-time matched 4/4 expected labels. Date-only matched 2/4. [Fixture](fixtures/mcneese-clemson.json) |
 | Synthetic forecast receipt replay | 1 scored fixture pair and 1 withheld case | Absolute error was 2.0 for the incumbent and 0.29376 for rolling. Sparse history withheld the second decision. [Replay decisions](NEXT_EVENT_DECISIONS.md) |
 | Capped retrospective | 795 matched holdouts across 24 UTC scoring days | Rolling MAE was 11.089769 and incumbent MAE was 11.409598. [Audit aggregate](frozen_retrospective_audit.json) |
 | Manual pilot | 3 settled games | Candidate MAE was 10.8752 and baseline MAE was 8.8752. The candidate had higher error on two games, including Baylor–Memphis, where its adjustment added 3 points of error. [Outcome card](showcase/basketball-outcome.html) |
-| Paired prospective checkpoint | 89 frozen locks, 1 settled pair | Florida 87–47 Vermont. Absolute margin error was 25.93 points for the incumbent and 23.66 for rolling. [Scoreboard and sources](showcase/scouting-story.html#checkpoint) |
-| Real closing-line evaluation | 0 eligible matched games | Real market MAE, against-the-spread results, and market calibration are unavailable. The archive has no verified closing-spread match. [Market source audit](docs/market-data.md) |
+| Retired first pilot (4-day cold-start Elo) | 89 frozen locks, 1 settled pair; 88 quarantined, [see why](docs/evidence/legacy-quarantine.md) | Florida 87–47 Vermont. Absolute margin error was 25.93 points for the incumbent and 23.66 for rolling. [Scoreboard and sources](showcase/scouting-story.html#checkpoint) |
+| Live ledger vs Vegas | accumulating from the first locked game | Locked pre-tip with the DraftKings line ESPN lists. Model MAE, Vegas MAE, against-the-spread record and closing-line value on the same games are on the [live site](https://paapa-kusi.github.io/cbb-pregame-forecast/). Few women’s games have a line. |
 
 ## Development
 
@@ -93,13 +97,14 @@ The [CI workflow](.github/workflows/ci.yml) defines the validation checks, and t
 
 - The 2022–2025 evaluation uses game days as an availability proxy. The separate 795-game archive is capped.
 - The frozen men’s ordinal comparisons did not produce a rank. The full intersection was empty, and three of the 14 high-coverage systems lacked a training fit. The competition supplies no women’s ordinal benchmark. [Coverage](docs/season-results.md)
-- The manual pilot has three settled games. The paired prospective checkpoint has one settled pair, and the synthetic checks exercise code behavior on generated inputs.
+- The live ledger starts empty for the shipped model, so there are no live settled pairs yet. The retired nightly job's rows (4-day Elo) are excluded from the headline; [see why](docs/evidence/legacy-quarantine.md). The manual pilot has three settled games, and the synthetic checks exercise code behavior on generated inputs.
+- The women's Kaggle MAE (9.6012) missed the 9.60 target by 0.0012. `prior_decay_tau` was chosen on the ESPN-feed 2025–26 season, so that season's feed numbers are a selection-contaminated comparison; the live ledger is the clean holdout.
 - A receipt digest verifies the recorded content. Timing still depends on the local clock and source evidence. Scheduled tip can be the only available tip time.
 
 ## Roadmap
 
-- Settle a predeclared prospective cohort from eligible official finals and report locked, withheld, and scored coverage alongside paired errors.
-- Evaluate on untouched seasons after obtaining an approved, designated closing spread with a verified game match.
+- Let the live ledger accumulate, then report model vs Vegas on a season-sized sample. The headline bar is matching the closing line within half a point on the same games, with the interval inside that band. Today there are no settled pairs.
+- Close the women's Vegas gap: ESPN rarely lists women's lines, and The Odds API lists only a few games a day.
 
 ## License
 

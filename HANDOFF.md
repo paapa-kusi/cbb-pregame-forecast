@@ -1,5 +1,68 @@
 # Maintainer handoff
 
+## December 13 · Live pipeline and model v5.1 (`claude/v5-cbb`)
+
+Review and merge record: PR #36.
+
+**Checks.** 262 Python tests, 10 Node tests, the browser and axe audit and 32 Playwright tests pass. The first settle and lock runs were rehearsed against a copy of the live data branch.
+
+**Measured.** Kaggle walk-forward 2022-25: men MAE 8.9626 (target 9.05 met), women 9.6012 (target 9.60 missed by 0.0012). ESPN-feed 2025-26: men 9.182, women 9.732; `prior_decay_tau` was chosen on that feed, so the live ledger is the clean holdout. No live settled pairs for the shipped model yet.
+
+### PR text
+
+Title: `Live ledger on ESPN with efficiency model v5.1, settlement and Vegas comparison`
+
+```markdown
+## What
+- `live.py`: locks forecasts up to 18 h before tip, settles from ESPN finals, voids postponed or unresolved games, and counts a row only when its git commit time proves it was made before tip.
+- Model v5.1 (opponent-adjusted efficiency ratings with prior seasons) replaces the 4-day Elo. The live lock and the backtest call the same `fit_predict`.
+- DraftKings lines from ESPN at lock and before tip; model vs Vegas MAE, against-the-spread and closing-line value, with n per league.
+- New homepage: season record, today's slate, recent results.
+- `.github/workflows/live.yml` replaces `live-ledger.yml`.
+
+## Measured
+| | Men | Women |
+| --- | --- | --- |
+| Kaggle walk-forward 2022-25, MAE (previous Elo) | 8.96 (9.35) | 9.60 (9.99) |
+| ESPN feed 2025-26, MAE (previous Elo) | 9.18 (10.36) | 9.73 (10.50) |
+
+The women's target of 9.60 is missed by 0.0012. One setting was chosen on the 2025-26 feed, so the feed row is not a clean holdout. There is no live record yet, and women's games rarely have a public line.
+
+## Legacy rows
+The old job's rows stay in the ledger, get settled, and are excluded from the record. See `docs/evidence/legacy-quarantine.md`.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+```
+
+### Merge and live start (each step needs Paapa's approval)
+
+`LIVE_LEDGER_ENABLED` is already `true`, so merging starts the schedules. The first run that changes the ledger also deploys Pages.
+
+```sh
+git push origin claude/v5-cbb
+gh pr create --repo paapa-kusi/cbb-pregame-forecast --base main --head claude/v5-cbb   # title and body above
+gh pr checks --repo paapa-kusi/cbb-pregame-forecast claude/v5-cbb   # five required checks
+gh pr merge --repo paapa-kusi/cbb-pregame-forecast claude/v5-cbb --merge
+```
+
+First manual lock run, right after the merge:
+
+```sh
+gh workflow run live.yml --repo paapa-kusi/cbb-pregame-forecast --ref main -f job=lock
+gh run list --repo paapa-kusi/cbb-pregame-forecast --workflow live.yml --limit 3
+```
+
+It takes several minutes the first time (it fetches six seasons of finals). Expect a green run, two commits on `live-ledger-data`, a Pages deployment, and games on the homepage if any tip within 18 hours. Then settle the finished legacy rows:
+
+```sh
+gh workflow run live.yml --repo paapa-kusi/cbb-pregame-forecast --ref main -f job=settle
+```
+
+Do not dispatch `pages.yml` once the live job is running: it republishes the committed empty snapshot of `live-data.js` and hides the record until the next ledger change. Pages is deployed by `live.yml`.
+
+To stop the live job: `gh variable set LIVE_LEDGER_ENABLED --repo paapa-kusi/cbb-pregame-forecast --body false`.
+
+
 ## December 8 · Brand implementation
 
 The desk, legacy workbench and pilot card use the BR-01 visual system. Review the [desktop desk](docs/product/iteration-3/after/scouting-story-1440x900.png), [phone desk](docs/product/iteration-3/after/scouting-story-390x844.png), [desktop comparator](docs/product/iteration-3/after/ledger-1440x900.png) and [measurement report and commands](docs/product/iteration-3/README.md). The viewport regression failed against the prior design at both widths, and passed against the package. A provisional desktop comparator clipped its error notes. The final single-line desktop title restores all three cells to the first viewport.

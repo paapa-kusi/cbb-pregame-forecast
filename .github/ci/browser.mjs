@@ -17,7 +17,7 @@ const browser = await chromium.launch({
 const report = [];
 try {
   for (const name of pages) {
-    const states = ["index.html", "scouting-story.html"].includes(name) ? ["default", "no-data"] : ["default"];
+    const states = ["index.html", "workbench.html", "scouting-story.html"].includes(name) ? ["default", "no-data"] : ["default"];
     if (name === "scouting-story.html") states.push("women");
     const viewports = [[390, 844], [768, 1024], [1440, 900]];
     if (name === "brand/index.html") viewports.unshift([320, 844]);
@@ -50,7 +50,7 @@ try {
           page.on("request", onRequest);
           if (state === "no-data") {
             await page.addInitScript(() => {
-              for (const key of ["PREGAME_ARCHIVE", "PREGAME_PILOT", "FIELD_NOTES", "SCOUTING_DEMO", "SCOUTING_STORY", "PREGAME_SEASON_RESULTS"]) {
+              for (const key of ["PREGAME_ARCHIVE", "PREGAME_PILOT", "FIELD_NOTES", "SCOUTING_DEMO", "SCOUTING_STORY", "PREGAME_SEASON_RESULTS", "PREGAME_LIVE"]) {
                 Object.defineProperty(window, key, { get: () => undefined, set: () => {} });
               }
             });

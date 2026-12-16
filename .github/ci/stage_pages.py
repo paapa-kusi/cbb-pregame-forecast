@@ -22,6 +22,9 @@ ASSETS = (
     "field-data.js",
     "field.js",
     "index.html",
+    "live-data.js",
+    "live.css",
+    "live.js",
     "scouting-motion.css",
     "scouting-motion.js",
     "scouting-story-data.js",
@@ -31,6 +34,7 @@ ASSETS = (
     "season-results-data.js",
     "season-results.js",
     "styles.css",
+    "workbench.html",
 )
 
 
