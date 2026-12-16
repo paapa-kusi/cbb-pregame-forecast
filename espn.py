@@ -3,7 +3,7 @@
 Endpoint (undocumented, free): site.api.espn.com/apis/site/v2/sports/basketball/
 {mens,womens}-college-basketball/scoreboard?dates=YYYYMMDD&groups=50. ESPN keys the
 scoreboard by Eastern date. Spreads come from the odds block (DraftKings). The
-women's scoreboard carries no odds, so the market comparison is men's only.
+women's scoreboard carries no odds; odds_api.py fills some women's lines.
 
 Failures are loud: HTTP errors, malformed JSON and unparseable events raise.
 """
