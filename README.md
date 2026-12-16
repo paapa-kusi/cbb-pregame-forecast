@@ -98,7 +98,7 @@ The [CI workflow](.github/workflows/ci.yml) defines the validation checks, and t
 - The 2022–2025 evaluation uses game days as an availability proxy. The separate 795-game archive is capped.
 - The frozen men’s ordinal comparisons did not produce a rank. The full intersection was empty, and three of the 14 high-coverage systems lacked a training fit. The competition supplies no women’s ordinal benchmark. [Coverage](docs/season-results.md)
 - The live ledger starts empty for the shipped model, so there are no live settled pairs yet. The retired nightly job's rows (4-day Elo) are excluded from the headline; [see why](docs/evidence/legacy-quarantine.md). The manual pilot has three settled games, and the synthetic checks exercise code behavior on generated inputs.
-- The women's Kaggle MAE (9.6012) missed the 9.60 target by 0.0012. `prior_decay_tau` was chosen on the ESPN-feed 2025–26 season, so that season's feed numbers are a selection-contaminated comparison; the live ledger is the clean holdout.
+- The women's Kaggle MAE (9.6012) missed the 9.60 target by 0.0012. `prior_decay_tau` was chosen on the ESPN-feed 2025–26 season, so that season's feed numbers are a selection-contaminated comparison. v5.1 was also built after v5's 2022–2025 results were known, so those seasons are not a blind test of it either. The live ledger is the clean holdout.
 - A receipt digest verifies the recorded content. Timing still depends on the local clock and source evidence. Scheduled tip can be the only available tip time.
 
 ## Roadmap
