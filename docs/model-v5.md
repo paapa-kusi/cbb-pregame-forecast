@@ -4,7 +4,7 @@
 
 ## Results (measured, strict walk-forward, seasons ending 2022–2025)
 
-The shipped parameters are **v5.1** (commit `edbb45a`). v5.1 adds a conference-regressed prior, a separate prior-decay clock and a median map; see [v5.1 changes](#v51-changes). The game sets match the [season results](season-results.md): regular-season and NCAA tournament games in the archive's detailed-results files. Elo is the published baseline, reproduced on these games: men 9.3464, women 9.9949. Paired differences favour the first-named model when negative. Brackets are 95% bootstrap intervals over 7-day blocks resampled within seasons (2,000 draws). The season-block interval resamples only four seasons and is crude.
+The tables in this section measure **v5.1** as tuned, at commit `edbb45a`. The shipped configuration differs in one setting, `prior_decay_tau`, set to 0 afterwards, and scores MAE 8.963 (men) and 9.601 (women); see [Shipped configuration and live-feed check](#shipped-configuration-and-live-feed-check-v51--prior_decay_tau-0). v5.1 adds a conference-regressed prior, a separate prior-decay clock and a median map; see [v5.1 changes](#v51-changes). The game sets match the [season results](season-results.md): regular-season and NCAA tournament games in the archive's detailed-results files. Elo is the published baseline, reproduced on these games: men 9.3464, women 9.9949. Paired differences favour the first-named model when negative. Brackets are 95% bootstrap intervals over 7-day blocks resampled within seasons (2,000 draws). The season-block interval resamples only four seasons and is crude.
 
 | League | Model | Games | MAE | RMSE | Brier (home win) | Winner acc. | MAE − Elo [week blocks] | [season blocks] | Target | Met? |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
@@ -43,7 +43,7 @@ Reliability of the v5.1 home-win probability (Normal CDF of the unmapped margin,
 
 Total-points MAE is 13.14 for men and 12.78 for women. There is no total baseline to compare against.
 
-**Test-season use.** Aggregate reports: [model-v5.1-results.json](model-v5.1-results.json). The test seasons were evaluated once per league for v5.1, after the parameters were committed at `edbb45a`. The run also reproduced v5 (`59b2455`) on the same games and recorded the unmapped v5.1 margin. A rerun through the CLI gave identical numbers. No candidate was changed or added after these results were seen.
+**Test-season use.** Aggregate reports: [model-v5.1-results.json](model-v5.1-results.json). The test seasons were evaluated once per league for v5.1, after the parameters were committed at `edbb45a`. The run also reproduced v5 (`59b2455`) on the same games and recorded the unmapped v5.1 margin. A rerun through the CLI gave identical numbers. After these results were seen, one setting, `prior_decay_tau`, was changed on the ESPN feed (see [Shipped configuration and live-feed check](#shipped-configuration-and-live-feed-check-v51--prior_decay_tau-0)). v5.1 was also built after v5's results on these seasons were published.
 
 ## Model
 
@@ -55,7 +55,7 @@ For each target day, `fit_predict` builds the team ratings from the current seas
 - **Recency:** game weight is exp(−age/`tau`). When `decay_prior` is on, the prior ages like a game played on the season's first day.
 - **Win probability:** Φ(margin / σ), where σ = `sigma` × (1 + `sigma_early` × exp(−min games played / `sigma_games`)).
 - **Conference-regressed prior (v5.1):** after the carry blend, a team's prior net rating moves a fraction `conf_carry` toward last season's mean for its conference. Conferences are inferred from last season's schedule by `schedule_clusters`. Two teams are linked when they met at both home courts and share another such partner, and clusters are the connected components. No conference table is read, so a scores-only live feed is enough. As a diagnostic only, the clusters were compared with the archive's conference labels in four seasons: 2014, 2017, 2019 and 2021. In each cluster, 96–100% of teams share its majority label. The exception is 2014, at 89–90%, following the 2013 realignment.
-- **Prior clock (v5.1):** with `prior_decay_tau` set, the prior pseudo-game ages on its own time constant instead of `tau`. Women use 200 days and games use 100. Men use 400, against games at 250.
+- **Prior clock (v5.1):** with `prior_decay_tau` set, the prior pseudo-game ages on its own time constant instead of `tau`. Tuning chose 200 days for women (games use 100) and 400 for men (games use 250). The shipped configuration sets it to 0 for both, so the prior ages on `tau`.
 - **Median map (v5.1):** the returned margin is f(m), where m is the ridge margin. f is linear in [m, tanh m, and hinges sign(m)·max(|m| − k, 0) at k = 3, 6, 10, 15, 20, 30]. It is fitted by least absolute deviation on training forecasts, so it estimates the conditional median, which is the MAE optimum. Both fitted maps are increasing. Their main effect pushes near-even forecasts about 0.5 points away from zero, because games cannot end tied. The win probability uses the unmapped m.
 
 The solver is a Jacobi-preconditioned conjugate gradient, chosen for speed on dense team systems of about 360 dimensions; it is deterministic. The model uses numpy only.
@@ -64,12 +64,12 @@ Live inputs are only {season, day, home, away, neutral, home_score, away_score}.
 
 ## How parameters were chosen
 
-`python3 -B efficiency_walkforward.py --league L --tune --write` reproduces `model_params.json`.
+`python3 -B efficiency_walkforward.py --league L --tune --start-from v5_params.json --write` produced `model_params.json`, in which `prior_decay_tau` was then set to 0 by hand.
 
-1. It loads no season after 2021 (`last_season=2021`).
+1. It uses only seasons through 2021 (`last_season=2021`).
 2. It scores walk-forward forecasts on 2013–2021 games: 47,386 men's and 45,749 women's, from the detailed-results set. History comes from all compact finals since 1985 for men and 1998 for women.
 3. Starting from `START`, it runs one coordinate pass over `TOTAL_GRID`, minimising total MAE.
-4. It runs up to two coordinate passes over `MARGIN_GRID`, minimising margin MAE. It evaluated 52 configurations per league.
+4. It runs up to two coordinate passes over `MARGIN_GRID`, minimising margin MAE. For v5 it evaluated 52 configurations per league.
 5. It fits σ by a Brier grid search on the chosen configuration's training forecasts.
 6. (v5.1) It fits the median-map coefficients by LAD on the chosen configuration's training margins. It also reports a leave-one-training-season-out MAE for the map.
 
@@ -79,9 +79,9 @@ v5.1 was tuned with `--start-from` set to the v5 parameters at `59b2455`, which 
 | --- | ---: | ---: | ---: | ---: |
 | v5 (`59b2455`) | 9.5085 | 9.491 (map never shipped) | 8.7447 | 8.738 (map never shipped) |
 | v5.1 cold start from `START` | 9.5060 | 9.4903 | 8.7335 | 8.7265 |
-| **v5.1 warm start (shipped)** | **9.4975** | **9.4846** | **8.7313** | **8.7240** |
+| **v5.1 warm start (as tuned)** | **9.4975** | **9.4846** | **8.7313** | **8.7240** |
 
-The grids came from exploratory runs on the same 2013–2021 seasons. No 2022–2025 outcome was looked at before the parameters were frozen, and nothing was changed after the test run.
+The grids came from exploratory runs on the same 2013–2021 seasons. The tuning runs used only seasons through 2021. But v5's 2022–2025 results were already published when v5.1 was built, so those seasons are not a blind test of v5.1. The live ledger is. One setting, `prior_decay_tau`, was also changed after the v5.1 test run (see [Shipped configuration and live-feed check](#shipped-configuration-and-live-feed-check-v51--prior_decay_tau-0)).
 
 Chosen values on training seasons:
 
@@ -114,10 +114,10 @@ These ablations use training seasons 2013–2021 only, with one change from v5 a
 
 | Change from v5 | Women MAE (v5 9.5085) | Men MAE (v5 8.7447) | Verdict |
 | --- | ---: | ---: | --- |
-| conf_carry 0.1 (inferred conferences) | **9.4999** | **8.7393** | shipped (grid) |
+| conf_carry 0.1 (inferred conferences) | **9.4999** | **8.7393** | ships for women (grid); men ship 0.2 |
 | conf_carry 0.2 / 0.35 | 9.5010 / 9.5193 | 8.7396 / – | grid |
 | conf_carry 0.2 using the archive's conference table (upper bound) | 9.4981 | – | not shipped; inference loses ≈ 0.002 |
-| prior_decay_tau 200 / 400 / ∞ | 9.5057 / 9.5100 / 9.5211 | 8.7447 (men use tau 0) | shipped (grid) |
+| prior_decay_tau 200 / 400 / ∞ | 9.5057 / 9.5100 / 9.5211 | 8.7447 (men use tau 0) | grid choice, later set to 0 |
 | conf_carry 0.1 + prior_decay_tau 200 | 9.4969 | – | |
 | Median map on v5 margins (LOSO over 9 seasons) | −0.018 | −0.007 | shipped; women improve in all 9 held-out seasons |
 | Median map plus pace, games-played, site or same-conference features | −0.015 to −0.017 | – | no gain over the plain map |
@@ -135,7 +135,7 @@ Other ideas from the brief:
 - **Gradient boosting on residuals.** It was not tried, to keep the model numpy-only. The LAD map with schedule features captured no more than the plain map.
 - **Public methods.** Massey describes preseason ratings from earlier seasons that fade during the year, and diminishing returns on margin. T-Rank describes 40–80-day recency decay and discounting blowouts between mismatched teams. v5 already has the fading prior and recency. The mismatch discount (inverse-variance row above) and margin caps did not help the women's model. Sources: [Massey method](https://www.masseyratings.com/theory/ls.htm), [T-Rank FAQ](https://adamcwisports.blogspot.com/p/every-possession-counts.html).
 
-**Possessions upper bound (report only, not shipped).** Margins were normalised per possession, with a possessions ridge (box-score estimate) in place of the points total. On the test seasons this gave men 8.978 and women 9.618, against 8.975 and 9.624 for the shipped model. Box-score tempo adds about nothing for margin forecasting once game totals are modelled.
+**Possessions upper bound (report only, not shipped).** Margins were normalised per possession, with a possessions ridge (box-score estimate) in place of the points total. On the test seasons this gave men 8.978 and women 9.618, against 8.975 and 9.624 for v5. Box-score tempo adds about nothing for margin forecasting once game totals are modelled.
 
 ## Commands run
 
@@ -152,10 +152,11 @@ python3 -B -m unittest tests.test_efficiency_model
 v5.1. The v5 parameters were saved from `git show 59b2455:model_params.json`.
 
 ```sh
-python3 -B efficiency_walkforward.py --league W --tune --start-from v5_params.json --archive <dir> --write   # 15 min, 7 workers
-python3 -B efficiency_walkforward.py --league M --tune --start-from v5_params.json --archive <dir> --write   # 15 min, 7 workers
-python3 -B efficiency_walkforward.py --league W --archive <dir>   # MAE 9.6018, unmapped 9.6189
-python3 -B efficiency_walkforward.py --league M --archive <dir>   # MAE 8.9611, unmapped 8.9638
+python3 -B efficiency_walkforward.py --league W --tune --start-from v5_params.json --workers 7 --archive <dir> --write   # 15 min
+python3 -B efficiency_walkforward.py --league M --tune --start-from v5_params.json --workers 7 --archive <dir> --write   # 15 min
+git restore model_params.json   # --write replaced it with the tuned values; this brings back the shipped file (prior_decay_tau 0)
+python3 -B efficiency_walkforward.py --league W --archive <dir>   # shipped params: MAE 9.6012, unmapped 9.6174
+python3 -B efficiency_walkforward.py --league M --archive <dir>   # shipped params: MAE 8.9626, unmapped 8.9648
 ```
 
 The two tunes ran at the same time, and their reports were written to `model_params.json` as `--write` stores them. Light-load timings: a full 2022–2025 walk-forward took 5 s per league. One `fit_predict` call with about 60,000 history games (2010 onward) and one target day took 0.2 s. Under heavy machine load (load average about 380) the same call took 5 s.
@@ -164,7 +165,7 @@ The two tunes ran at the same time, and their reports were written to `model_par
 
 ## Limitations
 
-- The women's target (≤ 9.60) was not met. v5.1 scores 9.6018 (v5 scored 9.624). The improvement over v5 is real: its interval excludes zero under both bootstraps. The remaining 0.002 is smaller than the season-to-season noise in the estimate. Tuning toward it on the test seasons would be overfitting, so it was not done. On training data, no further scores-only lever tried here moved women's MAE by more than 0.002.
+- The women's target (≤ 9.60) was not met. The shipped model scores 9.6012 (9.6018 as tuned; v5 scored 9.624). Against v5, the paired interval for v5.1 as tuned excludes zero under both bootstraps, though these seasons were not blind for v5.1. The remaining 0.001 is smaller than the season-to-season noise in the estimate. Tuning toward it on the test seasons would be overfitting, so it was not done. On training data, no further scores-only lever tried here moved women's MAE by more than 0.002.
 - The conference inference lags realignment by one season, because it uses last season's schedule. A team that changed conference regresses toward its old conference's mean for one year.
 - The median map makes the margin forecast jump about ±1 point across zero (f(±0.5) ≈ ±1.0). The win probability is continuous because it uses the unmapped margin.
 - Game days stand in for availability, as in the Elo protocol. Secondary-tournament finals (NIT and similar) count as history but are never targets.
@@ -173,7 +174,7 @@ The two tunes ran at the same time, and their reports were written to `model_par
 
 ## Shipped configuration and live-feed check (v5.1 + prior_decay_tau 0)
 
-`model_params.json` ships v5.1 (conference-regressed prior, median map) with one change made after tuning: `prior_decay_tau` was set to 0 for both leagues. The first walk-forward on the site's own ESPN history (seasons 2025–2026, the live lock rules, frozen parameters) scored women's v5.1 worse than v5 (9.864 vs 9.756). Ablating one setting at a time on that feed isolated `prior_decay_tau`; the median map and conference prior were not the cause. With it at 0, women's feed MAE is 9.732 and men's 9.182 (from 9.214), while the Kaggle test result is unchanged within 0.001. That single change was chosen on the feed, so it is a selection on 2025–2026 data. The live ledger is the clean holdout.
+`model_params.json` ships v5.1 (conference-regressed prior, median map) with one change made after tuning: `prior_decay_tau` was set to 0 for both leagues. The first walk-forward on the site's own ESPN history (seasons 2025–2026, the live lock rules, frozen parameters) scored women's v5.1 worse than v5 (9.864 vs 9.756). Ablating one setting at a time on that feed isolated `prior_decay_tau`; the median map and conference prior were not the cause. With it at 0, women's feed MAE is 9.732 and men's 9.182 (from 9.214), while the Kaggle test MAE moves from 8.9611 to 8.9626 (men) and from 9.6018 to 9.6012 (women). That single change was chosen on the feed, so it is a selection on 2025–2026 data. The live ledger is the clean holdout.
 
 | Shipped model | Kaggle 2022–2025 MAE (n) | RMSE | Brier | Elo MAE | ESPN feed 2025–2026 MAE (n) | Feed Elo MAE |
 | --- | --- | ---: | ---: | ---: | --- | ---: |

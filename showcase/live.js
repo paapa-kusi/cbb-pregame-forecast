@@ -86,10 +86,10 @@
     const feed = test && test.feed;
     document.getElementById("backtest").textContent = test
       ? "Backtest of the same model (measured, not live), seasons ending " + test.seasons + ": men’s MAE " +
-        test.M.mae.toFixed(2) + " over " + test.M.games.toLocaleString() + " games, women’s MAE " +
-        test.W.mae.toFixed(2) + " over " + test.W.games.toLocaleString() + " games. The previous Elo model scored " +
-        test.M.elo_mae.toFixed(2) + " and " + test.W.elo_mae.toFixed(2) + ". On this site’s own ESPN feed (" + feed.seasons +
-        "): men’s " + feed.M.mae.toFixed(2) + ", women’s " + feed.W.mae.toFixed(2) + "."
+        test.M.mae.toFixed(3) + " over " + test.M.games.toLocaleString() + " games, women’s MAE " +
+        test.W.mae.toFixed(3) + " over " + test.W.games.toLocaleString() + " games. The previous Elo model scored " +
+        test.M.elo_mae.toFixed(3) + " and " + test.W.elo_mae.toFixed(3) + ". On this site’s own ESPN feed (" + feed.seasons +
+        "): men’s " + feed.M.mae.toFixed(3) + ", women’s " + feed.W.mae.toFixed(3) + "."
       : "";
   }
 
