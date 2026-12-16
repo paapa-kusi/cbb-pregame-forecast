@@ -250,7 +250,9 @@ def lock_forecasts(league, schedule, history, locks, now, forecast):
                 "win_prob": round(float(result.win_prob_home), 4),
                 "elo_margin": round(elo_margin if elo_home == game["home"] else -elo_margin, 3),
                 "market_margin": game.get("market_margin"),
-                "market_provider": game.get("market_provider")})
+                "market_provider": game.get("market_provider"),
+                # why there is no line at lock: no_line, unmatched, api_error or not_polled
+                "market_status": None if game.get("market_margin") is not None else game.get("market_status", "no_line")})
     return rows, skipped
 
 
@@ -302,25 +304,40 @@ def check_active_day(today, schedules):
 
 
 def add_women_lines(data, schedule, now, key, fetch):
-    """Fill women's spreads from The Odds API when a game is close to tip and the poll budget allows."""
+    """Fill women's spreads from The Odds API for games inside the lock window, within the poll budget.
+
+    Every game left without a line gets the reason as `market_status`. Returns the run's poll report."""
     path = data / odds_api.POLL_LOG
     polls = json.loads(path.read_text()) if path.exists() else []
-    soon = [g for g in schedule if g["status"] == "scheduled" and "market_margin" not in g
-            and now <= espn.parse_tip(g["tip"]) <= now + timedelta(hours=3)]
-    if not key or not soon or not odds_api.may_poll(polls, now):
-        return "skipped"
+    bare = [g for g in schedule if g["status"] == "scheduled" and "market_margin" not in g
+            and now <= espn.parse_tip(g["tip"]) <= now + LOCK_WINDOW]
+
+    def mark(status, games=bare):
+        for game in games:
+            game["market_status"] = status
+
+    if not bare:
+        return {"result": "skipped: no game needs a line"}
+    if not key or not odds_api.may_poll(polls, now):
+        mark("not_polled")
+        return {"result": "skipped: " + ("poll budget" if key else "no key")}
     try:
-        margins = odds_api.home_margins(fetch(key, "W"), schedule)
+        events, left = fetch(key, "W")
     except RuntimeError as error:
         print(f"::warning::{error}", file=sys.stderr)
-        return "error"
+        mark("api_error")
+        return {"result": str(error)}
     finally:
         path.write_text(json.dumps(polls[-50:] + [iso(now)]) + "\n")
+    margins = odds_api.home_margins(events, schedule)
+    missed = odds_api.near_misses(events, bare)
+    mark("no_line")
+    mark("unmatched", [g for g in bare if g["game"] in missed])
     for game in schedule:
         if game["game"] in margins and "market_margin" not in game:
             game.update(market_margin=margins[game["game"]], market_open_margin=None, market_total=None,
                         market_provider="The Odds API consensus")
-    return f"{len(margins)} matched"
+    return {"result": "ok", "events": len(events), "matched": len(margins), "credits_left": left}
 
 
 def run_lock(data, run_id, *, now=now_utc, fetch_range=espn.fetch_range, forecaster=None,
@@ -600,6 +617,7 @@ def slate_row(lock, line_history):
             "away": lock["away_name"], "neutral": lock["neutral"], "model_margin": lock["margin"],
             "win_prob": lock["win_prob"], "market_margin": market,
             "market_provider": None if market is None else shown.get("market_provider"),
+            "market_status": None if market is not None else lock.get("market_status"),
             "edge": None if market is None else round(lock["margin"] - market, 1)}
 
 

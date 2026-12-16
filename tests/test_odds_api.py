@@ -1,6 +1,8 @@
 import copy
 from datetime import datetime, timedelta, timezone
 import unittest
+from unittest import mock
+import urllib.error
 
 import odds_api
 
@@ -31,13 +33,34 @@ class OddsApiTest(unittest.TestCase):
             book["markets"][0]["outcomes"][0]["name"] = "Maryland St Terrapins"
         self.assertEqual(odds_api.home_margins([state], [espn_game(home_full="Maryland State Terrapins")]), {"77": -8.0})
 
-    def test_poll_budget(self):
+    def test_poll_budget_fits_the_free_tier(self):
         now = datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc)
         stamp = lambda hours: (now - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")   # noqa: E731
         self.assertTrue(odds_api.may_poll([], now))
         self.assertFalse(odds_api.may_poll([stamp(1)], now))               # too soon
         self.assertTrue(odds_api.may_poll([stamp(2)], now))
-        self.assertFalse(odds_api.may_poll([stamp(h) for h in (2, 4, 6, 8, 10, 12)], now))  # daily cap
+        self.assertFalse(odds_api.may_poll([stamp(h / 2) for h in range(5, 29, 2)], now))  # daily cap of 12
+        self.assertLessEqual(31 * odds_api.MAX_PER_DAY, 500)
+
+    def test_fetch_reports_remaining_credits_and_never_puts_the_key_in_an_error(self):
+        def refuse(url, timeout):
+            raise urllib.error.HTTPError(url, 401, "Unauthorized", {}, None)
+        with mock.patch("urllib.request.urlopen", refuse), self.assertRaises(RuntimeError) as raised:
+            odds_api.fetch("sekrit", "W")
+        self.assertEqual(str(raised.exception), "Odds API unavailable: HTTPError 401")
+
+        def reset(url, timeout):
+            raise ConnectionResetError(url)
+        with mock.patch("urllib.request.urlopen", reset), self.assertRaises(RuntimeError) as raised:
+            odds_api.fetch("sekrit", "W")
+        self.assertNotIn("sekrit", str(raised.exception))
+
+        response = mock.MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = b"[]"
+        response.headers = {"x-requests-remaining": "495"}
+        with mock.patch("urllib.request.urlopen", return_value=response):
+            self.assertEqual(odds_api.fetch("sekrit", "W"), ([], "495"))
 
 
 if __name__ == "__main__":

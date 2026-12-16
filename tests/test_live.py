@@ -325,6 +325,53 @@ class LifecycleTest(unittest.TestCase):
         self.assertIsNone(row["model_signed_error"])
         self.assertEqual(row["elo_signed_error"], -6.5)         # old Elo +3.5, actual +10
 
+    def women(self, **game):
+        """A women's slate as ESPN serves it (no line), ten hours before tip."""
+        row = {**GAME, "league": "W", "game": "2", "home_full": "Home U Owls", "away_full": "Away U Hawks", **game}
+        for field in ("market_margin", "market_open_margin", "market_total", "market_provider"):
+            row.pop(field)
+        self.state["games"] = {"M": [{k: v for k, v in GAME.items() if not k.startswith("market_")}], "W": [row]}
+        (self.data / "games-W.csv").write_text((self.data / "games-M.csv").read_text())    # both teams rated
+
+    def lock_with_odds(self, odds_fetch, key="k"):
+        report = live.run_lock(self.data, "run-1", now=lambda: TIP - timedelta(hours=10),
+                               fetch_range=fake_espn(self.state), forecaster=FORECASTER, odds_key=key,
+                               odds_fetch=odds_fetch)
+        rows = [json.loads(line) for line in (self.data / live.LEDGER).read_text().splitlines()]
+        return report, {r["league"]: r for r in rows if r["kind"] == "lock"}
+
+    def event(self, home="Home U Owls", away="Away U Hawks"):
+        return {"commence_time": GAME["tip"], "home_team": home, "away_team": away, "bookmakers": [
+            {"markets": [{"outcomes": [{"name": home, "point": -3.5}]}]}]}
+
+    def test_a_womens_line_is_captured_when_the_forecast_is_locked_hours_before_tip(self):
+        self.women()
+        calls = []
+        report, locks = self.lock_with_odds(lambda key, league: (calls.append(league) or [self.event()], "495"))
+        self.assertEqual(calls, ["W"])                              # one call, women only
+        self.assertEqual((locks["W"]["market_margin"], locks["W"]["market_status"]), (3.5, None))
+        self.assertEqual(report["W"]["odds_api"], {"result": "ok", "events": 1, "matched": 1, "credits_left": "495"})
+        self.assertEqual(locks["M"]["market_status"], "no_line")    # ESPN lists none and men are not polled
+
+    def test_a_lock_without_a_line_records_why(self):
+        def broken(key, league):
+            raise RuntimeError("Odds API unavailable: HTTPError 401")
+        cases = [("no_line", lambda key, league: ([], "495"), "k"),
+                 ("unmatched", lambda key, league: ([self.event(away="Hawks of Elsewhere")], "495"), "k"),
+                 ("api_error", broken, "k"),
+                 ("not_polled", broken, None)]
+        for status, odds_fetch, key in cases:
+            with self.subTest(status):
+                self.tearDown()
+                self.setUp()
+                self.women()
+                _, locks = self.lock_with_odds(odds_fetch, key)
+                self.assertEqual((locks["W"]["market_margin"], locks["W"]["market_status"]), (None, status))
+                self.commit("2026-12-11T14:00:00Z")
+                live.write_site(self.data, TIP - timedelta(hours=9), "test-model")
+                slate = json.loads((self.data / live.SITE).read_text())["slate"]
+                self.assertEqual({g["league"]: g["market_status"] for g in slate}["W"], status)
+
     def test_ledger_edits_after_the_commit_are_refused(self):
         self.lock(TIP - timedelta(hours=3))
         self.commit("2026-12-11T21:00:00Z")
