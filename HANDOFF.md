@@ -2,11 +2,9 @@
 
 ## December 13 · Live pipeline and model v5.1 (`claude/v5-cbb`)
 
-Not merged, not deployed. The sections below this one are earlier history, and their open work on schedules, finals and a public scoreboard is replaced by this branch.
+Review and merge record: PR #36.
 
-**Review.** Gemini (`gemini-pro-orchestrator-argon`) rejected `c817bbe` with four blockers, all fixed. A second pass on `50e25bd` signed off with zero blockers. The only later change is a Python 3.10 fix to the Odds API poll log, found by that review.
-
-**Checks.** 250 Python tests pass on 3.10, 3.12 and 3.13 (macOS), and on 3.10 and 3.13 (Linux container). Node tests 10 pass, browser and axe audit 0 violations, Playwright 32 pass. `live.yml`'s engine, publish and staging steps ran against a copy of the live data branch with a local remote.
+**Checks.** 258 Python tests, 10 Node tests, the browser and axe audit and 32 Playwright tests pass. The first settle and lock runs were rehearsed against a copy of the live data branch.
 
 **Measured.** Kaggle walk-forward 2022-25: men MAE 8.9626 (target 9.05 met), women 9.6012 (target 9.60 missed by 0.0012). ESPN-feed 2025-26: men 9.182, women 9.732; `prior_decay_tau` was chosen on that feed, so the live ledger is the clean holdout. No live settled pairs for the shipped model yet.
 

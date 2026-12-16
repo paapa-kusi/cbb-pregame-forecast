@@ -20,6 +20,9 @@
     if (margin === 0) return "Pick’em";
     return (margin > 0 ? game.home : game.away) + " −" + Math.abs(margin).toFixed(1);
   };
+  // ESPN lists DraftKings; anything else is named beside the number.
+  const vegas = (game) => spread(game, game.market_margin) +
+    (game.market_provider && game.market_provider !== "DraftKings" ? " (" + game.market_provider + ")" : "");
   const edge = (game) => {
     if (game.edge === null || game.edge === undefined) return "—";
     if (Math.abs(game.edge) < 0.05) return "0.0";
@@ -53,6 +56,10 @@
     dl.append(metric("Picked the winner", pct(line.win_accuracy)));
     dl.append(metric("Brier score", num(line.brier, 3), "lower is better"));
     article.append(dl);
+    const sources = Object.entries(versus.providers || {});
+    if (sources.some(([name]) => name !== "DraftKings")) {
+      article.append(el("p", "Lines in this comparison: " + sources.map(([name, count]) => name + " " + count).join(", "), { class: "extra" }));
+    }
     const elo = line.versus_elo;
     if (elo && elo.games) {
       article.append(el("p", "Previous Elo model on the same " + elo.games + " games: MAE " + num(elo.elo_mae) +
@@ -105,7 +112,7 @@
       holder.append(tag(game.league), label);
       cell(row, "Game", holder, "game");
       cell(row, "Model", spread(game, game.model_margin));
-      cell(row, "Vegas", spread(game, game.market_margin), game.market_margin === null ? "dim" : "");
+      cell(row, "Vegas", vegas(game), game.market_margin === null ? "dim" : "");
       cell(row, "Win %", pct(game.win_prob === null ? null : (game.model_margin >= 0 ? game.win_prob : 1 - game.win_prob)) +
         " " + (game.model_margin >= 0 ? game.home : game.away));
       cell(row, "Edge", edge(game), game.edge === null ? "dim" : "good");
@@ -125,7 +132,7 @@
       holder.append(tag(game.league), el("span", matchup(game)));
       cell(row, "Game", holder, "game");
       cell(row, "Model", spread(game, game.model_margin));
-      cell(row, "Vegas", spread(game, game.market_margin), game.market_margin === null ? "dim" : "");
+      cell(row, "Vegas", vegas(game), game.market_margin === null ? "dim" : "");
       cell(row, "Model miss", game.error.toFixed(1) + " pts");
       cell(row, "Against the spread", game.ats ? { win: "Model side covered", loss: "Model side missed", push: "Push" }[game.ats] : "—",
         game.ats ? "" : "dim");

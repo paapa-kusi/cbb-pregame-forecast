@@ -164,6 +164,41 @@ class LifecycleTest(unittest.TestCase):
         self.assertEqual((site["leagues"]["M"]["settled"], site["unverified_pairs"], site["verification"]),
                          (0, 1, "unavailable"))
 
+    def test_a_game_moved_earlier_does_not_count_a_later_forecast_or_line(self):
+        self.lock(TIP - timedelta(hours=3))                              # 21:00 for a listed 00:00 tip
+        self.commit("2026-12-11T21:00:00Z")
+        self.state["games"]["M"] = [{**GAME, "market_margin": 9.0}]
+        self.lock(TIP - timedelta(hours=1))
+        self.commit("2026-12-11T23:00:00Z")
+        moved = {**GAME, "status": "final", "status_code": "STATUS_FINAL", "home_score": 70, "away_score": 60,
+                 "tip": "2026-12-11T22:00:00Z"}                          # it really tipped at 22:00
+        self.state["games"]["M"] = [moved]
+        self.settle(TIP + timedelta(hours=8))
+        self.commit("2026-12-12T08:00:00Z")
+        row = next(r for r in live.read_rows(self.data / live.LEDGER) if r["kind"] == "settlement")
+        self.assertEqual(row["market_close"], 5.0)                      # the 23:00 line is after the real tip
+        live.write_site(self.data, TIP + timedelta(hours=9), "test-model")
+        versus = json.loads((self.data / live.SITE).read_text())["leagues"]["M"]["versus_market"]
+        self.assertEqual((versus["market_mae"], versus["providers"]), (5.0, {"fixture": 1}))
+
+    def test_a_game_that_tipped_before_the_forecast_was_committed_is_not_counted(self):
+        self.lock(TIP - timedelta(hours=3))
+        self.commit("2026-12-11T21:00:00Z")
+        self.state["games"]["M"] = [{**GAME, "status": "final", "status_code": "STATUS_FINAL", "home_score": 70,
+                                     "away_score": 60, "tip": "2026-12-11T20:00:00Z"}]
+        self.settle(TIP + timedelta(hours=8))
+        self.commit("2026-12-12T08:00:00Z")
+        live.write_site(self.data, TIP + timedelta(hours=9), "test-model")
+        site = json.loads((self.data / live.SITE).read_text())
+        self.assertEqual((site["leagues"]["M"]["settled"], site["unverified_pairs"]), (0, 1))
+
+    def test_the_slate_shows_only_forecasts_committed_before_tip(self):
+        self.lock(TIP - timedelta(hours=3))
+        self.commit("2026-12-12T00:01:00Z")                              # committed after the 00:00 tip
+        live.write_site(self.data, TIP + timedelta(minutes=2), "test-model")
+        site = json.loads((self.data / live.SITE).read_text())
+        self.assertEqual((site["slate"], site["leagues"]["M"]["pending"], site["unverified_pairs"]), ([], 0, 1))
+
     def test_elo_baseline_ignores_the_target_day_and_orients_home_minus_away(self):
         played = [{**row, "season": 2027} for row in history_rows()]
         target = {"season": 2027, "day": played[-1]["day"] + 1, "home": 10, "away": 20, "neutral": True,
