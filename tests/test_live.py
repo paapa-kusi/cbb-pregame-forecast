@@ -418,6 +418,19 @@ class LifecycleTest(unittest.TestCase):
         _, locks = self.lock_with_odds(lambda key, league: ([self.event()], "495"))
         self.assertEqual(locks["W"]["market_margin"], 3.5)
 
+    def test_a_kept_line_expires_with_the_books_own_update_time(self):
+        self.women()
+        early = {**self.state["games"]["W"][0], "game": "3", "home": 30, "away": 40, "home_full": "Early U Elks",
+                 "away_full": "Dawn U Doves", "tip": "2026-12-11T18:00:00Z"}
+        self.state["games"]["W"].append(early)
+        event = self.event()
+        event["bookmakers"][0]["last_update"] = "2026-12-10T17:30:00Z"      # 11.5 h old at the first run, 13 h at the second
+        for hours in (19, 17.5):
+            live.run_lock(self.data, "run", now=lambda: TIP - timedelta(hours=hours), fetch_range=fake_espn(self.state),
+                          forecaster=FORECASTER, odds_key="k", odds_fetch=lambda k, w: ([event], "495"))
+        rows = [json.loads(line) for line in (self.data / live.LEDGER).read_text().splitlines()]
+        self.assertEqual([r["market_margin"] for r in rows if r["game"] == "2"], [None])
+
     def test_a_listed_game_without_a_spread_is_no_line_not_a_failed_match(self):
         self.women()
         _, locks = self.lock_with_odds(lambda key, league: ([{**self.event(), "bookmakers": []}], "495"))

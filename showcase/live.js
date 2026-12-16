@@ -21,7 +21,7 @@
     return (margin > 0 ? game.home : game.away) + " −" + Math.abs(margin).toFixed(1);
   };
   // ESPN lists DraftKings; anything else is named beside the number. No line: say why, as of the forecast.
-  const NO_LINE = { no_line: "no line posted", unmatched: "line not matched", api_error: "odds source failed",
+  const NO_LINE = { no_line: "no usable line", unmatched: "line not matched", api_error: "odds source failed",
                     not_polled: "not checked at forecast" };
   const vegas = (game) => game.market_margin === null && NO_LINE[game.market_status] ? NO_LINE[game.market_status] :
     spread(game, game.market_margin) +

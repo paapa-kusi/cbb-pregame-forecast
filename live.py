@@ -251,7 +251,7 @@ def lock_forecasts(league, schedule, history, locks, now, forecast):
                 "elo_margin": round(elo_margin if elo_home == game["home"] else -elo_margin, 3),
                 "market_margin": game.get("market_margin"),
                 "market_provider": game.get("market_provider"),
-                # why there is no line at lock: no_line, unmatched, api_error or not_polled
+                # why there is no line at lock: no_line (none usable), unmatched, api_error or not_polled
                 "market_status": None if game.get("market_margin") is not None else game.get("market_status", "no_line")})
             if "market_seen_at" in game:        # a line read on an earlier poll than this lock
                 rows[-1]["market_seen_at"] = game["market_seen_at"]
@@ -332,7 +332,8 @@ def add_women_lines(data, schedule, now, key, fetch):
         else:
             margins, missed = odds_api.home_margins(events, schedule, now), odds_api.near_misses(events, bare, now)
             log["quotes"] = {game: {"margin": margin, **{f: upcoming[game][f] for f in ("home", "away", "tip")},
-                                    "seen_at": iso(now)} for game, margin in margins.items() if game in upcoming}
+                                    "updated": iso(updated), "seen_at": iso(now)}
+                             for game, (margin, updated) in margins.items() if game in upcoming}
             report = {"result": "ok", "events": len(events), "matched": len(margins), "credits_left": left}
             status, bad = "no_line", odds_api.malformed(events, now)
             if bad:     # a line may have been in what could not be read
@@ -343,7 +344,8 @@ def add_women_lines(data, schedule, now, key, fetch):
     for game_id, quote in log["quotes"].items():
         game = upcoming.get(game_id)
         if (game and all(game[f] == quote[f] for f in ("home", "away", "tip"))
-                and now - espn.parse_tip(quote["seen_at"]) <= odds_api.MIN_GAP):
+                and now - espn.parse_tip(quote["seen_at"]) <= odds_api.MIN_GAP
+                and now - espn.parse_tip(quote["updated"]) <= odds_api.MAX_QUOTE_AGE):
             game.update(market_margin=quote["margin"], market_open_margin=None, market_total=None,
                         market_provider="The Odds API consensus", market_seen_at=quote["seen_at"])
     return report

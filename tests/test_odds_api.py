@@ -18,7 +18,7 @@ NOW = datetime(2026, 12, 11, 13, 0, tzinfo=timezone.utc)
 
 
 def margins(events, schedule):
-    return odds_api.home_margins(events, schedule, NOW)
+    return {game: margin for game, (margin, _) in odds_api.home_margins(events, schedule, NOW).items()}
 
 
 def espn_game(**fields):
@@ -50,6 +50,15 @@ class OddsApiTest(unittest.TestCase):
         del event["bookmakers"][2]["last_update"]                                # age unknown: unreadable
         self.assertEqual(odds_api.malformed([event], NOW), 1)
 
+    def test_the_consensus_carries_its_oldest_update_and_refuses_future_ones(self):
+        event = copy.deepcopy(EVENT)
+        event["bookmakers"][1]["last_update"] = "2026-12-11T09:00:00Z"
+        self.assertEqual(odds_api.home_margins([event], [espn_game()], NOW)["77"][1],
+                         datetime(2026, 12, 11, 9, 0, tzinfo=timezone.utc))
+        for book in event["bookmakers"]:
+            book["last_update"] = "2026-12-12T00:02:00Z"      # after tip, eleven hours ahead of the clock
+        self.assertEqual(margins([event], [espn_game()]), {})
+
     def test_the_same_tip_written_another_way_still_matches(self):
         self.assertEqual(margins([{**EVENT, "commence_time": "2026-12-12T00:00:00+00:00"}], [espn_game()]), {"77": -8.0})
 
@@ -68,6 +77,12 @@ class OddsApiTest(unittest.TestCase):
         with mock.patch("urllib.request.urlopen", refuse), self.assertRaises(RuntimeError) as raised:
             odds_api.fetch("sekrit", "W")
         self.assertEqual(str(raised.exception), "Odds API unavailable: HTTPError 401")
+
+        def exhausted(url, timeout):
+            raise urllib.error.HTTPError(url, 429, "Too Many Requests", {"x-requests-remaining": "0"}, None)
+        with mock.patch("urllib.request.urlopen", exhausted), self.assertRaises(RuntimeError) as raised:
+            odds_api.fetch("sekrit", "W")
+        self.assertEqual(str(raised.exception), "Odds API unavailable: HTTPError 429, credits left 0")
 
         def reset(url, timeout):
             raise ConnectionResetError(url)

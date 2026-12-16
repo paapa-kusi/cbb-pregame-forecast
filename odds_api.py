@@ -19,6 +19,7 @@ SPORT = {"M": "basketball_ncaab", "W": "basketball_wncaab"}
 MAX_PER_DAY = 12
 MIN_GAP = timedelta(hours=2)
 MAX_QUOTE_AGE = timedelta(hours=12)     # a book that has not updated for longer is left out of the consensus
+CLOCK_SKEW = timedelta(minutes=30)      # `now` is read when the run starts, before the fetch
 POLL_LOG = "oddsapi-polls.json"
 
 
@@ -37,7 +38,9 @@ def fetch(key, league):
             events = json.loads(response.read(4 * 1024 * 1024))
             left = response.headers.get("x-requests-remaining")
     except urllib.error.HTTPError as error:
-        raise RuntimeError(f"Odds API unavailable: HTTPError {error.code}") from None
+        left = str(error.headers.get("x-requests-remaining", "")) if error.headers else ""
+        quota = f", credits left {left}" if left.isdigit() else ""
+        raise RuntimeError(f"Odds API unavailable: HTTPError {error.code}{quota}") from None
     except (OSError, http.client.HTTPException, ValueError) as error:
         raise RuntimeError(f"Odds API unavailable: {type(error).__name__}") from None
     if not isinstance(events, list):
@@ -63,18 +66,21 @@ def _time(text):
 
 
 def _parse(event, now):
-    """(start, home, away, home spread or None), or None if the event is malformed."""
+    """(start, home, away, home spread or None, its oldest update), or None if the event is malformed."""
     try:
         start, home, away = _time(event["commence_time"]), event["home_team"], event["away_team"]
-        points = [o["point"] for b in event.get("bookmakers", []) for m in b.get("markets", [])
-                  for o in m.get("outcomes", [])
-                  if o["name"] == home and now - _time(m.get("last_update") or b["last_update"]) <= MAX_QUOTE_AGE]
+        quoted = [(o["point"], _time(m.get("last_update") or b["last_update"]))
+                  for b in event.get("bookmakers", []) for m in b.get("markets", [])
+                  for o in m.get("outcomes", []) if o["name"] == home]
         if (not isinstance(home, str) or not isinstance(away, str)
-                or not all(type(point) in (int, float) and math.isfinite(point) for point in points)):
+                or not all(type(point) in (int, float) and math.isfinite(point) for point, _ in quoted)):
             return None
+        current = [(point, updated) for point, updated in quoted if -CLOCK_SKEW <= now - updated <= MAX_QUOTE_AGE]
     except (AttributeError, KeyError, TypeError, ValueError):
         return None
-    return start, home, away, median(points) if points else None
+    if not current:
+        return start, home, away, None, None
+    return start, home, away, median(point for point, _ in current), min(updated for _, updated in current)
 
 
 def malformed(events, now):
@@ -87,20 +93,20 @@ def _priced(events, now):
 
 
 def home_margins(events, schedule, now):
-    """{espn game id: consensus home-minus-away margin}, matched on tip time and both team names."""
+    """{espn game id: (consensus home-minus-away margin, oldest update in it)}, matched on tip and both names."""
     out = {}
-    for start, home, away, spread in _priced(events, now):
+    for start, home, away, spread, updated in _priced(events, now):
         found = [g for g in schedule if _time(g["tip"]) == start
                  and _same_team(home, g["home_full"]) and _same_team(away, g["away_full"])]
         if len(found) == 1:
-            out[found[0]["game"]] = -spread
+            out[found[0]["game"]] = -spread, updated
     return out
 
 
 def near_misses(events, schedule, now):
     """Game ids where a priced event near the tip names one of the teams: a line we may have failed to match."""
     out = set()
-    for start, home, away, _ in _priced(events, now):
+    for start, home, away, *_ in _priced(events, now):
         out.update(g["game"] for g in schedule
                    if abs(start - _time(g["tip"])) <= timedelta(hours=3)
                    and any(_same_team(name, g[side]) for name in (home, away) for side in ("home_full", "away_full")))
