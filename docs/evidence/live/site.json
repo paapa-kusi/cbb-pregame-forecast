@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-15T11:30:42.756748Z",
+ "as_of": "2026-12-16T03:30:19Z",
  "backtest": {
   "M": {
    "brier": 0.1803,
@@ -83,7 +83,7 @@
    },
    "brier": null,
    "mae": null,
-   "pending": 0,
+   "pending": 7,
    "rmse": null,
    "settled": 0,
    "versus_elo": {
@@ -111,7 +111,99 @@
  },
  "model": "efficiency-v5.1",
  "recent": [],
- "slate": [],
+ "slate": [
+  {
+   "away": "Winthrop",
+   "edge": null,
+   "game": "401909678",
+   "home": "Charlotte",
+   "league": "W",
+   "market_margin": null,
+   "market_provider": null,
+   "model_margin": 12.122,
+   "neutral": false,
+   "tip": "2026-12-16T16:00:00Z",
+   "win_prob": 0.8588
+  },
+  {
+   "away": "Tennessee Tech",
+   "edge": null,
+   "game": "401911499",
+   "home": "Gardner-Webb",
+   "league": "W",
+   "market_margin": null,
+   "market_provider": null,
+   "model_margin": -8.473,
+   "neutral": false,
+   "tip": "2026-12-16T16:00:00Z",
+   "win_prob": 0.2379
+  },
+  {
+   "away": "App State",
+   "edge": null,
+   "game": "401912071",
+   "home": "Marshall",
+   "league": "W",
+   "market_margin": null,
+   "market_provider": null,
+   "model_margin": 9.788,
+   "neutral": false,
+   "tip": "2026-12-16T16:00:00Z",
+   "win_prob": 0.7988
+  },
+  {
+   "away": "Kennesaw St",
+   "edge": null,
+   "game": "401927101",
+   "home": "SC Upstate",
+   "league": "W",
+   "market_margin": null,
+   "market_provider": null,
+   "model_margin": 8.548,
+   "neutral": false,
+   "tip": "2026-12-16T16:00:00Z",
+   "win_prob": 0.7662
+  },
+  {
+   "away": "Northwestern",
+   "edge": null,
+   "game": "401911763",
+   "home": "Loyola Chicago",
+   "league": "W",
+   "market_margin": null,
+   "market_provider": null,
+   "model_margin": -8.903,
+   "neutral": false,
+   "tip": "2026-12-16T17:00:00Z",
+   "win_prob": 0.2241
+  },
+  {
+   "away": "Little Rock",
+   "edge": null,
+   "game": "401918848",
+   "home": "Texas",
+   "league": "W",
+   "market_margin": null,
+   "market_provider": null,
+   "model_margin": 59.374,
+   "neutral": false,
+   "tip": "2026-12-16T17:00:00Z",
+   "win_prob": 1.0
+  },
+  {
+   "away": "North Florida",
+   "edge": null,
+   "game": "401918946",
+   "home": "Texas Tech",
+   "league": "W",
+   "market_margin": null,
+   "market_provider": null,
+   "model_margin": 21.973,
+   "neutral": false,
+   "tip": "2026-12-16T17:30:00Z",
+   "win_prob": 0.9762
+  }
+ ],
  "unverified_pairs": 0,
  "verification": "git"
 }
