@@ -405,8 +405,8 @@ class LifecycleTest(unittest.TestCase):
         early = {**self.state["games"]["W"][0], "game": "3", "home": 30, "away": 40, "home_full": "Early U Elks",
                  "away_full": "Dawn U Doves", "tip": "2026-12-11T18:00:00Z"}
         self.state["games"]["W"].append(early)
-        for hours, away in ((19, 20), (17.5, 50)):    # ESPN swaps the visitor under the same game id and tip
-            self.state["games"]["W"][0]["away"] = away
+        for hours, away, name in ((19, 20, "Away U Hawks"), (17.5, 50, "Other U Rams")):    # visitor replaced
+            self.state["games"]["W"][0].update(away=away, away_full=name)
             live.run_lock(self.data, "run", now=lambda: TIP - timedelta(hours=hours), fetch_range=fake_espn(self.state),
                           forecaster=FORECASTER, odds_key="k", odds_fetch=lambda k, w: ([self.event()], "495"))
         rows = [json.loads(line) for line in (self.data / live.LEDGER).read_text().splitlines()]
@@ -430,6 +430,26 @@ class LifecycleTest(unittest.TestCase):
                           forecaster=FORECASTER, odds_key="k", odds_fetch=lambda k, w: ([event], "495"))
         rows = [json.loads(line) for line in (self.data / live.LEDGER).read_text().splitlines()]
         self.assertEqual([r["market_margin"] for r in rows if r["game"] == "2"], [None])
+
+    def test_a_kept_line_drops_only_the_books_that_have_expired(self):
+        self.women()
+        early = {**self.state["games"]["W"][0], "game": "3", "home": 30, "away": 40, "home_full": "Early U Elks",
+                 "away_full": "Dawn U Doves", "tip": "2026-12-11T18:00:00Z"}
+        self.state["games"]["W"].append(early)
+        event = self.event()
+        book = event["bookmakers"][0]
+        event["bookmakers"] = [     # 11.5 h old at the first run and 13 h at the second, written with an offset
+            {**book, "last_update": "2026-12-10T22:30:00+05:00",
+             "markets": [{"outcomes": [{"name": "Home U Owls", "point": -9.5}]}]},
+            book, book]
+        for hours in (19, 17.5):
+            live.run_lock(self.data, "run", now=lambda: TIP - timedelta(hours=hours), fetch_range=fake_espn(self.state),
+                          forecaster=FORECASTER, odds_key="k", odds_fetch=lambda k, w: ([event], "495"))
+        rows = [json.loads(line) for line in (self.data / live.LEDGER).read_text().splitlines()]
+        self.assertEqual([r["market_margin"] for r in rows if r["game"] == "2" and r["kind"] == "lock"], [3.5])
+        kept = json.loads((self.data / "oddsapi-polls.json").read_text())["quotes"]
+        self.assertNotIn("key", json.dumps(kept))                  # spreads and times only, no bookmaker names
+        self.assertEqual(kept[0]["bookmakers"][0]["last_update"], "2026-12-10T17:30:00Z")
 
     def test_a_listed_game_without_a_spread_is_no_line_not_a_failed_match(self):
         self.women()

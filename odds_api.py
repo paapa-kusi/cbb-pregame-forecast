@@ -6,7 +6,7 @@ so a month costs at most 372 of the 500 free credits.
 The key comes from ODDS_API_KEY and is never written anywhere.
 """
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import http.client
 import json
 import math
@@ -66,7 +66,7 @@ def _time(text):
 
 
 def _parse(event, now):
-    """(start, home, away, home spread or None, its oldest update), or None if the event is malformed."""
+    """(start, home, away, [(home spread, book's update time)] still current), or None if the event is malformed."""
     try:
         start, home, away = _time(event["commence_time"]), event["home_team"], event["away_team"]
         quoted = [(o["point"], _time(m.get("last_update") or b["last_update"]))
@@ -78,9 +78,7 @@ def _parse(event, now):
         current = [(point, updated) for point, updated in quoted if -CLOCK_SKEW <= now - updated <= MAX_QUOTE_AGE]
     except (AttributeError, KeyError, TypeError, ValueError):
         return None
-    if not current:
-        return start, home, away, None, None
-    return start, home, away, median(point for point, _ in current), min(updated for _, updated in current)
+    return start, home, away, current
 
 
 def malformed(events, now):
@@ -89,24 +87,35 @@ def malformed(events, now):
 
 def _priced(events, now):
     """The well-formed events some book currently quotes a spread for."""
-    return [parsed for parsed in (_parse(event, now) for event in events) if parsed and parsed[3] is not None]
+    return [parsed for parsed in (_parse(event, now) for event in events) if parsed and parsed[3]]
+
+
+def current_quotes(events, now):
+    """The events cut to what a later run needs, in the same shape: teams, tip, and each current home
+    spread with its update time. A later run reads them with the same rules, so each book ages on its own."""
+    def stamp(moment):
+        return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return [{"commence_time": stamp(start), "home_team": home, "away_team": away, "bookmakers": [
+                {"last_update": stamp(updated), "markets": [{"outcomes": [{"name": home, "point": point}]}]}
+                for point, updated in quoted]}
+            for start, home, away, quoted in _priced(events, now)]
 
 
 def home_margins(events, schedule, now):
-    """{espn game id: (consensus home-minus-away margin, oldest update in it)}, matched on tip and both names."""
+    """{espn game id: consensus home-minus-away margin}, matched on tip time and both team names."""
     out = {}
-    for start, home, away, spread, updated in _priced(events, now):
+    for start, home, away, quoted in _priced(events, now):
         found = [g for g in schedule if _time(g["tip"]) == start
                  and _same_team(home, g["home_full"]) and _same_team(away, g["away_full"])]
         if len(found) == 1:
-            out[found[0]["game"]] = -spread, updated
+            out[found[0]["game"]] = -median(point for point, _ in quoted)
     return out
 
 
 def near_misses(events, schedule, now):
     """Game ids where a priced event near the tip names one of the teams: a line we may have failed to match."""
     out = set()
-    for start, home, away, *_ in _priced(events, now):
+    for start, home, away, _ in _priced(events, now):
         out.update(g["game"] for g in schedule
                    if abs(start - _time(g["tip"])) <= timedelta(hours=3)
                    and any(_same_team(name, g[side]) for name in (home, away) for side in ("home_full", "away_full")))

@@ -18,7 +18,7 @@ NOW = datetime(2026, 12, 11, 13, 0, tzinfo=timezone.utc)
 
 
 def margins(events, schedule):
-    return {game: margin for game, (margin, _) in odds_api.home_margins(events, schedule, NOW).items()}
+    return odds_api.home_margins(events, schedule, NOW)
 
 
 def espn_game(**fields):
@@ -50,14 +50,15 @@ class OddsApiTest(unittest.TestCase):
         del event["bookmakers"][2]["last_update"]                                # age unknown: unreadable
         self.assertEqual(odds_api.malformed([event], NOW), 1)
 
-    def test_the_consensus_carries_its_oldest_update_and_refuses_future_ones(self):
+    def test_kept_quotes_are_current_ones_only_and_future_ones_are_refused(self):
+        kept = odds_api.current_quotes([EVENT], NOW)
+        self.assertEqual(margins(kept, [espn_game()]), {"77": -8.0})
+        self.assertEqual(len(kept[0]["bookmakers"]), 3)
+        self.assertNotIn("fanduel", str(kept))
         event = copy.deepcopy(EVENT)
-        event["bookmakers"][1]["last_update"] = "2026-12-11T09:00:00Z"
-        self.assertEqual(odds_api.home_margins([event], [espn_game()], NOW)["77"][1],
-                         datetime(2026, 12, 11, 9, 0, tzinfo=timezone.utc))
         for book in event["bookmakers"]:
             book["last_update"] = "2026-12-12T00:02:00Z"      # after tip, eleven hours ahead of the clock
-        self.assertEqual(margins([event], [espn_game()]), {})
+        self.assertEqual((margins([event], [espn_game()]), odds_api.current_quotes([event], NOW)), ({}, []))
 
     def test_the_same_tip_written_another_way_still_matches(self):
         self.assertEqual(margins([{**EVENT, "commence_time": "2026-12-12T00:00:00+00:00"}], [espn_game()]), {"77": -8.0})
