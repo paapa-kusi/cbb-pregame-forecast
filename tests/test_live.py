@@ -115,6 +115,55 @@ class LifecycleTest(unittest.TestCase):
         self.assertAlmostEqual(site["versus_elo"]["elo_mae"], abs(lock["elo_margin"] - 7), places=9)
         self.assertEqual((site["bias"]["model"], site["bias"]["market"]), (0.0, -0.5))
 
+    def test_a_final_listed_the_other_way_round_is_read_in_the_lock_orientation(self):
+        self.lock(TIP - timedelta(hours=3))
+        self.commit("2026-12-11T21:00:00Z")
+        self.state["games"]["M"] = [{**GAME, "home": 20, "away": 10, "status": "final", "status_code": "STATUS_FINAL",
+                                     "home_score": 95, "away_score": 102, "market_margin": None}]
+        self.settle(TIP + timedelta(hours=8))
+        row = next(r for r in live.read_rows(self.data / live.LEDGER) if r["kind"] == "settlement")
+        self.assertEqual((row["home_score"], row["away_score"], row["model_signed_error"]), (102, 95, 0.0))
+
+    def test_a_final_between_different_teams_is_voided(self):
+        self.lock(TIP - timedelta(hours=3))
+        self.commit("2026-12-11T21:00:00Z")
+        self.state["games"]["M"] = [{**GAME, "away": 30, "status": "final", "status_code": "STATUS_FINAL",
+                                     "home_score": 70, "away_score": 60}]
+        self.settle(TIP + timedelta(hours=8))
+        self.assertEqual(live.read_rows(self.data / live.LEDGER)[-1]["reason"], "teams_changed")
+
+    def test_a_line_committed_after_tip_does_not_count_and_clv_follows_the_entry_side(self):
+        self.lock(TIP - timedelta(hours=3))                  # model +7, line +5
+        self.commit("2026-12-11T21:00:00Z")
+        self.state["games"]["M"] = [{**GAME, "market_margin": 9.0}]
+        self.lock(TIP - timedelta(hours=2))                  # closes +9, past the forecast
+        self.commit("2026-12-11T22:00:00Z")
+        self.state["games"]["M"] = [{**GAME, "market_margin": 20.0}]
+        self.lock(TIP - timedelta(seconds=12))
+        self.commit("2026-12-12T00:00:03Z")                  # seen before tip, committed after
+        self.state["games"]["M"] = [{**GAME, "status": "final", "status_code": "STATUS_FINAL",
+                                     "home_score": 70, "away_score": 60}]
+        self.settle(TIP + timedelta(hours=8))
+        self.commit("2026-12-12T08:00:00Z")
+        live.write_site(self.data, TIP + timedelta(hours=9), "test-model")
+        versus = json.loads((self.data / live.SITE).read_text())["leagues"]["M"]["versus_market"]
+        self.assertEqual((versus["market_mae"], versus["clv_mean"]), (1.0, 4.0))   # |9-10|; +5 -> +9 on the home side
+
+    def test_a_ledger_without_git_history_counts_nothing(self):
+        self.lock(TIP - timedelta(hours=3))
+        self.commit("2026-12-11T21:00:00Z")
+        self.state["games"]["M"] = [{**GAME, "status": "final", "status_code": "STATUS_FINAL",
+                                     "home_score": 70, "away_score": 60}]
+        self.settle(TIP + timedelta(hours=8))
+        with tempfile.TemporaryDirectory() as bare:
+            copy = Path(bare) / live.LEDGER
+            copy.parent.mkdir(parents=True)
+            copy.write_text((self.data / live.LEDGER).read_text())
+            live.write_site(Path(bare), TIP + timedelta(hours=9), "test-model")
+            site = json.loads((Path(bare) / live.SITE).read_text())
+        self.assertEqual((site["leagues"]["M"]["settled"], site["unverified_pairs"], site["verification"]),
+                         (0, 1, "unavailable"))
+
     def test_elo_baseline_ignores_the_target_day_and_orients_home_minus_away(self):
         played = [{**row, "season": 2027} for row in history_rows()]
         target = {"season": 2027, "day": played[-1]["day"] + 1, "home": 10, "away": 20, "neutral": True,

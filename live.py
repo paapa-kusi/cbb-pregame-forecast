@@ -250,12 +250,29 @@ def lock_forecasts(league, schedule, history, locks, now, forecast):
     return rows, skipped
 
 
+def as_locked(lock, game):
+    """A later feed row read in the lock's home/away orientation, or None if the teams changed."""
+    if (game["home"], game["away"]) == (lock["home"], lock["away"]):
+        return game
+    if (game["home"], game["away"]) != (lock["away"], lock["home"]):
+        return None
+    flipped = {**game, "home": game["away"], "away": game["home"],
+               "home_score": game.get("away_score"), "away_score": game.get("home_score")}
+    for key in ("market_margin", "market_open_margin"):
+        if flipped.get(key) is not None:
+            flipped[key] = -flipped[key]
+    return flipped
+
+
 def line_rows(league, schedule, locks, lines, closed, now):
     """Record each pre-tip market move once, for closing-line value."""
     rows = []
     for game in schedule:
         key = (league, game["game"])
         if key not in locks or key in closed or game.get("market_margin") is None:
+            continue
+        game = as_locked(locks[key], game)
+        if game is None:
             continue
         if espn.parse_tip(game["tip"]) <= now or game["status"] != "scheduled":
             continue
@@ -338,7 +355,9 @@ def settle_rows(league, locks, lines, closed, fetched, now, run_id):
             continue
         tip, game = espn.parse_tip(lock["tip"]), fetched.get(key[1])
         if game and game["status"] == "final":
-            rows.append(settlement(lock, lines.get(key, []), game, now, run_id))
+            final = as_locked(lock, game)
+            rows.append(void(lock, "teams_changed", now, run_id) if final is None
+                        else settlement(lock, lines.get(key, []), final, now, run_id))
         elif game and game["status"] == "void":
             rows.append(void(lock, game["status_code"].removeprefix("STATUS_").lower(), now, run_id))
         elif now - tip > VOID_AFTER:
@@ -347,11 +366,16 @@ def settle_rows(league, locks, lines, closed, fetched, now, run_id):
     return rows, unresolved
 
 
-def settlement(lock, line_history, final, now, run_id):
+def market_prices(lock, line_history):
+    """(entry, close) home-minus-away lines: at lock, or the first later one; and the last one before tip."""
     tip = espn.parse_tip(lock["tip"])
     pre = [row for row in line_history if espn.parse_tip(row["seen_at"]) < tip]
     entry = lock["market_margin"] if lock["market_margin"] is not None else (pre[0]["market_margin"] if pre else None)
-    closing = pre[-1]["market_margin"] if pre else lock["market_margin"]
+    return entry, pre[-1]["market_margin"] if pre else lock["market_margin"]
+
+
+def settlement(lock, line_history, final, now, run_id):
+    entry, closing = market_prices(lock, line_history)
     actual = final["home_score"] - final["away_score"]
 
     def signed(forecast):       # forecast minus actual, home-minus-away: the sign is the direction of the bias
@@ -374,7 +398,8 @@ def run_settle(data, run_id, *, now=now_utc, fetch_range=espn.fetch_range, model
     moment = now()
     today = eastern_day(moment)
     path = data / LEDGER
-    locks, lines, closed = ledger_state(read_rows(path))
+    locks, _, closed = ledger_state(read_rows(path))
+    lines = {key: claim["lines"] for key, claim in (verify(data) or {}).items()}   # only lines proven pre-tip
     rows, report, unresolved = [], {}, []
     for league in LEAGUES:
         refresh_games(data, league, today, fetch_range)
@@ -425,7 +450,7 @@ def whole_second(text):
 
 
 def verify(data):
-    """Map game -> (lock_ok, settlement_ok). A claim holds only if its own commit proves it."""
+    """Map game -> lock_ok, settlement_ok and the pre-tip lines. A claim holds only if its own commit proves it."""
     rows = committed_rows(data)
     if rows is None:
         return None
@@ -435,7 +460,10 @@ def verify(data):
         if row["kind"] == "lock":
             tip = espn.parse_tip(row["tip"])
             ok[key] = {"lock": whole_second(row["locked_at"]) <= committed < tip, "settlement": None,
-                       "sha": sha, "tip": tip}
+                       "sha": sha, "tip": tip, "lines": []}
+        elif row["kind"] == "line" and key in ok:
+            if whole_second(row["seen_at"]) <= committed < ok[key]["tip"]:
+                ok[key]["lines"].append(row)
         elif row["kind"] == "settlement" and key in ok:
             ok[key]["settlement"] = ok[key]["tip"] < whole_second(row["settled_at"]) <= committed
     return ok
@@ -455,23 +483,23 @@ def bootstrap_gap(gaps, seed=5, rounds=2000):
     return [round(means[int(rounds * 0.025)], 3), round(means[int(rounds * 0.975) - 1], 3)]
 
 
-def pair(lock, settled):
+def pair(lock, settled, line_history):
+    """Score one settled game. `line_history` holds only lines their commits prove were seen before tip."""
     actual = settled["actual_margin"]
     error = lock["margin"] - actual
-    market = settled["market_close"]
-    entry = settled["market_entry"]
+    entry, market = market_prices(lock, line_history)
     row = {"error": abs(error), "signed": error, "sq": error * error, "win_hit": (lock["margin"] > 0) == (actual > 0),
            "brier": (lock["win_prob"] - (1.0 if actual > 0 else 0.0)) ** 2}
     if lock.get("elo_margin") is not None:
         row.update(elo_error=abs(lock["elo_margin"] - actual), elo_signed=lock["elo_margin"] - actual)
     if market is not None:
         row.update(market_error=abs(market - actual), market_signed=market - actual)
-        side = lock["margin"] - market
+        side = lock["margin"] - market          # against the closing spread
         if side:
             cover = actual - market
             row["ats"] = "push" if cover == 0 else ("win" if (cover > 0) == (side > 0) else "loss")
-            if entry is not None:
-                row["clv"] = (market - entry) * (1 if side > 0 else -1)
+    if market is not None and entry is not None and lock["margin"] != entry:
+        row["clv"] = (market - entry) * (1 if lock["margin"] > entry else -1)   # the side taken at entry
     return row
 
 
@@ -512,12 +540,12 @@ def build_site(data, moment, model):
                     slate.append(slate_row(lock, lines.get(key, [])))
             elif row["kind"] == "void":
                 voids += 1
-            elif proof is not None and not (proof.get(key, {}).get("lock") and proof[key]["settlement"]):
-                unverified += 1
+            elif not (proof and proof.get(key, {}).get("lock") and proof[key]["settlement"]):
+                unverified += 1                  # including no git history at all
             else:
-                result = pair(lock, row)
+                result = pair(lock, row, proof[key]["lines"])
                 pairs.append(result)
-                recent.append({**slate_row(lock, lines.get(key, [])), "home_score": row["home_score"],
+                recent.append({**slate_row(lock, proof[key]["lines"]), "home_score": row["home_score"],
                                "away_score": row["away_score"], "error": round(result["error"], 1),
                                "ats": result.get("ats"), "settled_at": row["settled_at"]})
         leagues[league] = {**league_record(pairs), "pending": pending, "voided": voids}

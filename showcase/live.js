@@ -48,7 +48,8 @@
     const versus = line.versus_market;
     dl.append(metric("Model error (MAE)", num(line.mae), line.settled ? "points per game" : ""));
     dl.append(metric("Vegas error (MAE)", versus.games ? num(versus.market_mae) : "n/a",
-      versus.games ? "same " + versus.games + " games" : league === "W" ? "few women’s games have a public line" : "needs a settled game with a line"));
+      versus.games ? "model on the same " + versus.games + (versus.games === 1 ? " game: " : " games: ") + num(versus.model_mae)
+        : league === "W" ? "few women’s games have a public line" : "needs a settled game with a line"));
     dl.append(metric("Picked the winner", pct(line.win_accuracy)));
     dl.append(metric("Brier score", num(line.brier, 3), "lower is better"));
     article.append(dl);
@@ -61,7 +62,7 @@
       const ats = versus.ats;
       const extra = el("p", undefined, { class: "extra" });
       extra.textContent = versus.games
-        ? "Against the spread: " + ats.win + "–" + ats.loss + (ats.push ? "–" + ats.push : "") +
+        ? "Against the closing spread: " + ats.win + "–" + ats.loss + (ats.push ? "–" + ats.push : "") +
           " · Closing-line value: " + (versus.clv_mean === null ? "—" : sign(versus.clv_mean) + " pts") +
           (versus.gap_ci95 ? " · Model minus Vegas MAE: " + sign(versus.model_mae - versus.market_mae) +
             " (95% range " + versus.gap_ci95.map(sign).join(" to ") + ")" : "")
