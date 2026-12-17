@@ -65,6 +65,18 @@ try {
   await slow.clock.runFor(1000);
   const left = await slow.locator("#slate-table tbody tr").count();
   if (left !== 2) failures.push(`redraw across a tip: ${left} rows a second later, wanted 2`);
+  // The wall clock jumps while the page stays visible (sleep and resume, a clock correction): no timer is due.
+  const jump = await browser.newPage();
+  await jump.clock.install({ time: start });
+  await jump.goto(`http://127.0.0.1:${server.address().port}/`);
+  await jump.clock.setSystemTime(start + 25 * 60e3);
+  await jump.clock.runFor(31e3);
+  const forward = await jump.locator("#slate-table tbody tr").count();
+  if (forward !== 1) failures.push(`clock jumped forward past two tips: ${forward} rows half a minute later, wanted 1`);
+  await jump.clock.setSystemTime(start);
+  await jump.clock.runFor(31e3);
+  const back = await jump.locator("#slate-table tbody tr").count();
+  if (back !== 3) failures.push(`clock corrected backwards: ${back} rows half a minute later, wanted 3`);
   if (errors.length) failures.push("script errors: " + errors.join("; "));
 } finally {
   await browser.close();

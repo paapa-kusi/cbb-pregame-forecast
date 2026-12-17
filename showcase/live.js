@@ -105,6 +105,7 @@
 
   let slateFilter = "all";
   let slateTimer;
+  let slateShown = null;      // which games the table lists now, so a redraw that changes nothing leaves it alone
 
   function renderSlate(filter = slateFilter) {
     slateFilter = filter;
@@ -112,8 +113,9 @@
     // The record is rebuilt only when a job runs, so a game that has tipped since then is dropped here.
     const now = Date.now();     // one reading, so the table and the next redraw agree on who has tipped
     const games = data.slate.filter((game) => (filter === "all" || game.league === filter) && Date.parse(game.tip) > now);
-    body.replaceChildren();
-    for (const game of games) {
+    const listing = filter + ":" + games.map((game) => game.game).join(",");
+    if (listing !== slateShown) body.replaceChildren();
+    for (const game of listing === slateShown ? [] : games) {
       const row = el("tr");
       cell(row, "Tip", when(game.tip, { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" }));
       const label = el("span", matchup(game));
@@ -127,6 +129,7 @@
       cell(row, "Edge", edge(game), game.edge === null ? "dim" : "good");
       body.append(row);
     }
+    slateShown = listing;
     document.getElementById("slate-table").hidden = !games.length;
     document.getElementById("slate-empty").hidden = games.length > 0;
     // Redraw when the next game tips, so an open page never keeps a game that has started.
@@ -166,6 +169,7 @@
     renderRecord();
     renderSlate("all");
     document.addEventListener("visibilitychange", () => { if (!document.hidden) renderSlate(); });   // timers sleep in a hidden tab
+    setInterval(() => renderSlate(), 30000);     // and the clock can jump (sleep, a correction) with no timer due
     renderResults();
     for (const button of document.querySelectorAll(".chips button")) {
       button.addEventListener("click", () => {
