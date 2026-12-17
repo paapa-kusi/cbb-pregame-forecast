@@ -110,7 +110,8 @@
     slateFilter = filter;
     const body = document.querySelector("#slate-table tbody");
     // The record is rebuilt only when a job runs, so a game that has tipped since then is dropped here.
-    const games = data.slate.filter((game) => (filter === "all" || game.league === filter) && Date.parse(game.tip) > Date.now());
+    const now = Date.now();     // one reading, so the table and the next redraw agree on who has tipped
+    const games = data.slate.filter((game) => (filter === "all" || game.league === filter) && Date.parse(game.tip) > now);
     body.replaceChildren();
     for (const game of games) {
       const row = el("tr");
@@ -130,8 +131,8 @@
     document.getElementById("slate-empty").hidden = games.length > 0;
     // Redraw when the next game tips, so an open page never keeps a game that has started.
     clearTimeout(slateTimer);
-    const next = Math.min(...data.slate.map((game) => Date.parse(game.tip)).filter((tip) => tip > Date.now()));
-    if (Number.isFinite(next)) slateTimer = setTimeout(() => renderSlate(), next - Date.now() + 250);
+    const next = Math.min(...data.slate.map((game) => Date.parse(game.tip)).filter((tip) => tip > now));
+    if (Number.isFinite(next)) slateTimer = setTimeout(() => renderSlate(), Math.max(0, next - Date.now()));
   }
 
   function renderResults() {

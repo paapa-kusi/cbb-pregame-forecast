@@ -52,6 +52,19 @@ try {
   await page.clock.setSystemTime(start + 200 * 60e3);       // a sleeping tab: time jumps, no timer fires
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect("after the tab wakes", 0);
+  // A slow redraw that straddles a tip: the clock ticks 1 ms on every read, starting 3 ms before A tips.
+  const slow = await browser.newPage();
+  await slow.clock.install({ time: start });
+  await slow.goto(`http://127.0.0.1:${server.address().port}/`);
+  await slow.evaluate(() => {      // the page's clock starts exactly 3 ms before the first tip, then ticks per read
+    const base = Date.parse(window.PREGAME_LIVE.slate[0].tip) - 3;
+    let reads = 0;
+    Date.now = () => base + reads++;
+  });
+  await slow.locator('.chips button[data-league="all"]').click();
+  await slow.clock.runFor(1000);
+  const left = await slow.locator("#slate-table tbody tr").count();
+  if (left !== 2) failures.push(`redraw across a tip: ${left} rows a second later, wanted 2`);
   if (errors.length) failures.push("script errors: " + errors.join("; "));
 } finally {
   await browser.close();
