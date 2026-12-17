@@ -116,6 +116,27 @@ class LifecycleTest(unittest.TestCase):
         self.assertAlmostEqual(site["versus_elo"]["elo_mae"], abs(lock["elo_margin"] - 7), places=9)
         self.assertEqual((site["bias"]["model"], site["bias"]["market"]), (0.0, -0.5))
 
+    def test_one_book_spelled_two_ways_counts_as_one_source(self):
+        locked = TIP - timedelta(hours=3)
+        for spelling in ("Draft Kings", "DraftKings"):     # ESPN has used both
+            self.state["games"]["M"] = [{**GAME, "game": "1" if spelling == "DraftKings" else "7",
+                                         "market_provider": spelling}]
+            self.lock(locked)
+            self.commit("2026-12-11T21:00:00Z")
+            locked += timedelta(minutes=1)
+        self.assertEqual({g["market_provider"] for g in json.loads(self.slate_json())["slate"] if g["league"] == "M"},
+                         {"DraftKings"})
+        self.state["games"]["M"] = [{**GAME, "game": game, "status": "final", "status_code": "STATUS_FINAL",
+                                     "home_score": 102, "away_score": 95, "market_provider": spelling}
+                                    for game, spelling in (("1", "DraftKings"), ("7", "Draft Kings"))]
+        self.settle(TIP + timedelta(hours=8))
+        self.commit("2026-12-12T08:00:00Z")
+        live.write_site(self.data, TIP + timedelta(hours=9), "test-model")
+        self.assertEqual(json.loads(self.slate_json())["leagues"]["M"]["versus_market"]["providers"], {"DraftKings": 2})
+
+    def slate_json(self):
+        return (self.data / live.SITE).read_text()
+
     def test_a_final_listed_the_other_way_round_is_read_in_the_lock_orientation(self):
         self.lock(TIP - timedelta(hours=3))
         self.commit("2026-12-11T21:00:00Z")

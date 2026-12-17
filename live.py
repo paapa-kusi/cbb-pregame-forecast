@@ -547,7 +547,7 @@ def pair(lock, settled, line_history):
     if lock.get("elo_margin") is not None:
         row.update(elo_error=abs(lock["elo_margin"] - actual), elo_signed=lock["elo_margin"] - actual)
     if market is not None:
-        source = (line_history[-1] if line_history else lock).get("market_provider") or "unknown"
+        source = espn.book_name((line_history[-1] if line_history else lock).get("market_provider") or "unknown")
         row.update(market_error=abs(market - actual), market_signed=market - actual, provider=source)
         side = lock["margin"] - market          # against the closing spread
         if side:
@@ -625,7 +625,7 @@ def slate_row(lock, line_history):
     return {"league": lock["league"], "game": lock["game"], "tip": lock["tip"], "home": lock["home_name"],
             "away": lock["away_name"], "neutral": lock["neutral"], "model_margin": lock["margin"],
             "win_prob": lock["win_prob"], "market_margin": market,
-            "market_provider": None if market is None else shown.get("market_provider"),
+            "market_provider": None if market is None else espn.book_name(shown.get("market_provider") or "unknown"),
             "market_status": None if market is not None else lock.get("market_status"),
             "edge": None if market is None else round(lock["margin"] - market, 1)}
 
