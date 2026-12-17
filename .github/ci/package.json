@@ -2,7 +2,7 @@
   "name": "pregame-ledger-ci",
   "private": true,
   "scripts": {
-    "browser": "node browser.mjs"
+    "browser": "node browser.mjs && node slate-clock.mjs"
   },
   "devDependencies": {
     "axe-core": "4.11.1",
