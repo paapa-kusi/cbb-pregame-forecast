@@ -105,7 +105,8 @@
 
   function renderSlate(filter) {
     const body = document.querySelector("#slate-table tbody");
-    const games = data.slate.filter((game) => filter === "all" || game.league === filter);
+    // The record is rebuilt only when a job runs, so a game that has tipped since then is dropped here.
+    const games = data.slate.filter((game) => (filter === "all" || game.league === filter) && Date.parse(game.tip) > Date.now());
     body.replaceChildren();
     for (const game of games) {
       const row = el("tr");
