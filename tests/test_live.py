@@ -117,13 +117,11 @@ class LifecycleTest(unittest.TestCase):
         self.assertEqual((site["bias"]["model"], site["bias"]["market"]), (0.0, -0.5))
 
     def test_one_book_spelled_two_ways_counts_as_one_source(self):
-        locked = TIP - timedelta(hours=3)
-        for spelling in ("Draft Kings", "DraftKings"):     # ESPN has used both
-            self.state["games"]["M"] = [{**GAME, "game": "1" if spelling == "DraftKings" else "7",
-                                         "market_provider": spelling}]
-            self.lock(locked)
-            self.commit("2026-12-11T21:00:00Z")
-            locked += timedelta(minutes=1)
+        for spelling, hours, committed in (("Draft Kings", 3, "2026-12-11T21:30:00Z"),
+                                           ("DraftKings", 2, "2026-12-11T22:30:00Z")):     # ESPN has used both
+            self.state["games"]["M"] = [{**GAME, "game": "7" if " " in spelling else "1", "market_provider": spelling}]
+            self.lock(TIP - timedelta(hours=hours, minutes=10))
+            self.commit(committed)
         self.assertEqual({g["market_provider"] for g in json.loads(self.slate_json())["slate"] if g["league"] == "M"},
                          {"DraftKings"})
         self.state["games"]["M"] = [{**GAME, "game": game, "status": "final", "status_code": "STATUS_FINAL",
