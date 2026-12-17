@@ -352,34 +352,6 @@
  ],
  "slate": [
   {
-   "away": "E Illinois",
-   "edge": -1.7,
-   "game": "401913053",
-   "home": "DePaul",
-   "league": "W",
-   "market_margin": 24.5,
-   "market_provider": "The Odds API consensus",
-   "market_status": null,
-   "model_margin": 22.799,
-   "neutral": false,
-   "tip": "2026-12-17T17:00:00Z",
-   "win_prob": 0.9813
-  },
-  {
-   "away": "Delaware St",
-   "edge": -2.6,
-   "game": "401918895",
-   "home": "Wisconsin",
-   "league": "W",
-   "market_margin": 50.0,
-   "market_provider": "The Odds API consensus",
-   "market_status": null,
-   "model_margin": 47.366,
-   "neutral": false,
-   "tip": "2026-12-17T17:00:00Z",
-   "win_prob": 1.0
-  },
-  {
    "away": "Sam Houston",
    "edge": null,
    "game": "401923488",
