@@ -33,6 +33,16 @@ def git(directory, *args, when=None):
 
 
 class RecordedGameTest(unittest.TestCase):
+    def test_the_book_is_named_once_whatever_ESPN_calls_it(self):
+        import copy
+        event = next(e for e in RECORDED["pretip"] if e["competitions"][0].get("odds"))
+        for sent, expected in (("Draft Kings", "DraftKings"), ("DraftKings", "DraftKings"), ("FanDuel", "FanDuel"),
+                               (None, "unknown")):
+            changed = copy.deepcopy(event)
+            changed["competitions"][0]["odds"][0]["provider"]["name"] = sent
+            row = espn._normalize(changed, "M")
+            self.assertEqual((row["market_provider"], "market_margin" in row), (expected, True), sent)
+
     def test_real_games_settle_with_verified_commit_times_and_market_comparison(self):
         pre, final = games(RECORDED["pretip"]), games(RECORDED["final"])
         self.assertTrue(all(g["status"] == "scheduled" for g in pre))

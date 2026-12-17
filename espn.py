@@ -43,6 +43,13 @@ def _get_json(url, attempts=4):
     raise RuntimeError(f"ESPN scoreboard unavailable after {attempts} attempts: {last}")
 
 
+def book_name(name):
+    """ESPN has spelled DraftKings both ways; one book gets one name."""
+    if not isinstance(name, str):
+        return "unknown"
+    return "DraftKings" if name.replace(" ", "").lower() == "draftkings" else name
+
+
 def _line(node):
     """Parse an ESPN signed spread string such as '-1.5' / '+7.5' / 'pk'."""
     text = str(node["line"]).strip().lower()
@@ -60,7 +67,7 @@ def _market(odds):
         total = block.get("overUnder")
         return {"market_margin": -close, "market_open_margin": -opened,
                 "market_total": float(total) if total is not None else None,
-                "market_provider": block.get("provider", {}).get("name", "unknown")}
+                "market_provider": book_name(block.get("provider", {}).get("name", "unknown"))}
     except (KeyError, TypeError, ValueError):
         return {}
 
