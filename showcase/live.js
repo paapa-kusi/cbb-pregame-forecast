@@ -105,7 +105,23 @@
 
   let slateFilter = "all";
   let slateTimer;
-  let slateShown = null;      // which games the table lists now, so a redraw that changes nothing leaves it alone
+  const slateRows = new Map();      // "league:game" -> its row, kept so a redraw never disturbs a row that stays
+  const slateKey = (game) => game.league + ":" + game.game;
+
+  function slateRow(game) {
+    const row = el("tr");
+    cell(row, "Tip", when(game.tip, { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" }));
+    const label = el("span", matchup(game));
+    const holder = el("span");
+    holder.append(tag(game.league), label);
+    cell(row, "Game", holder, "game");
+    cell(row, "Model", spread(game, game.model_margin));
+    cell(row, "Vegas", vegas(game), game.market_margin === null ? "dim" : "");
+    cell(row, "Win %", pct(game.win_prob === null ? null : (game.model_margin >= 0 ? game.win_prob : 1 - game.win_prob)) +
+      " " + (game.model_margin >= 0 ? game.home : game.away));
+    cell(row, "Edge", edge(game), game.edge === null ? "dim" : "good");
+    return row;
+  }
 
   function renderSlate(filter = slateFilter) {
     slateFilter = filter;
@@ -113,23 +129,17 @@
     // The record is rebuilt only when a job runs, so a game that has tipped since then is dropped here.
     const now = Date.now();     // one reading, so the table and the next redraw agree on who has tipped
     const games = data.slate.filter((game) => (filter === "all" || game.league === filter) && Date.parse(game.tip) > now);
-    const listing = filter + ":" + games.map((game) => game.game).join(",");
-    if (listing !== slateShown) body.replaceChildren();
-    for (const game of listing === slateShown ? [] : games) {
-      const row = el("tr");
-      cell(row, "Tip", when(game.tip, { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" }));
-      const label = el("span", matchup(game));
-      const holder = el("span");
-      holder.append(tag(game.league), label);
-      cell(row, "Game", holder, "game");
-      cell(row, "Model", spread(game, game.model_margin));
-      cell(row, "Vegas", vegas(game), game.market_margin === null ? "dim" : "");
-      cell(row, "Win %", pct(game.win_prob === null ? null : (game.model_margin >= 0 ? game.win_prob : 1 - game.win_prob)) +
-        " " + (game.model_margin >= 0 ? game.home : game.away));
-      cell(row, "Edge", edge(game), game.edge === null ? "dim" : "good");
-      body.append(row);
+    const listed = new Set(games.map(slateKey));
+    for (const [id, row] of slateRows) {
+      if (!listed.has(id)) { row.remove(); slateRows.delete(id); }
     }
-    slateShown = listing;
+    let at = body.firstElementChild;
+    for (const game of games) {     // only rows that appear, leave or move are touched
+      let row = slateRows.get(slateKey(game));
+      if (!row) slateRows.set(slateKey(game), row = slateRow(game));
+      if (row === at) at = at.nextElementSibling;
+      else body.insertBefore(row, at);
+    }
     document.getElementById("slate-table").hidden = !games.length;
     document.getElementById("slate-empty").hidden = games.length > 0;
     // Redraw when the next game tips, so an open page never keeps a game that has started.

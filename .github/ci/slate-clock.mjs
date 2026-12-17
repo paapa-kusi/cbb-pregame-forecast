@@ -41,8 +41,18 @@ try {
     if (got !== want || empty !== (want === 0)) failures.push(`${label}: ${got} rows (empty message ${empty}), wanted ${want}`);
   };
   await expect("at the start", 3);
+  const selected = await page.evaluate(() => {              // a reader has selected the last game's matchup
+    const cell = document.querySelectorAll("#slate-table tbody tr")[2].querySelector("td.game");
+    const range = document.createRange();
+    range.selectNodeContents(cell);
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+    return getSelection().toString();
+  });
   await page.clock.runFor(11 * 60e3);                       // A tipped
   await expect("after the first tip, no reload", 2);
+  const kept = await page.evaluate(() => getSelection().toString());
+  if (!selected || kept !== selected) failures.push(`a surviving game lost the reader's selection: "${kept}", wanted "${selected}"`);
   await page.locator('.chips button[data-league="W"]').click();
   await expect("women only", 1);
   await page.clock.runFor(10 * 60e3);                       // B tipped
