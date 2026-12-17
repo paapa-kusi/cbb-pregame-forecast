@@ -45,6 +45,8 @@ def _get_json(url, attempts=4):
 
 def book_name(name):
     """ESPN has spelled DraftKings both ways; one book gets one name."""
+    if not isinstance(name, str):
+        return "unknown"
     return "DraftKings" if name.replace(" ", "").lower() == "draftkings" else name
 
 
