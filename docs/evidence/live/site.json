@@ -351,78 +351,7 @@
    "win_prob": 0.9352
   }
  ],
- "slate": [
-  {
-   "away": "Santa Clara",
-   "edge": -2.8,
-   "game": "401917589",
-   "home": "Oregon St",
-   "league": "M",
-   "market_margin": 2.5,
-   "market_provider": "DraftKings",
-   "market_status": null,
-   "model_margin": -0.296,
-   "neutral": true,
-   "tip": "2026-12-23T23:00:00Z",
-   "win_prob": 0.4949
-  },
-  {
-   "away": "Marquette",
-   "edge": 3.7,
-   "game": "401920576",
-   "home": "Butler",
-   "league": "M",
-   "market_margin": -8.5,
-   "market_provider": "DraftKings",
-   "market_status": null,
-   "model_margin": -4.756,
-   "neutral": false,
-   "tip": "2026-12-23T23:00:00Z",
-   "win_prob": 0.3323
-  },
-  {
-   "away": "SE Louisiana",
-   "edge": -0.8,
-   "game": "401911194",
-   "home": "Dayton",
-   "league": "M",
-   "market_margin": 16.5,
-   "market_provider": "DraftKings",
-   "market_status": null,
-   "model_margin": 15.704,
-   "neutral": false,
-   "tip": "2026-12-24T00:00:00Z",
-   "win_prob": 0.9438
-  },
-  {
-   "away": "St John's",
-   "edge": 4.3,
-   "game": "401920577",
-   "home": "Seton Hall",
-   "league": "M",
-   "market_margin": -7.5,
-   "market_provider": "DraftKings",
-   "market_status": null,
-   "model_margin": -3.162,
-   "neutral": false,
-   "tip": "2026-12-24T01:00:00Z",
-   "win_prob": 0.4001
-  },
-  {
-   "away": "Idaho",
-   "edge": -6.1,
-   "game": "401921738",
-   "home": "Arizona St",
-   "league": "M",
-   "market_margin": 21.5,
-   "market_provider": "DraftKings",
-   "market_status": null,
-   "model_margin": 15.435,
-   "neutral": false,
-   "tip": "2026-12-24T01:00:00Z",
-   "win_prob": 0.94
-  }
- ],
+ "slate": [],
  "unverified_pairs": 0,
  "verification": "git"
 }
