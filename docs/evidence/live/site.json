@@ -351,36 +351,7 @@
    "win_prob": 0.9473
   }
  ],
- "slate": [
-  {
-   "away": "Alcorn St",
-   "edge": -0.5,
-   "game": "401912976",
-   "home": "LSU",
-   "league": "W",
-   "market_margin": 80.5,
-   "market_provider": "DraftKings",
-   "market_status": null,
-   "model_margin": 80.032,
-   "neutral": false,
-   "tip": "2026-12-27T20:00:00Z",
-   "win_prob": 1.0
-  },
-  {
-   "away": "Miss Valley St",
-   "edge": -5.9,
-   "game": "401923422",
-   "home": "Ole Miss",
-   "league": "W",
-   "market_margin": 67.5,
-   "market_provider": "DraftKings",
-   "market_status": null,
-   "model_margin": 61.629,
-   "neutral": false,
-   "tip": "2026-12-27T20:00:00Z",
-   "win_prob": 1.0
-  }
- ],
+ "slate": [],
  "unverified_pairs": 0,
  "verification": "git"
 }
