@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-27T12:04:36Z",
+ "as_of": "2026-12-27T18:00:58Z",
  "backtest": {
   "M": {
    "brier": 0.1803,
@@ -354,12 +354,12 @@
  "slate": [
   {
    "away": "Alcorn St",
-   "edge": 6.5,
+   "edge": -0.5,
    "game": "401912976",
    "home": "LSU",
    "league": "W",
-   "market_margin": 73.5,
-   "market_provider": "The Odds API consensus",
+   "market_margin": 80.5,
+   "market_provider": "DraftKings",
    "market_status": null,
    "model_margin": 80.032,
    "neutral": false,
@@ -368,13 +368,13 @@
   },
   {
    "away": "Miss Valley St",
-   "edge": null,
+   "edge": -5.9,
    "game": "401923422",
    "home": "Ole Miss",
    "league": "W",
-   "market_margin": null,
-   "market_provider": null,
-   "market_status": "no_line",
+   "market_margin": 67.5,
+   "market_provider": "DraftKings",
+   "market_status": null,
    "model_margin": 61.629,
    "neutral": false,
    "tip": "2026-12-27T20:00:00Z",
