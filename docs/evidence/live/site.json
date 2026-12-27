@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-27T05:34:09Z",
+ "as_of": "2026-12-27T12:04:36Z",
  "backtest": {
   "M": {
    "brier": 0.1803,
@@ -354,13 +354,13 @@
  "slate": [
   {
    "away": "Alcorn St",
-   "edge": null,
+   "edge": 6.5,
    "game": "401912976",
    "home": "LSU",
    "league": "W",
-   "market_margin": null,
-   "market_provider": null,
-   "market_status": "no_line",
+   "market_margin": 73.5,
+   "market_provider": "The Odds API consensus",
+   "market_status": null,
    "model_margin": 80.032,
    "neutral": false,
    "tip": "2026-12-27T20:00:00Z",
