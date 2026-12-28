@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-27T18:00:58Z",
+ "as_of": "2026-12-28T02:22:46Z",
  "backtest": {
   "M": {
    "brier": 0.1803,
@@ -88,7 +88,7 @@
    },
    "brier": 0.13140283018348625,
    "mae": 10.293039755351682,
-   "pending": 2,
+   "pending": 8,
    "rmse": 12.965772794988112,
    "settled": 327,
    "versus_elo": {
@@ -351,7 +351,92 @@
    "win_prob": 0.9473
   }
  ],
- "slate": [],
+ "slate": [
+  {
+   "away": "Fresno St",
+   "edge": null,
+   "game": "401928284",
+   "home": "Bowling Green",
+   "league": "W",
+   "market_margin": null,
+   "market_provider": null,
+   "market_status": "no_line",
+   "model_margin": -2.99,
+   "neutral": false,
+   "tip": "2026-12-28T18:00:00Z",
+   "win_prob": 0.4316
+  },
+  {
+   "away": "Charleston",
+   "edge": null,
+   "game": "401916023",
+   "home": "Virginia Tech",
+   "league": "W",
+   "market_margin": null,
+   "market_provider": null,
+   "market_status": "no_line",
+   "model_margin": 30.416,
+   "neutral": false,
+   "tip": "2026-12-28T19:00:00Z",
+   "win_prob": 0.9963
+  },
+  {
+   "away": "Morgan St",
+   "edge": null,
+   "game": "401929348",
+   "home": "Old Dominion",
+   "league": "W",
+   "market_margin": null,
+   "market_provider": null,
+   "market_status": "no_line",
+   "model_margin": 20.88,
+   "neutral": false,
+   "tip": "2026-12-28T19:00:00Z",
+   "win_prob": 0.9726
+  },
+  {
+   "away": "NJIT",
+   "edge": null,
+   "game": "401913796",
+   "home": "Drexel",
+   "league": "W",
+   "market_margin": null,
+   "market_provider": null,
+   "market_status": "no_line",
+   "model_margin": 11.02,
+   "neutral": false,
+   "tip": "2026-12-28T19:30:00Z",
+   "win_prob": 0.8352
+  },
+  {
+   "away": "GA Southern",
+   "edge": null,
+   "game": "401912987",
+   "home": "Georgia",
+   "league": "W",
+   "market_margin": null,
+   "market_provider": null,
+   "market_status": "no_line",
+   "model_margin": 22.335,
+   "neutral": false,
+   "tip": "2026-12-28T20:00:00Z",
+   "win_prob": 0.9801
+  },
+  {
+   "away": "Kent State",
+   "edge": null,
+   "game": "401929061",
+   "home": "Kentucky",
+   "league": "W",
+   "market_margin": null,
+   "market_provider": null,
+   "market_status": "no_line",
+   "model_margin": 49.581,
+   "neutral": false,
+   "tip": "2026-12-28T20:00:00Z",
+   "win_prob": 1.0
+  }
+ ],
  "unverified_pairs": 0,
  "verification": "git"
 }
